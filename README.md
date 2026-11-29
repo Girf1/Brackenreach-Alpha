@@ -2,7 +2,9 @@
 
 Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Write a premise, build the person who will live through it, and decide what they do one turn at a time. The same game supports everyday stories and tabletop adventures.
 
-This is a Windows alpha. I’m still developing the game, and feedback on character creation, graphics, and how the storyteller understands your choices will help shape it.
+> **The graphics are still a work in progress.** I’m sharing this alpha so you can create a character, see where your story takes you, and have fun.
+
+This is a Windows alpha. I’m still developing the game, and feedback on character creation and how the storyteller understands your choices will help shape it.
 
 [Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.3-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
