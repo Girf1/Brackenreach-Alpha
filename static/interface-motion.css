@@ -1,0 +1,64 @@
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --motion-in: 190ms;
+    --motion-out: 130ms;
+    --ease-arrive: cubic-bezier(.2, .75, .25, 1);
+  }
+
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(root) { animation-duration: 230ms; animation-timing-function: var(--ease-arrive); }
+
+  [data-screen-motion='fade'] :is(#title-screen, #game-header, #main):not([hidden]) {
+    animation: screen-arrive var(--motion-in) var(--ease-arrive) both;
+  }
+
+  dialog[open] { animation: panel-arrive var(--motion-in) var(--ease-arrive) both; }
+  dialog[open]::backdrop { animation: screen-arrive var(--motion-in) ease-out both; }
+
+  @supports (transition-behavior: allow-discrete) and (overlay: auto) {
+    dialog {
+      opacity: 0;
+      transform: translateY(.42rem) scale(.987);
+      transition: opacity var(--motion-out) ease-in, transform var(--motion-out) ease-in,
+        display var(--motion-out) allow-discrete, overlay var(--motion-out) allow-discrete;
+    }
+
+    dialog[open] {
+      opacity: 1;
+      transform: none;
+      transition-duration: var(--motion-in);
+      transition-timing-function: var(--ease-arrive);
+      animation: none;
+    }
+
+    dialog::backdrop {
+      opacity: 0;
+      transition: opacity var(--motion-out) linear, display var(--motion-out) allow-discrete,
+        overlay var(--motion-out) allow-discrete;
+    }
+
+    dialog[open]::backdrop { opacity: 1; transition-duration: var(--motion-in); animation: none; }
+    dialog:not([open]), dialog:not([open])::backdrop { pointer-events: none; }
+
+    @starting-style {
+      dialog[open] { opacity: 0; transform: translateY(.42rem) scale(.987); }
+      dialog[open]::backdrop { opacity: 0; }
+    }
+  }
+
+  [role='tabpanel']:not([hidden]) { animation: panel-arrive 145ms var(--ease-arrive) both; }
+
+  :is(.button, .title-command, .builder-tabs button, .character-view, .suggestions button):enabled:active {
+    translate: 0 1px;
+  }
+
+  @keyframes screen-arrive {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes panel-arrive {
+    from { opacity: 0; transform: translateY(.3rem); }
+    to { opacity: 1; transform: none; }
+  }
+}

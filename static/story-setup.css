@@ -1,0 +1,120 @@
+.story-setup-dialog { width: min(40rem, calc(100% - 1.5rem)); }
+.story-setup-frame { gap: .92rem; padding: clamp(1rem, 4vw, 1.7rem); }
+.story-setup-frame textarea { font-size: 1rem; line-height: 1.45; }
+.story-setup-actions { display: flex; flex-wrap: wrap; gap: .55rem; justify-content: flex-end; padding-top: .85rem; border-top: 1px solid var(--line); }
+.story-review-summary { padding: .9rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-deep); }
+.story-review-summary h3 { margin: 0 0 .35rem; font: 400 1.5rem/1.2 var(--serif); }
+.story-review-premise { color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+.story-review-person { display: grid; grid-template-columns: minmax(8rem, 37%) minmax(0, 1fr); align-items: start; gap: 1rem; }
+.story-review-person:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
+.story-review-person .campaign-portrait { margin: 0; }
+.story-review-character { display: grid; gap: .5rem; }
+.story-review-character > div { display: grid; grid-template-columns: minmax(5rem, 0.6fr) minmax(0, 1.4fr); gap: .85rem; padding: .2rem 0; }
+.story-review-character dt { color: var(--muted); font-size: .875rem; }
+.story-review-character dd { margin: 0; overflow-wrap: anywhere; }
+
+.builder-profile {
+  min-inline-size: 0;
+  margin: 1.15rem 0 0;
+  padding: .75rem .85rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-deep);
+}
+.builder-profile legend { padding-inline: .35rem; color: var(--gold-pale); font-weight: 650; }
+.builder-appearance { display: grid; gap: 1rem; }
+.builder-look-editor {
+  display: grid;
+  gap: .55rem;
+  padding: .85rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-deep);
+}
+.builder-look-editor label { font-weight: 650; color: var(--text); }
+.builder-look-editor textarea { width: 100%; min-height: 5.25rem; resize: vertical; padding: .65rem; }
+.builder-look-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.builder-look-actions .button { min-height: 2.25rem; padding: .4rem .75rem; }
+.builder-look-status { color: var(--sage); font-size: .86rem; line-height: 1.4; overflow-wrap: anywhere; }
+.builder-look-status[data-error='true'] { color: #ffc4ba; }
+.builder-edit-appearance { display: block; margin-top: .3rem; min-height: 2.2rem; padding-inline: .2rem; }
+.character-profile-details { display: grid; gap: .5rem; margin-top: .75rem; }
+.character-profile-details > div { padding-top: .45rem; border-top: 1px solid var(--line); }
+.character-profile-details dt { color: var(--muted); font-size: .8rem; }
+.character-profile-details dd { margin: .08rem 0 0; overflow-wrap: anywhere; }
+#hero-focus { float: right; color: var(--muted); font-size: .8rem; }
+.hero-spells { display: grid; gap: .65rem; margin-block: .65rem; }
+.spell-row p { margin-top: .28rem; font-size: .82rem; line-height: 1.4; }
+.hero-check-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; }
+.hero-check-actions button, .spell-row button, #recover-focus { min-height: 2.2rem; padding: .34rem .6rem; }
+
+[data-story-mode='relationship'] {
+  --panel: #271e23;
+  --panel-deep: #1e171c;
+  --line: #51404b;
+  --gold: #efb6af;
+  --gold-pale: #f7c5c0;
+  --sage: #d9bbd9;
+  --muted: #c9b8c4;
+}
+[data-story-mode='business'] {
+  --panel: #1a242d;
+  --panel-deep: #141d26;
+  --line: #3e515f;
+  --gold: #8ed4cc;
+  --gold-pale: #b0ebe0;
+  --sage: #a9dcca;
+  --muted: #adc2cb;
+}
+[data-story-mode='general'] {
+  --panel: #252333;
+  --panel-deep: #1c1928;
+  --line: #4a415c;
+  --gold: #d4bcf1;
+  --gold-pale: #e5d4f8;
+  --sage: #c9c8f5;
+  --muted: #c4bbd6;
+}
+[data-story-mode='relationship'] .chapter {
+  border-color: #6f5354;
+  background: radial-gradient(ellipse at 82% 18%, #a864585c, transparent 65%), linear-gradient(120deg, #2d1c28, #493537);
+}
+[data-story-mode='business'] .chapter {
+  border-color: #506b73;
+  background: repeating-linear-gradient(90deg, transparent 0 30px, #b2f9e510 30px 31px), linear-gradient(122deg, #182632 18%, #2e5358);
+}
+[data-story-mode='general'] .chapter {
+  border-color: #645470;
+  background: radial-gradient(ellipse at 78% 4%, #7765a96b, transparent 68%), linear-gradient(130deg, #241f35 20%, #41324f);
+}
+[data-story-mode='adventure'] .chapter {
+  --scene-art: none;
+  border-color: #4c636a;
+  background: linear-gradient(125deg, #142027 16%, #23414b 58%, #526565);
+}
+[data-story-mode='relationship'] .player-line,
+[data-story-mode='business'] .player-line,
+[data-story-mode='general'] .player-line { background: var(--panel-deep); border-left-color: var(--sage); }
+[data-story-mode='relationship'] .suggestions button,
+[data-story-mode='business'] .suggestions button,
+[data-story-mode='general'] .suggestions button { background: var(--panel); border-color: var(--line); color: var(--text); }
+[data-story-mode='relationship'] .suggestions button:hover,
+[data-story-mode='business'] .suggestions button:hover,
+[data-story-mode='general'] .suggestions button:hover { border-color: var(--sage); }
+.story-dashboard { border-color: var(--line); background: var(--panel-deep); }
+.story-dashboard-stats { display: grid; gap: .45rem; }
+.story-dashboard-stats > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .65rem; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.story-dashboard-stats dt { align-self: center; color: var(--muted); font-size: .875rem; }
+.story-dashboard-stats dd { margin: 0; color: var(--gold-pale); text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.story-dashboard-stats progress { grid-column: 1 / -1; width: 100%; height: .42rem; accent-color: var(--sage); }
+
+@media (max-width: 650px) {
+  .story-setup-actions { justify-content: stretch; }
+  .story-setup-actions button { flex: 1 1 10rem; }
+  .story-review-character > div { grid-template-columns: minmax(5rem, .6fr) minmax(0, 1.4fr); gap: .5rem; }
+}
+
+@media (max-width: 435px) {
+  .story-review-person { grid-template-columns: minmax(0, 1fr); }
+  .story-review-person .campaign-portrait { width: min(100%, 9rem); }
+}

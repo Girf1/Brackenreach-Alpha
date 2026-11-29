@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#141a17">
+  <meta name="description" content="An independent interactive storytelling game. Describe a situation, create your character, and decide what happens next.">
+  <title>Brackenreach</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/character-builder.css">
+  <link rel="stylesheet" href="/static/coach.css">
+  <link rel="stylesheet" href="/static/encounter.css">
+  <link rel="stylesheet" href="/static/menu.css">
+  <link rel="stylesheet" href="/static/story-reveal.css">
+  <link rel="stylesheet" href="/static/story-setup.css">
+  <link rel="stylesheet" href="/static/interface-motion.css">
+  <script src="/static/portrait-renderer.js" defer></script>
+  <script src="/static/character-builder.js" defer></script>
+  <script src="/static/coach.js" defer></script>
+  <script src="/static/encounter.js" defer></script>
+  <script src="/static/menu.js" defer></script>
+  <script src="/static/story-reveal.js" defer></script>
+  <script src="/static/story-setup.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main id="title-screen" class="title-screen" aria-labelledby="menu-title">
+    <div class="title-content">
+      <div class="title-actions">
+        <h1 id="menu-title" tabindex="-1">Brackenreach</h1>
+        <nav class="title-menu" aria-label="Main menu">
+          <button id="menu-continue" class="title-command" type="button" aria-label="Continue" aria-describedby="menu-continue-save" disabled>
+            <span>Continue</span><small id="menu-continue-save" hidden></small>
+          </button>
+          <button id="menu-new" class="title-command" type="button"><span>New Game</span></button>
+          <button id="menu-load" class="title-command" type="button"><span>Load Game</span></button>
+          <button id="menu-credits" class="title-command" type="button"><span>About</span></button>
+        </nav>
+        <p id="menu-error" class="title-error" role="alert" hidden></p>
+      </div>
+      <img class="title-brand" src="/static/menu-brand.png" alt="" width="1254" height="1254" decoding="async">
+    </div>
+    <footer id="title-copyright" class="title-copyright" hidden></footer>
+  </main>
+
+  <header id="game-header" class="masthead" hidden>
+    <div class="masthead-inner">
+      <div class="wordmark" aria-label="Brackenreach">
+        <span class="crest" aria-hidden="true"><span>✦</span></span>
+        <span>Brackenreach</span>
+      </div>
+      <div class="masthead-actions">
+        <span id="game-slot" class="game-slot"></span>
+        <button id="return-to-title" class="button button-outline" type="button">Main Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell" id="main" hidden>
+    <section id="chapter" class="chapter" aria-labelledby="chapter-title">
+      <div class="chapter-copy">
+        <p id="location" class="eyebrow"></p>
+        <h1 id="chapter-title" tabindex="-1"></h1>
+        <p id="chapter-description" class="chapter-description"></p>
+      </div>
+    </section>
+
+    <p id="app-error" class="error-banner" role="alert" hidden></p>
+
+    <div class="game-grid">
+      <section class="panel table" aria-labelledby="table-title">
+        <header class="panel-header table-header">
+          <div class="table-title"><span class="diamond" aria-hidden="true"></span><h2 id="table-title">Adventure log</h2></div>
+          <span id="campaign-status" class="status">New adventure</span>
+        </header>
+
+        <ol id="transcript" class="transcript" aria-label="Story turns" hidden></ol>
+        <p id="busy-indicator" class="busy-indicator" role="status" hidden></p>
+        <p id="turn-announcement" class="visually-hidden" role="status"></p>
+
+        <section id="encounter" class="encounter" aria-labelledby="encounter-title" hidden>
+          <header class="encounter-heading">
+            <div><p class="eyebrow">Combat encounter</p><h2 id="encounter-title" tabindex="-1"></h2></div>
+            <p id="encounter-round" class="encounter-round"></p>
+          </header>
+          <div id="encounter-vitals" class="encounter-vitals"></div>
+          <ol id="encounter-zones" class="encounter-zones" aria-label="Battlefield positions"></ol>
+          <div id="encounter-gear" class="encounter-gear"></div>
+          <p id="encounter-stance" class="encounter-stance" hidden></p>
+          <div id="encounter-moves" class="encounter-moves" aria-label="Combat moves"></div>
+        </section>
+
+        <div id="composer" class="composer" hidden>
+          <div id="end-state" class="end-state" hidden>
+            <p id="end-message"></p>
+            <button id="new-after-end" class="button button-primary" type="button">New Game</button>
+          </div>
+          <form id="action-form">
+            <label id="action-label" class="composer-label" for="action">What do you do?</label>
+            <div class="compose-row">
+              <textarea id="action" name="action" rows="2" maxlength="500" placeholder="Describe your action in your own words…" required></textarea>
+              <button id="send-action" class="button button-primary" type="submit">Act</button>
+            </div>
+            <section id="clarification" class="clarification" aria-labelledby="clarification-title" hidden>
+              <h3 id="clarification-title">What did you mean?</h3>
+              <p>Choose an action or edit your wording.</p>
+              <div id="clarification-choices" class="clarification-choices"></div>
+            </section>
+            <div id="suggestions" class="suggestions" aria-label="Suggested actions"></div>
+          </form>
+        </div>
+      </section>
+
+      <aside class="side" aria-label="Campaign details">
+        <section id="story-dashboard" class="panel detail story-dashboard" aria-labelledby="story-dashboard-title" hidden>
+          <header class="detail-heading"><span id="story-dashboard-icon" class="detail-icon" aria-hidden="true"></span><h2 id="story-dashboard-title"></h2></header>
+          <dl id="story-dashboard-stats" class="story-dashboard-stats"></dl>
+        </section>
+        <section class="panel detail" aria-labelledby="quest-title">
+          <header class="detail-heading"><span class="detail-icon" aria-hidden="true">◇</span><h2 id="quest-title">Quest journal</h2></header>
+          <p id="objective" class="objective"></p>
+          <section id="clue-section" class="clue-section" aria-label="Clues" hidden>
+            <h3>Clues</h3>
+            <ul id="clues" class="clues"></ul>
+          </section>
+        </section>
+
+        <div id="coach-mount" hidden></div>
+
+        <section id="story-profile" class="panel detail story-profile" aria-labelledby="story-profile-title" hidden>
+          <header class="detail-heading"><span class="detail-icon" aria-hidden="true">✧</span><h2 id="story-profile-title">Your character</h2></header>
+          <p id="story-profile-name" class="hero-name"></p>
+          <p id="story-profile-gender" class="hero-class"></p>
+          <div id="story-profile-portrait" class="campaign-portrait" hidden></div>
+          <dl id="story-profile-details" class="character-profile-details" hidden></dl>
+        </section>
+
+        <section id="character-panel" class="panel detail" aria-labelledby="hero-title" hidden>
+          <header class="detail-heading"><span class="detail-icon" aria-hidden="true">✧</span><h2 id="hero-title">Character</h2></header>
+          <div class="hero-identity">
+            <span class="hero-avatar" aria-hidden="true">✦</span>
+            <div class="hero-summary">
+              <p id="hero-name" class="hero-name"></p>
+              <p id="hero-class" class="hero-class"></p>
+            </div>
+          </div>
+          <div id="hero-portrait" class="campaign-portrait" hidden></div>
+          <div class="health-info"><span>Hit points</span><span id="hit-points"></span></div>
+          <progress id="health" class="health" value="0" aria-label="Hit points"></progress>
+          <dl id="abilities" class="abilities" hidden></dl>
+          <details id="hero-checks" class="hero-loadout" hidden>
+            <summary>Ability checks</summary>
+            <div id="hero-check-actions" class="hero-check-actions"></div>
+          </details>
+          <details id="hero-magic" class="hero-loadout" hidden>
+            <summary>Spellbook <span id="hero-focus"></span></summary>
+            <div id="hero-spells" class="hero-spells"></div>
+            <button id="recover-focus" class="button button-quiet" type="button">Recover spell focus</button>
+          </details>
+          <details id="hero-loadout" class="hero-loadout" hidden>
+            <summary>Equipped gear</summary>
+            <dl id="hero-equipment" class="hero-equipment"></dl>
+          </details>
+          <h3 class="inventory-title">Inventory</h3>
+          <ul id="inventory" class="inventory"></ul>
+        </section>
+
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="saves-dialog" class="menu-dialog saves-dialog" aria-labelledby="saves-title">
+    <section class="dialog-frame saves-frame">
+      <header class="dialog-heading menu-dialog-heading">
+        <h2 id="saves-title">Load Game</h2>
+        <button id="close-saves" class="button close" type="button" data-close="saves-dialog" aria-label="Close save slots">×</button>
+      </header>
+      <p id="saves-status" class="menu-dialog-status muted" role="status"></p>
+      <ol id="save-slots" class="save-slots" aria-label="Save slots"></ol>
+    </section>
+  </dialog>
+
+  <dialog id="restart-dialog" class="menu-dialog restart-dialog" aria-labelledby="restart-title" aria-describedby="restart-description">
+    <form id="restart-form" class="dialog-frame">
+      <h2 id="restart-title">Restart save?</h2>
+      <p id="restart-description" class="muted"></p>
+      <p id="restart-error" class="form-error" role="alert" hidden></p>
+      <div class="restart-actions">
+        <button id="cancel-restart" class="button button-outline" type="button" data-close="restart-dialog" autofocus>Cancel</button>
+        <button id="confirm-restart" class="button button-caution" type="submit">Restart</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="credits-dialog" class="menu-dialog credits-dialog" aria-labelledby="credits-title">
+    <div class="dialog-frame">
+      <header class="dialog-heading menu-dialog-heading">
+        <h2 id="credits-title">About Brackenreach</h2>
+        <button class="button close" type="button" data-close="credits-dialog" aria-label="Close About">×</button>
+      </header>
+      <dl id="credits-studio" class="credits-studio" hidden>
+        <div><dt>Studio</dt><dd id="studio-name"></dd></div>
+      </dl>
+      <a id="project-repository" class="credits-link" target="_blank" rel="noopener noreferrer" hidden>Project on GitHub</a>
+      <p id="credits-copyright" class="credits-copyright muted" hidden></p>
+      <p class="credits-scope">Brackenreach is an independent project unaffiliated with Dungeons &amp; Dragons and Wizards of the Coast.</p>
+      <a class="credits-link" href="/static/third-party-notices.txt" target="_blank" rel="noopener noreferrer">Third-party license texts</a>
+      <section class="credits-sources" aria-labelledby="model-credit-heading">
+        <h3 id="model-credit-heading">Local storyteller</h3>
+        <div class="credits-source"><h4><a href="https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF" target="_blank" rel="noopener noreferrer">Qwen Team</a></h4><p>Qwen2.5 7B Instruct is the base model for Brackenreach’s local storyteller.</p></div>
+        <div class="credits-source"><h4><a href="https://github.com/ggml-org/llama.cpp" target="_blank" rel="noopener noreferrer">The ggml authors and llama.cpp contributors</a></h4><p>llama.cpp keeps the local storyteller loaded and provides Vulkan GPU acceleration.</p></div>
+      </section>
+      <section class="credits-sources" aria-labelledby="installer-credit-heading">
+        <h3 id="installer-credit-heading">Windows packaging</h3>
+        <div class="credits-source"><h4><a href="https://www.python.org/downloads/release/python-31410/" target="_blank" rel="noopener noreferrer">Python Software Foundation and CPython contributors</a></h4><p>Windows Setup downloads the official CPython package from python.org. Its notices are installed alongside the runtime.</p></div>
+        <div class="credits-source"><h4><a href="https://github.com/jrsoftware/issrc" target="_blank" rel="noopener noreferrer">Jordan Russell, Martijn Laan, and Inno Setup contributors</a></h4><p>Inno Setup builds the Windows installer.</p></div>
+      </section>
+      <section class="credits-sources" aria-labelledby="tabletop-credit-heading">
+        <h3 id="tabletop-credit-heading">Tabletop terminology</h3>
+        <div class="credits-source">
+          <h4><a href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener noreferrer">Wizards of the Coast LLC</a></h4>
+          <p>Brackenreach adapts selected ancestry and class names for its own tabletop rules.</p>
+          <p>This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at <a href="https://dnd.wizards.com/resources/systems-reference-document" target="_blank" rel="noopener noreferrer">https://dnd.wizards.com/resources/systems-reference-document</a>. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener noreferrer">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
+        </div>
+      </section>
+      <section class="credits-sources" aria-labelledby="references-heading">
+        <h3 id="references-heading">Design and development references</h3>
+        <div class="credits-source">
+          <h4><a href="https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md" target="_blank" rel="noopener noreferrer">inkle</a></h4>
+          <p>Writing with ink informed how interactive stories record consequences and branch with the player’s choices.</p>
+        </div>
+        <div class="credits-source">
+          <h4><a href="https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator" target="_blank" rel="noopener noreferrer">Liberated Pixel Cup contributors</a></h4>
+          <p>Reference for layering character appearance and equipment. Project credits include <strong>Gaurav0</strong>, <strong>sanderfrenken</strong>, <strong>jrconway3</strong>, and <strong>bluecarrot16</strong>.</p>
+        </div>
+        <div class="credits-source">
+          <h4><a href="https://github.com/tameemsafi/typewriterjs" target="_blank" rel="noopener noreferrer">Tameem Safi</a></h4>
+          <p>TypewriterJS served as a reference for revealing dialogue gradually.</p>
+        </div>
+        <div class="credits-source">
+          <h4><a href="https://www.w3.org/WAI/WCAG22/Techniques/css/C39" target="_blank" rel="noopener noreferrer">W3C Accessibility Guidelines Working Group</a></h4>
+          <p>Guidance for grouping character fields, announcing portrait updates, and respecting reduced-motion preferences.</p>
+        </div>
+        <div class="credits-source">
+          <h4><a href="https://www.microsoft.com/en-us/research/publication/guidelines-for-human-ai-interaction/" target="_blank" rel="noopener noreferrer">Saleema Amershi and colleagues</a></h4>
+          <p>The human–AI interaction guidelines informed how players apply, edit, and undo portrait suggestions.</p>
+        </div>
+        <div class="credits-source">
+          <h4><a href="https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/animate-to-from-top-layer" target="_blank" rel="noopener noreferrer">Chrome for Developers</a></h4>
+          <p>Native browser transition guidance informed the menu and dialog motion.</p>
+        </div>
+        <div class="credits-source">
+          <h4><a href="https://baldursgate3.game/news/a-little-about-combat-stealth_3" target="_blank" rel="noopener noreferrer">Larian Studios</a></h4>
+          <p>Baldur’s Gate 3 combat notes informed how Brackenreach presents tactical choices.</p>
+        </div>
+        <div class="credits-source">
+          <h4><a href="https://papers.neurips.cc/paper/2017/hash/4a8423d5e91fda00bb7e46540e2b0cf1-Abstract.html" target="_blank" rel="noopener noreferrer">Yonatan Geifman and Ran El-Yaniv</a></h4>
+          <p>Selective classification research informed when the game asks for clarification.</p>
+        </div>
+        <div class="credits-source">
+          <h4><a href="https://learn.microsoft.com/en-us/windows/win32/procthread/processes-and-threads" target="_blank" rel="noopener noreferrer">Microsoft</a></h4>
+          <p>Windows process and AppContainer documentation.</p>
+        </div>
+        <div class="credits-source">
+          <h4><a href="https://aclanthology.org/2020.acl-main.442/" target="_blank" rel="noopener noreferrer">Marco Tulio Ribeiro, Tongshuang Wu, Carlos Guestrin, and Sameer Singh</a></h4>
+          <p>CheckList informed storyteller evaluation.</p>
+        </div>
+        <div class="credits-source">
+          <h4><a href="https://www.unicode.org/reports/tr9/#Explicit_Directional_Overrides" target="_blank" rel="noopener noreferrer">Unicode Consortium</a></h4>
+          <p>The Unicode Bidirectional Algorithm informed handling for pasted text.</p>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="story-setup-dialog" class="story-setup-dialog" aria-labelledby="story-setup-title">
+    <form id="story-setup-form" class="dialog-frame story-setup-frame">
+      <header class="dialog-heading">
+        <h2 id="story-setup-title">Set the scene</h2>
+        <button id="close-story-setup" class="button close" type="button" data-close="story-setup-dialog" aria-label="Close story setup">×</button>
+      </header>
+      <label for="story-premise">What kind of story do you want to play?</label>
+      <textarea id="story-premise" name="premise" rows="4" maxlength="800" required></textarea>
+      <p id="story-setup-error" class="form-error" role="alert" hidden></p>
+      <div class="story-setup-actions">
+        <button id="story-setup-continue" class="button button-primary" type="submit">Create my character</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="hero-dialog" class="character-dialog" aria-labelledby="hero-dialog-title">
+    <form id="hero-form" class="builder-form">
+      <header class="dialog-heading builder-top">
+        <h2 id="hero-dialog-title">Create a character</h2>
+        <button id="close-hero" class="button close" type="button" data-close="hero-dialog" aria-label="Close hero form">×</button>
+      </header>
+      <div class="builder-layout">
+        <aside class="builder-preview" aria-label="Live character preview">
+          <div id="builder-portrait" class="builder-portrait"></div>
+          <div class="builder-preview-details">
+            <p id="builder-hero-name" class="builder-hero-name">Rowan Vale</p>
+            <p id="builder-hero-identity" class="muted"></p>
+            <button id="builder-edit-appearance" class="button button-quiet builder-edit-appearance" type="button" hidden>Edit appearance</button>
+            <dl id="builder-stats" class="builder-stats" aria-label="Character statistics"></dl>
+          </div>
+        </aside>
+        <div class="builder-controls">
+          <div class="builder-field builder-name-field">
+            <label for="hero-input">Character name</label>
+            <input id="hero-input" name="hero" type="text" value="Rowan Vale" maxlength="40" autocomplete="off" required>
+          </div>
+          <div class="builder-field builder-customization-field">
+            <label for="character-customization">Customization</label>
+            <select id="character-customization">
+              <option value="general">Story character</option>
+              <option value="adventure">Tabletop character</option>
+            </select>
+            <p id="builder-mode-note" class="builder-choice-description"></p>
+          </div>
+          <p id="builder-status" class="muted" role="status" hidden></p>
+          <fieldset id="builder-fields" class="builder-fields" disabled hidden>
+            <legend class="visually-hidden">Character choices</legend>
+            <div class="builder-tabs" role="tablist" aria-label="Character options">
+              <button type="button" id="builder-identity-tab" role="tab" aria-controls="builder-identity" aria-selected="true">Ancestry &amp; class</button>
+              <button type="button" id="builder-equipment-tab" role="tab" aria-controls="builder-equipment" aria-selected="false" tabindex="-1">Equipment</button>
+              <button type="button" id="builder-spells-tab" role="tab" aria-controls="builder-spells" aria-selected="false" tabindex="-1" hidden>Spells</button>
+              <button type="button" id="builder-appearance-tab" role="tab" aria-controls="builder-appearance" aria-selected="false" tabindex="-1">Appearance</button>
+            </div>
+            <div id="builder-identity" class="builder-option-grid identity-options" role="tabpanel" aria-labelledby="builder-identity-tab"></div>
+            <div id="builder-equipment" class="builder-option-grid" role="tabpanel" aria-labelledby="builder-equipment-tab" hidden></div>
+            <div id="builder-spells" class="builder-option-grid" role="tabpanel" aria-labelledby="builder-spells-tab" hidden></div>
+            <div id="builder-appearance" class="builder-appearance" role="tabpanel" aria-labelledby="builder-appearance-tab" hidden>
+              <div class="builder-look-editor">
+                <label for="builder-look-description">Describe your look</label>
+                <textarea id="builder-look-description" rows="3" maxlength="320" aria-describedby="builder-look-help"></textarea>
+                <p id="builder-look-help" class="builder-choice-description">Describe the features you want, then adjust any detail below.</p>
+                <div class="builder-look-actions">
+                  <button id="builder-apply-look" class="button button-primary" type="button">Apply to portrait</button>
+                  <button id="builder-undo-look" class="button button-quiet" type="button" hidden>Undo description</button>
+                </div>
+                <p id="builder-look-status" class="builder-look-status" role="status"></p>
+              </div>
+              <div id="builder-appearance-options" class="builder-option-grid"></div>
+            </div>
+          </fieldset>
+          <fieldset id="builder-profile" class="builder-profile" disabled hidden>
+            <legend id="builder-profile-title">Story details</legend>
+            <div id="builder-profile-fields" class="builder-option-grid"></div>
+          </fieldset>
+        </div>
+      </div>
+      <footer class="builder-bottom">
+        <p id="hero-error" class="form-error" role="alert" hidden></p>
+        <button id="back-to-premise" class="button button-quiet" type="button">Change premise</button>
+        <button id="create-hero" class="button button-primary" type="submit" disabled>Review character</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="story-review-dialog" class="story-setup-dialog" aria-labelledby="story-review-title">
+    <form id="story-review-form" class="dialog-frame story-setup-frame">
+      <header class="dialog-heading">
+        <h2 id="story-review-title">Review your character</h2>
+        <button id="close-story-review" class="button close" type="button" data-close="story-review-dialog" aria-label="Close character review">×</button>
+      </header>
+      <div class="story-review-summary">
+        <h3>Your premise</h3>
+        <p id="story-review-premise" class="story-review-premise"></p>
+      </div>
+      <div class="story-review-person">
+        <div id="story-review-portrait" class="campaign-portrait" hidden></div>
+        <dl id="story-review-character" class="story-review-character"></dl>
+      </div>
+      <p id="story-review-error" class="form-error" role="alert" hidden></p>
+      <div class="story-setup-actions">
+        <button id="story-change-character" class="button button-outline" type="button">Change character</button>
+        <button id="story-review-begin" class="button button-primary" type="submit">Begin story</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="feedback-dialog" aria-labelledby="feedback-dialog-title">
+    <form id="feedback-form" class="dialog-frame">
+      <header class="dialog-heading">
+        <h2 id="feedback-dialog-title">Turn feedback</h2>
+        <button class="button close" type="button" data-close="feedback-dialog" aria-label="Close turn feedback">×</button>
+      </header>
+      <blockquote id="feedback-action" class="feedback-action"></blockquote>
+      <details id="feedback-details" class="feedback-details">
+        <summary>Turn details</summary>
+        <p id="feedback-interpreted"></p>
+        <p id="feedback-mode"></p>
+        <p id="learning-count"></p>
+      </details>
+      <label id="feedback-intent-label" for="feedback-intent">What did you mean?</label>
+      <select id="feedback-intent" name="intent"></select>
+      <label for="feedback-rating">How well did the turn play?</label>
+      <select id="feedback-rating" name="rating">
+        <option value="">Choose a rating (optional)</option>
+        <option value="helpful">Played well</option>
+        <option value="rough">Needs work</option>
+      </select>
+      <label for="feedback-note">What would you change?</label>
+      <textarea id="feedback-note" name="note" rows="3" maxlength="600" placeholder="Optional testing note"></textarea>
+      <p id="feedback-error" class="form-error" role="alert" hidden></p>
+      <button id="save-feedback" class="button button-primary" type="submit">Save feedback</button>
+    </form>
+  </dialog>
+</body>
+</html>
