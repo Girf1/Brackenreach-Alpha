@@ -1,10 +1,8 @@
 # Brackenreach
 
-Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Write a premise, build the person who will live through it, and decide what they do one turn at a time. The same game supports everyday stories and tabletop adventures.
+Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Pick a premise, make a character, and decide what they do next. If the plan falls apart, at least your character gets a good story out of it.
 
-> **The graphics are still a work in progress.** I’m sharing this alpha so you can create a character, see where your story takes you, and have fun.
-
-This is a Windows alpha. I’m still developing the game, and feedback on character creation and how the storyteller understands your choices will help shape it.
+> **Still in Alpha.** The graphics are a work in progress, especially the character art. I’m sharing the game now because I want people to have fun with the stories they can tell.
 
 [Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.3-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
@@ -33,7 +31,7 @@ Windows saves are under `%LOCALAPPDATA%\Fenlatch Games\Brackenreach Data\saves`.
 
 ## Feedback
 
-If a turn misunderstands what you meant, **Give feedback** saves a note on your computer. For feedback you want me to read, leave a comment on itch.io or open a GitHub issue. A useful bug report includes your game version, what you did, and what you expected. For character graphics, a screenshot and the appearance choices that produced it help me reproduce the look. [itch.io](https://girf1.itch.io/brackenreach) · [GitHub Issues](https://github.com/Girf1/Brackenreach-Alpha/issues)
+If a turn misunderstands what you meant, **Give feedback** saves a note on your computer. I’d love to hear which choice surprised you or what made you laugh. Leave a comment on itch.io or open a GitHub issue. A useful bug report includes your game version, what you did, and what you expected. For character graphics, a screenshot and the appearance choices that produced it help me reproduce the look. [itch.io](https://girf1.itch.io/brackenreach) · [GitHub Issues](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
 ## Development
 
