@@ -1,0 +1,51 @@
+# Brackenreach
+
+Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Write a premise, build the person who will live through it, and decide what they do one turn at a time. The same game supports everyday stories and tabletop adventures.
+
+This is a Windows alpha. I’m still developing the game, and feedback on character creation, graphics, and how the storyteller understands your choices will help shape it.
+
+[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.3-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+
+## Play on Windows
+
+Download **Brackenreach-Setup.exe** for 64-bit Windows. Setup downloads the official Python runtime. Open **Brackenreach** from Start and keep its launcher window open while you play in your browser. The first run can download about 4.7 GB for the local storyteller.
+
+1. Choose **New Game**, pick a save slot, and describe your story.
+2. Open **Appearance** to describe your character or change features one at a time. Review the portrait before you begin. Tabletop characters also have a full-body view of their loadout.
+3. Write what your character says or does. The journal stores the conversation and your choices. Use **Continue** to resume or **Load Game** to pick a different slot.
+
+## Meet Qwen
+
+> I’m Qwen, Brackenreach’s storyteller. Tell me where you want to begin and who you want to play. I can suggest a character setup, play the people you meet, and look back through your journal as the story unfolds.
+
+Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help interpreting appearance descriptions. The game also has a built-in interpreter for common portrait features. The Windows launcher runs the downloaded storyteller locally. [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)
+
+## Characters and campaigns
+
+- **Story characters** can start at a chosen age or life stage, with family, work, goals, or contacts. Player-declared time skips can advance their age or life stage.
+- **Tabletop characters** have ancestry, class, subclass, and equipment. They use Brackenreach’s d20 checks and can prepare spells where their class supports them. The full-body loadout shows your weapons, armor, and accessories.
+- **Illustrated portraits** use a three-quarter face built from projected landmarks. Appearance, ancestry, age, and visible equipment change the drawing. The reviewed look carries into play alongside the original description.
+- **Campaign journals** record decisions and conversations. **Continue** resumes the last selected campaign. **Load Game** opens a slot, and **Restart** returns that slot to its original character and premise. **Give feedback** records what you meant or how a turn played.
+
+Windows saves are under `%LOCALAPPDATA%\Fenlatch Games\Brackenreach Data\saves`. Source launches use `data/campaigns.sqlite3`. Close the launcher before copying a save database for backup.
+
+## Feedback
+
+If a turn misunderstands what you meant, **Give feedback** saves a note on your computer. For feedback you want me to read, leave a comment on itch.io or open a GitHub issue. A useful bug report includes your game version, what you did, and what you expected. For character graphics, a screenshot and the appearance choices that produced it help me reproduce the look. [itch.io](https://girf1.itch.io/brackenreach) · [GitHub Issues](https://github.com/Girf1/Brackenreach-Alpha/issues)
+
+## Development
+
+With Python 3.10 or later, run **Play Brackenreach.cmd** or `python -B -m brackenreach --open` from the project folder. The rules, storyteller, and campaign storage are in `brackenreach/`, and the browser interface is in `static/`. Run `installer/Build-Installer.ps1` in PowerShell with Python on `PATH` to build the Windows setup under `.runtime/installer/`.
+
+<details>
+<summary>Storyteller setup for source launches</summary>
+
+Keep the original Windows x64 Vulkan archive in `.runtime/downloads/` and extract its contents to `.runtime/engine/`. Put both Q4_K_M model shards in `.runtime/models/` with their original filenames. The Windows storyteller runs in an offline AppContainer. [llama.cpp release](https://github.com/ggml-org/llama.cpp/releases/tag/b12843) · [Qwen model files](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/tree/bb5d59e06d9551d752d08b292a50eb208b07ab1f)
+
+For a compatible chat completions endpoint, set `DND_AI_URL` and `DND_AI_MODEL` locally. If the provider requires a key, set `DND_AI_KEY` in your environment. A configured hosted provider receives the story context used for setup and narration.
+
+</details>
+
+## Credits and licenses
+
+© 2026 Fenlatch Games for the portions it owns. Brackenreach is unaffiliated with Dungeons & Dragons and Wizards of the Coast. The credits cover tabletop terminology, software, artwork provenance, and design references. [Credits](CREDITS.md) · [Game license](LICENSE) · [Third-party notices](static/third-party-notices.txt)

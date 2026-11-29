@@ -1,0 +1,40 @@
+# Brackenreach credits
+
+Brackenreach is an independent solo storytelling game from **Fenlatch Games**. © 2026 Fenlatch Games for the portions it owns. The Brackenreach license accompanies the game. The credits below identify third-party materials, licenses, and design references.
+
+## Software and distribution
+
+| Contributor | Use in Brackenreach | License and source |
+| --- | --- | --- |
+| Qwen Team | The local storyteller uses the original Qwen2.5 7B Instruct GGUF model shards. The launcher downloads the pinned model files from the Qwen Team’s Hugging Face repository. | [Pinned model revision](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/tree/bb5d59e06d9551d752d08b292a50eb208b07ab1f) · [Apache License 2.0](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/blob/bb5d59e06d9551d752d08b292a50eb208b07ab1f/LICENSE) |
+| The ggml authors and llama.cpp contributors | The launcher obtains the Windows Vulkan or CPU runtime from the pinned llama.cpp release. The local storyteller uses the llama.cpp C API. | [Release b12843](https://github.com/ggml-org/llama.cpp/releases/tag/b12843) · [MIT license](https://github.com/ggml-org/llama.cpp/blob/b12843/LICENSE) |
+| LLVM and OpenMP contributors | The upstream Windows engine includes the OpenMP runtime and its notice. | [LLVM OpenMP license and notices](https://github.com/llvm/llvm-project/blob/main/openmp/LICENSE.TXT) |
+| Python Software Foundation and CPython contributors | The Windows setup downloads the official CPython 3.14.10 x64 embeddable package from python.org during installation. The package’s license file is installed alongside Python. | [CPython release](https://www.python.org/downloads/release/python-31410/) · [Python licenses and notices](https://docs.python.org/3.14/license.html) |
+| Jordan Russell, Martijn Laan, and Inno Setup contributors | Inno Setup 6.7.2 builds the Windows installer. The installer wizard credits Inno Setup and RemObjects Pascal Script. | [Pinned tool release](https://github.com/jrsoftware/issrc/releases/tag/is-6_7_2) · [Inno Setup license](https://github.com/jrsoftware/issrc/blob/is-6_7_2/license.txt) · [Commercial license guidance](https://jrsoftware.org/inno-setup/purchase) |
+
+The Windows builds include the game’s credits and applicable notices. [Third-party license texts](static/third-party-notices.txt)
+
+Browser typography uses font families available on the player’s device. [Microsoft guidance on CSS font stacks](https://learn.microsoft.com/en-us/typography/fonts/font-faq#web)
+
+Scene backdrops, portrait background textures, and storefront graphics include generated illustrations. The source PNGs retain their Content Credentials. Brackenreach gameplay screenshots show the game as it runs. Qwen generates story text during play. [itch.io disclosure guidance](https://itch.io/docs/creators/quality-guidelines#accurately-tag-your-use-of-generative-ai)
+
+## Tabletop terminology
+
+Brackenreach uses selected ancestry and class names from the reference below with its own descriptions, ability names, and tabletop rules.
+
+This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+## Design and development references
+
+- **Liberated Pixel Cup contributors.** The Universal LPC Spritesheet Character Generator informed the layering of characters and equipment. Upstream contributors include Gaurav0, sanderfrenken, jrconway3, and bluecarrot16. [Project and contributor credits](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator)
+- **Jason Mitchell, Moby Francke, and Dhabih Eng at Valve.** Their research on silhouette, colored shadows, and edge highlights informed the illustrated portraits. [Illustrative Rendering in Team Fortress 2](https://cdn.steamstatic.com/apps/valve/2007/NPAR07_IllustrativeRenderingInTeamFortress2.pdf)
+- **Tameem Safi.** TypewriterJS informed the gradual dialogue reveal. [TypewriterJS](https://github.com/tameemsafi/typewriterjs)
+- **W3C Web Accessibility Initiative.** Form grouping and status announcements informed the character builder. Technique C39 guided support for reduced motion. [Grouping controls](https://www.w3.org/WAI/tutorials/forms/grouping/) · [Status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) · [W3C technique C39](https://www.w3.org/WAI/WCAG22/Techniques/css/C39)
+- **Chrome for Developers.** Native dialog and view transition guidance informed the interface motion. [Dialog transitions](https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/animate-to-from-top-layer) · [Same-document view transitions](https://developer.chrome.com/docs/web-platform/view-transitions/same-document)
+- **Larian Studios.** The *Baldur’s Gate 3* combat notes informed how Brackenreach presents tactical choices. [Larian’s combat notes](https://baldursgate3.game/news/a-little-about-combat-stealth_3)
+- **Yonatan Geifman and Ran El-Yaniv.** Their research on selective classification informed when the game asks players to clarify an action. [NeurIPS paper](https://papers.neurips.cc/paper/2017/hash/4a8423d5e91fda00bb7e46540e2b0cf1-Abstract.html)
+- **inkle.** *Writing with ink* informed the tracking of consequences across scenes. [Writing with ink](https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md)
+- **Microsoft.** Windows process and AppContainer documentation informed how the local storyteller runs. [Process documentation](https://learn.microsoft.com/en-us/windows/win32/procthread/processes-and-threads) · [AppContainer documentation](https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer)
+- **Saleema Amershi and colleagues.** Their human–AI interaction guidelines informed how players apply, revise, and undo portrait suggestions. [Microsoft Research](https://www.microsoft.com/en-us/research/publication/guidelines-for-human-ai-interaction/)
+- **Marco Tulio Ribeiro, Tongshuang Wu, Carlos Guestrin, and Sameer Singh.** Their CheckList research informed storyteller evaluation. [CheckList paper](https://aclanthology.org/2020.acl-main.442/)
+- **Unicode Consortium.** The bidirectional text standard informed handling for pasted directional controls. [Unicode Bidirectional Algorithm](https://www.unicode.org/reports/tr9/#Explicit_Directional_Overrides)
