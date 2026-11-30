@@ -102,6 +102,66 @@ class StoryMemoryTests(unittest.TestCase):
         self.assertEqual(result, (revised, "model"))
         self.assertIn("End before any further action or speech from the player", complete.call_args.kwargs["cue"])
 
+    def test_storyteller_preserves_action_limits_and_answers(self):
+        cases = (
+            (
+                "A kitchen where nobody is allowed to say a word.",
+                "I tap the spoon against a bowl twice.",
+                "The baker flinches because the unspoken rule is broken.",
+                "The baker holds up two fingers in reply.",
+                "It follows the established rule",
+            ),
+            (
+                "I'm a detective who does not hear. A photograph arrives.",
+                None,
+                "You hear the hinge squeak. A photograph slides through the slot.",
+                "The door trembles as a photograph slides through the slot.",
+                "The player cannot hear",
+            ),
+            (
+                "A photograph has turned up at the station.",
+                "I ask the clerk to write back.",
+                'The clerk opens a notebook. "I will write back when I have time."',
+                'The clerk writes, "A woman in a gray coat brought the photograph just before dawn."',
+                "Quote the written reply",
+            ),
+            (
+                "A cook has lost a recipe.",
+                "I ask the cook to name the old ingredients.",
+                'The cook sighs. "Let me see what I can recall."',
+                'The cook says, "Barley and thyme, with a pinch of orange peel."',
+                "Give the actual answer",
+            ),
+            (
+                "Letters keep appearing in my coat pocket.",
+                "I leave the most recent letter sealed and count the others.",
+                "The newest stays sealed. There are three other letters. Mira unfolds them.",
+                "There are three other letters. The newest stays sealed.",
+                "without opening or unfolding",
+            ),
+            (
+                "The desk is covered in packages.",
+                "I keep the last parcel closed and count all the other parcels.",
+                "There are four parcels, the last remaining closed.",
+                "There are three other parcels. The last stays closed.",
+                "only the remaining items are counted",
+            ),
+            (
+                "My aunt's clock is off.",
+                "I turn it backward exactly one minute.",
+                "The clock ticks forward one minute and sticks.",
+                "The clock's minute hand moves back exactly one minute and settles.",
+                "original direction and amount",
+            ),
+        )
+        for premise, action, invalid, revised, retry_cue in cases:
+            with self.subTest(premise=premise):
+                state = story.new_story({"name": "Alex"}, premise, open_story=True)
+                with patch.object(Narrator, "complete", side_effect=[invalid, revised]) as complete:
+                    result = self.narrator.improvise(story.describe(state), action, "The scene is quiet.")
+                self.assertEqual(result, (revised, "model"))
+                self.assertIn(retry_cue, complete.call_args.kwargs["cue"])
+
     def test_story_window_keeps_opening_and_caps_past_turns(self):
         service = Campaigns(self.database, Narrator())
         view = service.create({"hero": "Alex", "premise": "Explore an abandoned library"})
