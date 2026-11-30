@@ -27,6 +27,7 @@
     [.302, .159, .155, .171], [.342, .080, .079, .098], [.357, .004, .002, .006],
   ];
   const sides = [-1, 1];
+  const helmetBrow = .156;
   const select = (palette, option, fallback) => Object.hasOwn(palette, option) ? palette[option] : palette[fallback];
   const blend = (from, to, amount) => from + (to - from) * amount;
   const shift = (point, x, y, z) => [point[0] + x, point[1] + y, point[2] + z];
@@ -40,21 +41,25 @@
     const height = faceHeight * (['child', 'teen'].includes(visual.life_stage) ? .92 : 1);
     const rings = skull.map(([y, w, front, back]) => [y * height, w * blend(width, jaw, bounded(-y / .25)), front, back]);
 
+    function sectionAt(y) {
+      const upper = rings.findIndex(([ringY]) => ringY >= y);
+      if (upper === -1) return rings.at(-1);
+      const index = Math.max(1, upper);
+      const lower = rings[index - 1];
+      const top = rings[index];
+      return between(lower, top, bounded((y - lower[0]) / (top[0] - lower[0])));
+    }
+
     // Eyes, nostrils, mouth and face paint are pinned to the current curved face surface.
     function pin(x, y, rise = .005) {
       const pointX = x * width;
       const pointY = y * height;
-      const upper = rings.findIndex(([ringY]) => ringY >= pointY);
-      if (upper === -1) return [pointX, pointY, rise];
-      const index = Math.max(1, upper);
-      const lower = rings[index - 1];
-      const top = rings[index];
-      const [, w, front, back] = between(lower, top, bounded((pointY - lower[0]) / (top[0] - lower[0])));
+      const [, w, front, back] = sectionAt(pointY);
       const z = (front - back) * .5 + (front + back) * .5 * Math.sqrt(Math.max(0, 1 - (pointX / w) ** 2));
       return [pointX, pointY, z + rise];
     }
 
-    return {rings, width, height, pin};
+    return {rings, width, height, pin, sectionAt};
   }
 
   function ears(studio, parent, form, lineage, skin) {
@@ -202,11 +207,13 @@
     }
   }
 
-  function hangingHair(studio, parent, width, style, color, underCover) {
+  function hangingHair(studio, parent, width, style, color, underCover, rim = Infinity) {
     for (const side of sides) {
       if (style === 'long' || style === 'bob') {
         const length = style === 'bob' ? .211 : .321;
-        studio.ellipsoid(parent, [side * .206 * width, -length * .08, -.071], [.098, length, .130],
+        const lower = -length * 1.08;
+        const upper = Math.min(length * .92, rim - .018);
+        studio.ellipsoid(parent, [side * .206 * width, (upper + lower) * .5, -.071], [.098, (upper - lower) * .5, .130],
           studio.material(color, 'matte', true), -side * .12);
         continue;
       }
@@ -214,7 +221,8 @@
       const strands = braided ? 1 : 3;
       const depth = braided ? .049 : .036;
       for (let strand = 0; strand < strands; strand += 1) {
-        const start = [side * (.222 + strand * .019) * width, underCover ? .17 : .222, .025 - strand * .053];
+        const start = [side * (.222 + strand * .019) * width, Math.min(underCover ? .17 : .222, rim - .050),
+          .025 - strand * .053];
         const finish = [side * (.279 + strand * .025) * width, -.351 + strand * .023, .016 - strand * .057];
         const material = studio.material(studio.lighten(color, strand * .026), 'matte', true);
         for (let i = 0; i < 6; i += 1) {
@@ -267,6 +275,17 @@
     if (['long', 'locs', 'braids', 'bob'].includes(style)) hangingHair(studio, parent, width, style, color, underHat);
   }
 
+  function helmetDome({rings, width, height, sectionAt}) {
+    const brow = helmetBrow * height;
+    const [top, , front, back] = rings.at(-1);
+    const sections = [sectionAt(brow), ...rings.filter(([y]) => y > brow)];
+    // Preserve the head's cross-section and raise the metal crown away from the scalp.
+    const dome = sections.map(([y, w, frontDepth, backDepth]) => [y + (y - brow) / (top - brow) * .040,
+      w + .026 * width, frontDepth + .024, backDepth + .024]);
+    dome.push([top + .052, .003, front, back]);
+    return dome;
+  }
+
   function headwear(studio, parent, form, gear, color) {
     const {width, height} = form;
     const style = gear.look;
@@ -283,7 +302,7 @@
         studio.line(parent, hem.map((point) => shift(point, 0, 0, .054)), .006, seam);
       }
     } else if (style === 'helm') {
-      studio.ellipsoid(parent, [0, .211 * height, -.038], [.292 * width, .218, .233], metal);
+      studio.shell(parent, helmetDome(form), metal);
       for (const side of sides) {
         const cheek = [[side * .228 * width, .176 * height, .167], [side * .304 * width, .126, .133],
           [side * .284 * width, -.174, .137], [side * .226 * width, -.213, .153],
@@ -322,7 +341,8 @@
       hairstyle(studio, parts, form, style, hair, gear.look === 'hat');
       horns(studio, parts, race);
     } else if (['locs', 'braids', 'long'].includes(style)) {
-      hangingHair(studio, parts, form.width, style, hair, true);
+      const rim = gear.look === 'helm' ? helmetBrow * form.height : Infinity;
+      hangingHair(studio, parts, form.width, style, hair, true, rim);
     }
 
     const dark = studio.material(studio.mix(studio.darken(skin, .52), '#292130', .32));
