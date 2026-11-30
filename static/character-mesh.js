@@ -148,6 +148,32 @@ window.BrackenreachMesh = (() => {
     return attach(parent, ringSurface(rings.length, divisions, point, normal, descending), surface);
   }
 
+  function loft(parent, loops, surface, closeBack = false) {
+    const divisions = loops[0].length;
+    const column = (angle) => Math.round(angle * divisions / tau) % divisions;
+    const point = (row, angle) => loops[row][column(angle)];
+    function normal(row, angle) {
+      const index = column(angle);
+      const left = loops[row][(index + divisions - 1) % divisions];
+      const right = loops[row][(index + 1) % divisions];
+      const front = loops[Math.max(0, row - 1)][index];
+      const back = loops[Math.min(loops.length - 1, row + 1)][index];
+      return normalized(cross(subtract(right, left), subtract(back, front)));
+    }
+    const geometry = ringSurface(loops.length, divisions, point, normal);
+    if (closeBack) {
+      const rim = loops.at(-1);
+      const center = scaleBy(rim.reduce(add, origin), 1 / divisions);
+      const last = geometry.points.length;
+      geometry.points.push(center);
+      geometry.normals.push([0, 0, -1]);
+      for (let i = 0; i < divisions; i++) {
+        geometry.indices.push(last - divisions + i, last - divisions + (i + 1) % divisions, last);
+      }
+    }
+    return attach(parent, geometry, surface);
+  }
+
   const area2 = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 
   function faces(outline) {
@@ -220,7 +246,7 @@ window.BrackenreachMesh = (() => {
     return attach(parent, geometry, surface, position, origin, sides);
   }
 
-  const studio = { group, material, color, mix, lighten, darken, ellipsoid, rod, line, ring, shell, panel, box };
+  const studio = { group, material, color, mix, lighten, darken, ellipsoid, rod, line, ring, shell, loft, panel, box };
 
   const transform = ([x, y, z], basis) => [
     x * basis[0][0] + y * basis[1][0] + z * basis[2][0],
