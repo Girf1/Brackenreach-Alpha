@@ -81,6 +81,17 @@ LEADING_MODIFIERS = frozenset({"boldly", "carefully", "cautiously", "quietly", "
 WORD_OR_BOUNDARY = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)?|[,.!?;:]", re.UNICODE)
 SEQUENCES = re.compile(r"\s+(?:and then|and|then|or)\s+")
 QUOTED_SPEECH = re.compile(r'["“][^"”]*["”]')
+INTRO_ALTERNATIVE = re.compile(
+    r'^(?:instead of|rather than|without)\s+[^,.!?"“]{1,90}?(?:,\s*|\s+(?=(?:i|we)\b))'
+)
+REFUSAL = re.compile(
+    r"^(?:i|we)\s+(?:do not|don't|will not|won't|can't|cannot|refuse to|decline to)\b"
+)
+POSITIVE_CLAUSE = re.compile(
+    r"(?:[,;]\s*(?:but\s+|then\s+)?|\s+(?:and(?: then)?|then|but)\s+)(?=(?:i|we)\b)|"
+    r"[,;]\s*(?:just|instead)\s+|\s+but\s+"
+)
+PREFERENCE = re.compile(r"^(?:i'd|we'd|i would|we would) rather\s+([^.!?]{1,100}?)\s+than\s+")
 MIN_EVIDENCE = 0.32
 ALTERNATE_EVIDENCE = 0.24
 CONFIDENT_READING = 0.50
@@ -91,6 +102,19 @@ CORRECTION_WEIGHT = 1.22
 def _clean(action):
     normalized = unicodedata.normalize("NFKC", action).casefold().replace("’", "'")
     return " ".join(normalized.split()).rstrip(".!?")
+
+
+def _stated_action(action):
+    # Leave ambiguous coordinated refusals such as "I don't run or hide"
+    # negated. Only an explicit change of clause or a contrast marks a move.
+    if intro := INTRO_ALTERNATIVE.match(action):
+        return action[intro.end():]
+    if preference := PREFERENCE.match(action):
+        return preference.group(1)
+    if REFUSAL.match(action):
+        if clause := POSITIVE_CLAUSE.search(QUOTED_SPEECH.sub(lambda m: " " * len(m[0]), action)):
+            return action[clause.end():]
+    return action
 
 
 def _stem(word):
@@ -154,7 +178,7 @@ def _training_examples(corrections):
         if isinstance(example, str) and intent in EXAMPLES:
             normalized = _clean(example)
             if normalized:
-                training[normalized] = (intent, _features(normalized), CORRECTION_WEIGHT)
+                training[normalized] = (intent, _features(_stated_action(normalized)), CORRECTION_WEIGHT)
     return training
 
 
@@ -215,6 +239,7 @@ def classify(action: str, corrections: list[tuple[str, str]] | None = None) -> d
     if query in training:
         return {"intent": training[query][0], "confidence": 1.0, "alternate": None, "needs_clarification": False}
 
+    query = _stated_action(query)
     ranked = _rank(query, training)
     if not ranked:
         return {"intent": "other", "confidence": 0.0, "alternate": None, "needs_clarification": True}

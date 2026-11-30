@@ -7,14 +7,14 @@ from typing import NamedTuple
 DESCRIPTION_LIMIT = 320
 CONTEXT = {
     "hair": r"hair(?:style|cut)?|locks|tresses|fringe",
-    "hair_color": r"hair|locks|tresses|curls|braids|mohawk|bun|fringe",
+    "hair_color": r"hair|locks|tresses|curls|braids|mohawk|bun|fringe|bob|locs|dreadlocks|undercut",
     "build": r"build|frame|figure|shoulders|body",
     "skin": r"skin(?: tone)?|complexion|scales",
     "eyes": r"eyes?|irises?|iris",
     "face": r"face|jaw(?:line)?|cheeks?|chin",
     "face_detail": r"face|cheeks?|skin|nose|forehead|brow|chin|markings?",
     "adornment": r"face|ears?|cheeks?|nose|accessor(?:y|ies)",
-    "style": r"clothes|clothing|outfit|jacket|coat|garb|shirt|blouse|robes?|tunic|wrap|wears?|wearing",
+    "style": r"clothes|clothing|outfit|jackets?|coats?|cloaks?|capes?|garb|shirts?|blouses?|robes?|tunics?|wrap|wears?|wearing",
     "clothing_color": r"clothes|clothing|outfit|jackets?|coats?|cloaks?|capes?|garb|shirts?|blouses?|robes?|tunics?|suits?|dress|workwear|wrap",
 }
 
@@ -27,6 +27,7 @@ ALIASES = {
         "braids": "braided",
         "bald": "shaved|bald",
         "curly": "curly|coiled|ringleted|wavy",
+        "bob": "bob",
     },
     "hair_color": {
         "night": "black|night black|jet black|raven|ebony",
@@ -82,7 +83,7 @@ ALIASES = {
         "workwear": "practical|work|utility|canvas",
         "formal": "formal|tailored|dressy",
         "street": "street|urban|casual|layered",
-        "woodland": "woodland|forest|leafy|draped",
+        "woodland": "woodland|leafy|draped",
     },
     "clothing_color": {
         "cream": "cream|white|ivory|beige|off white",
@@ -104,6 +105,9 @@ DISTINCT = {
         "braids": "braids|braided|plaits|cornrows|pigtail braids",
         "mohawk": "mohawk|fauxhawk",
         "bun": "bun|topknot|chignon|top knot",
+        "bob": "bob cut|bob haircut|chin length bob|blunt bob|french bob|messy bob|asymmetrical bob",
+        "locs": "locs|dreadlocks|microlocs",
+        "undercut": "undercut|sidecut",
     },
     "build": {
         "broad": "broad shouldered|wide shouldered|muscular",
@@ -133,7 +137,7 @@ DISTINCT = {
         "workwear": "workwear|overalls|dungarees|coveralls|apron",
         "formal": "formalwear|tuxedo|tailored suit|three piece suit|business suit|suit and tie",
         "street": "streetwear|hoodie|tracksuit|bomber jacket",
-        "woodland": "woodland garb|ranger garb|leaf cloak|leaf shaped cloak|forest robes",
+        "woodland": "woodland garb|ranger garb|leaf cloak|leaf shaped cloak",
     },
 }
 
@@ -154,7 +158,7 @@ GLUE = frozenset("i my me mine a an the they their its is are have has wear wear
 TONE_MODIFIERS = (
     "deep|bright|light|dark|dull|pale|warm|cold|cool|icy|soft|muted|glowing|vivid|rich|silver|white|black|gray|grey|"
     "brown|green|blue|golden|red|rose|purple|curly|swept|cropped|braided|long|straight|short|linen|wool|silk|leather|"
-    "canvas|woodland|formal|tailored|workwear|utility|casual|layered"
+    "canvas|woodland|formal|tailored|workwear|utility|casual|layered|blunt|messy|chin length|chin-length"
 )
 GAP = rf"(?:[- ]+(?:{TONE_MODIFIERS})){{0,3}}"
 AFTER = r"(?:\s*[:=]\s*|\s+(?:are|is|look|looks|colored|coloured|shaped|like|of)\s+(?:(?:now|currently)\s+)?)"
