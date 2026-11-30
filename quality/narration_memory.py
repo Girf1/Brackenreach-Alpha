@@ -102,6 +102,24 @@ class StoryMemoryTests(unittest.TestCase):
         self.assertEqual(result, (revised, "model"))
         self.assertIn("End before any further action or speech from the player", complete.call_args.kwargs["cue"])
 
+    def test_storyteller_keeps_its_voice_outside_quoted_dialogue(self):
+        state = story.new_story({"name": "Ione"}, "An orchard with marks cut into its arches.", open_story=True)
+        view = story.describe(state)
+        action = "I check the wood. What mark do I see carved into it?"
+        answer = 'A six-pointed star is cut into the arch. The keeper says, “I carved it.”'
+        for invalid in ("I check the wood and see a six-pointed star.", "The arch is cold. I’ll touch the star.",
+                        "The keeper steps back. We see a six-pointed star."):
+            with self.subTest(narration=invalid):
+                with patch.object(Narrator, "complete", side_effect=[invalid, answer]) as complete:
+                    result = self.narrator.improvise(view, action, "The oldest arch is near.")
+                self.assertEqual(result, (answer, "model"))
+                self.assertEqual(complete.call_count, 2)
+                self.assertIn("second person outside quoted character dialogue", complete.call_args.kwargs["cue"])
+
+        with patch.object(Narrator, "complete", return_value=answer) as complete:
+            self.assertEqual(self.narrator.improvise(view, action, "The oldest arch is near."), (answer, "model"))
+        complete.assert_called_once()
+
     def test_storyteller_preserves_action_limits_and_answers(self):
         cases = (
             (
