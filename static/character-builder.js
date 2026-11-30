@@ -56,6 +56,9 @@ window.BrackenreachCharacter = (() => {
     for (const button of display.querySelectorAll('[data-view-choice]')) {
       button.setAttribute('aria-pressed', String(button.dataset.viewChoice === view));
     }
+    if (display.querySelector('.character-art')?.dataset.renderer === 'mesh') {
+      window.BrackenreachCharacterStage.refreshView(display);
+    }
   }
 
   function makePortrait() {
@@ -99,7 +102,18 @@ window.BrackenreachCharacter = (() => {
       button.addEventListener('click', () => selectView(display, id));
       views.append(button);
     }
-    display.append(picture, views);
+    const rotation = node('div', 'character-rotation');
+    rotation.hidden = true;
+    rotation.setAttribute('role', 'group');
+    rotation.setAttribute('aria-label', 'Rotate character');
+    for (const [direction, text, label] of [[-1, '←', 'Rotate left'], [0, 'Reset angle', 'Reset angle'], [1, '→', 'Rotate right']]) {
+      const button = node('button', 'character-view', text);
+      button.type = 'button';
+      button.setAttribute('aria-label', label);
+      button.addEventListener('click', () => window.BrackenreachCharacterStage.turn(display, direction));
+      rotation.append(button);
+    }
+    display.append(picture, views, rotation);
     selectView(display, 'portrait');
     return display;
   }
@@ -122,8 +136,6 @@ window.BrackenreachCharacter = (() => {
     const label = [`Illustration of ${identity}`, features].filter(Boolean).join('. ');
     picture.querySelector('.character-stage').setAttribute('aria-label', label);
     picture.querySelector('.portrait-crest').hidden = Boolean(hero.grounded);
-    display.querySelector('.character-views').hidden = Boolean(hero.grounded);
-    if (hero.grounded) selectView(display, 'portrait');
     for (const trait of portraitTraits) picture.setAttribute(`data-${trait.replaceAll('_', '-')}`, hero.visual[trait] || '');
     for (const slot of Object.keys(slotLabels)) {
       const item = hero.equipment?.[slot];
@@ -134,8 +146,16 @@ window.BrackenreachCharacter = (() => {
       }
     }
     const illustration = picture.querySelector('.portrait-illustration');
-    const loadout = hero.grounded ? null : picture.querySelector('.loadout-illustration');
-    picture.dataset.renderer = window.BrackenreachPortrait?.render(illustration, loadout, picture, hero) ? 'illustrated' : 'paper';
+    const loadout = picture.querySelector('.loadout-illustration');
+    const mesh = window.BrackenreachCharacterStage?.paint(display, hero, () => {
+      if (container.contains(display)) paintPortrait(container, hero);
+    });
+    const illustrated = !mesh && window.BrackenreachPortrait?.render(illustration, hero.grounded ? null : loadout, picture, hero);
+    picture.dataset.renderer = mesh ? 'mesh' : illustrated ? 'illustrated' : 'paper';
+    display.querySelector('.character-rotation').hidden = !mesh;
+    display.querySelector('.character-views').hidden = Boolean(hero.grounded && !mesh);
+    display.querySelector('[data-view-choice="loadout"]').textContent = hero.grounded ? 'Full body' : 'Loadout';
+    if (hero.grounded && !mesh) selectView(display, 'portrait');
     return true;
   }
 
