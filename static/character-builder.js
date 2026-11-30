@@ -66,11 +66,12 @@ window.BrackenreachCharacter = (() => {
 
     const stage = node('div', 'character-stage');
     stage.setAttribute('role', 'img');
+    const artworkSize = Math.round(320 * Math.min(3, Math.max(2, window.devicePixelRatio || 1)));
     const illustration = node('canvas', 'portrait-illustration');
-    illustration.width = illustration.height = 640;
+    illustration.width = illustration.height = artworkSize;
     illustration.setAttribute('aria-hidden', 'true');
     const loadout = node('canvas', 'loadout-illustration');
-    loadout.width = loadout.height = 640;
+    loadout.width = loadout.height = artworkSize;
     loadout.setAttribute('aria-hidden', 'true');
     const pose = node('div', 'character-pose');
     for (const layer of portraitLayers) {

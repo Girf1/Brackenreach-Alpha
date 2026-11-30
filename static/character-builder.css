@@ -119,7 +119,7 @@
 .hero-equipment dt { color: var(--muted); }
 .hero-equipment dd { margin: 0; overflow-wrap: anywhere; }
 
-/* The portrait and loadout share the same live paper-cut figure. */
+/* The portrait and loadout share the character's appearance and equipment. */
 .builder-portrait { min-height: 0; }
 .character-display { display: grid; gap: .44rem; min-width: 0; }
 .campaign-portrait .character-display { width: min(100%, 19rem); margin-inline: auto; }
@@ -168,7 +168,8 @@
 .character-stage {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 48% 31%, #4b4b6426, transparent 58%),
+  background: radial-gradient(ellipse at 40% 28%, #c2a78322, transparent 51%),
+    radial-gradient(ellipse at 51% 47%, transparent 22%, #111b2c25 59%, #11152096),
     url('/static/portrait-paper.png') center / cover;
 }
 .character-display[data-view='loadout'] .character-stage {
@@ -190,7 +191,7 @@
     linear-gradient(currentColor, currentColor) 100% 100% / .85rem 1px,
     linear-gradient(currentColor, currentColor) 100% 100% / 1px .85rem;
   background-repeat: no-repeat;
-  opacity: .62;
+  opacity: .5;
   pointer-events: none;
 }
 .portrait-crest {
@@ -629,6 +630,21 @@
 .character-art[data-hair='bun'] .piece-hair { height: 12%; clip-path: polygon(6% 27%, 29% 4%, 71% 1%, 93% 21%, 100% 68%, 89% 94%, 71% 48%, 40% 42%, 15% 75%, 6% 100%, 0 66%); }
 .character-art[data-hair='bun'] .piece-back-hair { display: block; top: 1%; left: 51%; width: 15%; height: 11%; border-radius: 45%; rotate: 14deg; }
 .character-display[data-view='portrait'] .character-art[data-hair='bun'] .piece-back-hair { top: 1.9%; }
+.character-art[data-hair='bob'] .piece-hair {
+  left: 34%; width: 33%; height: 28%;
+  clip-path: polygon(5% 25%, 20% 7%, 48% 1%, 73% 6%, 95% 22%, 98% 53%, 95% 79%, 100% 95%, 75% 100%, 77% 71%, 77% 42%, 62% 22%, 48% 36%, 23% 47%, 20% 73%, 25% 100%, 3% 94%, 0 56%);
+}
+.character-art[data-hair='bob'] .piece-back-hair { display: block; left: 34%; width: 33%; height: 28%; border-radius: 36% 37% 15% 15%; }
+.character-art[data-hair='locs'] .piece-hair {
+  left: 32%; width: 35%; height: 38%;
+  clip-path: polygon(4% 20%, 16% 7%, 41% 1%, 70% 2%, 92% 12%, 99% 36%, 100% 85%, 92% 98%, 86% 75%, 83% 91%, 75% 87%, 76% 54%, 70% 28%, 52% 18%, 33% 25%, 23% 48%, 24% 85%, 16% 100%, 10% 84%, 9% 95%, 1% 78%, 0 47%);
+  background: repeating-linear-gradient(102deg, var(--hair) 0 8%, var(--hair-light) 10% 13%, var(--hair) 14% 18%, #282130 20% 21%);
+}
+.character-art[data-hair='locs'] .piece-back-hair { display: block; left: 33%; width: 34%; height: 39%; }
+.character-art[data-hair='undercut'] .piece-hair {
+  top: 3%; left: 36%; width: 31%; height: 15%;
+  clip-path: polygon(4% 39%, 22% 11%, 53% 4%, 72% 0, 91% 20%, 100% 56%, 79% 49%, 62% 45%, 37% 63%, 25% 66%, 10% 100%, 0 78%);
+}
 .character-art[data-hair='bald'] .piece-hair { display: none; }
 
 .piece-head { z-index: 11; left: 33%; top: 4%; width: 34%; height: 22%; background: linear-gradient(109deg, var(--gear-dark) 4%, var(--gear) 49%, var(--gear-glint) 58%, var(--gear-dark) 94%); }
