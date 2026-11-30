@@ -40,7 +40,7 @@ STORY_REACTION = ("In at most two short sentences, start with an NPC or the sett
 FREEFORM_REACTION = STORY_REACTION + STORY_BOUNDARIES
 DIRECT_RESPONSE = (
     "Write only the immediate answer to the last request, in the scene's language. The player has already finished "
-    "speaking and acting. For a question, begin with the answer itself in quotes; if useful, add who says it. "
+    "speaking and acting. Give the answer first. Quote replies from characters and describe visible details directly. "
     "For a requested act, show it happening or give a concrete reason it cannot happen. When asked for several "
     "people's answers, give one short line per person. Keep fixed facts. Use writing or gestures in a silent scene."
     + STORY_BOUNDARIES
@@ -72,6 +72,9 @@ SENTENCE_END = re.compile(r"[.!?][\"”’')\]]*(?=\s|$)")
 SPEAKING = r"you\s+(?:say|ask|answer|respond|reply|murmur|mutter|whisper|shout|yell|add|call out)\b"
 PLAYER_DIALOGUE = re.compile(rf'(?:\b{SPEAKING}[^.!?\n]{{0,40}}["“]|["”],?\s+{SPEAKING})', re.I)
 PLAYER_LEAD = re.compile(r"^you\s+(?!(?:see|hear|notice|smell|could|might)\b)", re.I)
+FIRST_PERSON_LEAD = re.compile(
+    r"(?:^|[.!?][)\]]*\s+|\n)\s*(?:I(?:['’](?:m|d|ll|ve))?|[Ww]e(?:['’](?:re|d|ll|ve))?)\s+"
+)
 SPOKEN_LINES = re.compile(r'“[^”]*”|"[^"]*"')
 CONTROLLED_ACTS = (
     r"accept|agree|answer|ask|check|choose|decide|decline|enter|explain|feel|hesitate|hope|know|leave|"
@@ -266,7 +269,7 @@ def scene_cue(premise, action):
 
 def assigns_player_action(narration, hero_name):
     prose = SPOKEN_LINES.sub(" ", narration)
-    if PLAYER_LEAD.search(prose.lstrip()):
+    if PLAYER_LEAD.search(prose.lstrip()) or FIRST_PERSON_LEAD.search(prose):
         return True
     subjects = player_subjects(hero_name)
     return bool(re.search(rf"\b(?:{subjects})\s+(?:{CONTROLLED_ACTS})(?:s|es)?\b", prose, re.I))
@@ -736,6 +739,7 @@ class Narrator:
                 correction = "The player cannot hear. Put the information in a visible sign, writing, or movement."
             elif player_speaks or player_changes_scene or (open_move and assigns_player_action(completion, hero_name)):
                 correction = ("Write only what another character says or does, or what changes in the setting. "
+                              "Use second person outside quoted character dialogue. "
                               "End before any further action or speech from the player.")
             elif known_age is not None and not re.search(rf"^you(?: are|['’]re)\s+{known_age}\b", completion, re.I):
                 correction = "Answer in second person with the current age from character_profile. The opening age is in the past."
