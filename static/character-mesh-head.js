@@ -286,6 +286,31 @@
     return dome;
   }
 
+  function hood(studio, parent, {width, height}, color) {
+    // The open face edge and the back of the hood use the same continuous cloth surface.
+    const stations = [
+      [.276, .354, -.308, .162, .035], [.291, .373, -.326, .174, .035],
+      [.341, .428, -.354, .104, .029], [.354, .458, -.365, -.042, .012],
+      [.314, .429, -.359, -.188, 0], [.223, .343, -.317, -.265, 0],
+      [.104, .176, -.149, -.309, 0], [.002, .025, .021, -.318, 0],
+    ];
+    const loops = stations.map(([w, crown, hem, depth, fold]) => Array.from({length: 32}, (_, index) => {
+      const angle = index * Math.PI / 16;
+      const rise = Math.cos(angle);
+      const center = (crown + hem) * .5;
+      const taper = 1 - .21 * Math.max(0, rise) - .24 * Math.max(0, -rise);
+      return [Math.sin(angle) * width * w * taper, (center + (crown - hem) * .5 * rise) * height,
+        depth + fold * rise];
+    }));
+    const lining = [loops[0], ...loops.slice(2).map((loop) => {
+      const center = (loop[0][1] + loop[16][1]) * .5;
+      return loop.map(([x, y, z]) => [x * .955, blend(y, center, .045), blend(z, -.04, .045)]);
+    })].map((loop) => [...loop].reverse());
+    studio.loft(parent, lining, studio.material(studio.darken(color, .40)));
+    studio.loft(parent, loops.slice(0, 2), studio.material(studio.lighten(color, .17)));
+    studio.loft(parent, loops.slice(1), studio.material(color, 'matte', true), true);
+  }
+
   function headwear(studio, parent, form, gear, color) {
     const {width, height} = form;
     const style = gear.look;
@@ -294,13 +319,7 @@
     const seam = studio.material(studio.lighten(color, .25));
     const metal = studio.material(color, 'metal', true);
     if (style === 'hood') {
-      studio.ellipsoid(parent, [0, .077, -.108], [.343 * width, .369 * height, .218], cloth);
-      for (const side of sides) {
-        const hem = [[side * .10, .379 * height, .106], [side * .232 * width, .284 * height, .136],
-          [side * .294 * width, .108, .114], [side * .290 * width, -.116, .104], [side * .231 * width, -.294, .094]];
-        for (let i = 0; i < hem.length - 1; i += 1) studio.rod(parent, hem[i], hem[i + 1], .048, .052, cloth);
-        studio.line(parent, hem.map((point) => shift(point, 0, 0, .054)), .006, seam);
-      }
+      hood(studio, parent, form, color);
     } else if (style === 'helm') {
       studio.shell(parent, helmetDome(form), metal);
       for (const side of sides) {
@@ -341,7 +360,7 @@
       hairstyle(studio, parts, form, style, hair, gear.look === 'hat');
       horns(studio, parts, race);
     } else if (['locs', 'braids', 'long'].includes(style)) {
-      const rim = gear.look === 'helm' ? helmetBrow * form.height : Infinity;
+      const rim = (gear.look === 'helm' ? helmetBrow : .215) * form.height;
       hangingHair(studio, parts, form.width, style, hair, true, rim);
     }
 
