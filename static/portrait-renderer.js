@@ -59,30 +59,30 @@ window.BrackenreachPortrait = (() => {
   }
 
   const narrowJaw = target({lip: [0, 2, 1], lowerLip: [0, 3, 1], chin: [0, 4, 1], jawFloor: [0, 3, 0]}, {
-    jaw: [-11, 1, 3], chinSide: [-5, 3, 0], lowerCheek: [-6, 1, 0],
+    temple: [-1.6, 0, 0], cheekEdge: [-4, 1, 0], jaw: [-11, 1, 3], chinSide: [-5, 3, 0], lowerCheek: [-6, 1, 0],
     mouthCorner: [-2, 2, 0],
   });
   const squareJaw = target({chin: [0, 1, 2], jawFloor: [0, 2, 1]}, {
-    jaw: [10, 3, 4], chinSide: [8, 1, 1], lowerCheek: [6, 1, 1], mouthCorner: [2, 0, 1],
+    temple: [4.2, 0, 0], jaw: [10, 3, 4], chinSide: [8, 1, 1], lowerCheek: [6, 1, 1], mouthCorner: [2, 0, 1],
     cheek: [3, 1, 0], brow: [0, 1, 2],
   });
   const softFace = target({philtrum: [0, -4, 0], lip: [0, -6, 0], lowerLip: [0, -6, 0],
     chin: [0, -10, 0], jawFloor: [0, -9, 0]}, {
-    cheekEdge: [4, 1, 0], cheek: [4, 0, 3], lowerCheek: [5, -3, 3], jaw: [3, -6, 4],
+    temple: [3.8, 0, 0], cheekEdge: [4, 1, 0], cheek: [4, 0, 3], lowerCheek: [5, -3, 3], jaw: [3, -6, 4],
     mouthCorner: [0, -6, 0], chinSide: [1, -10, 0], lidTop: [0, -1, 0],
   });
   const longFace = target({crown: [0, -5, 1], noseBase: [0, 3, 0], philtrum: [0, 5, 0],
     lip: [0, 7, 1], lowerLip: [0, 8, 1], chin: [0, 14, 1], jawFloor: [0, 12, 0]}, {
-    forehead: [-4, -4, 0], cheekEdge: [-5, 2, 1], cheek: [-4, 2, 1], lowerCheek: [-4, 6, 0],
+    forehead: [-4, -4, 0], temple: [-3, 0, 0], cheekEdge: [-5, 2, 1], cheek: [-4, 2, 1], lowerCheek: [-4, 6, 0],
     jaw: [-4, 10, 0], mouthCorner: [-1, 7, 0], chinSide: [-2, 13, 0], noseSide: [0, 3, 0],
   });
   const highCheek = target({bridge: [0, -2, 3], noseRoot: [0, 0, 3]}, {
-    forehead: [5, -1, 1], brow: [0, -2, 1], cheek: [2, -6, 4], lowerCheek: [-3, 0, -2],
+    forehead: [5, -1, 1], temple: [1.4, 0, 0], brow: [0, -2, 1], cheek: [2, -6, 4], lowerCheek: [-3, 0, -2],
     cheekEdge: [1, -1, 1], canthusOut: [1, -2, 0],
   });
   const youngFace = target({crown: [0, -5, 0], noseRoot: [0, 3, -3], nose: [0, -1, -10], noseBase: [0, -3, -3],
     philtrum: [0, -4, 0], lip: [0, -7, -1], lowerLip: [0, -7, -2], chin: [0, -12, -3], jawFloor: [0, -10, 0]}, {
-    forehead: [3, -2, 0], eye: [1, 1, 1], lidTop: [1, -2, 1], lidBottom: [1, 3, 0],
+    forehead: [3, -2, 0], temple: [1.6, 0, 0], eye: [1, 1, 1], lidTop: [1, -2, 1], lidBottom: [1, 3, 0],
     canthusIn: [-1, 1, 0], canthusOut: [3, 1, 0], cheek: [3, -2, 3], cheekEdge: [1, -2, 0],
     lowerCheek: [3, -3, 1], jaw: [-2, -8, 4], noseSide: [-2, -2, -2], mouthCorner: [-3, -7, 0], chinSide: [-2, -11, 0],
   });
@@ -147,6 +147,17 @@ window.BrackenreachPortrait = (() => {
     };
   }
 
+  const cameraCos = Math.cos(yaw);
+  const cameraSin = Math.sin(yaw);
+
+  function projectHead([x, y, z], drop = 0) {
+    const depth = z * cameraCos - x * cameraSin;
+    return [147 + x * cameraCos + z * cameraSin, 127 + drop + y - depth * cameraPitch];
+  }
+
+  const neutralCrown = projectHead(baseHead.crown);
+  const neutralTempleSpan = projectHead(baseHead.templeFar)[0] - projectHead(baseHead.temple)[0];
+
   function figure(visual, age) {
     const morphs = [...(faceProfiles[visual.face] || faceProfiles.oval), ...(lineage[visual.race] || []),
       [youngFace, age.development]];
@@ -154,14 +165,10 @@ window.BrackenreachPortrait = (() => {
       name, neutral.map((value, axis) => morphs.reduce((result, [shape, weight]) =>
         result + (shape[name][axis] - value) * weight, value)),
     ]));
-    const cos = Math.cos(yaw);
-    const sin = Math.sin(yaw);
-    const project = ([x, y, z]) => {
-      const depth = z * cos - x * sin;
-      return [147 + x * cos + z * sin, 127 + age.drop + y - depth * cameraPitch];
-    };
+    const project = (point) => projectHead(point, age.drop);
     const points = Object.fromEntries(Object.entries(model).map(([name, point]) => [name, project(point)]));
-    return {model, points, project};
+    const templeFit = (points.templeFar[0] - points.temple[0]) / neutralTempleSpan;
+    return {model, points, project, templeFit};
   }
 
   function between(a, b, t) {
@@ -272,7 +279,7 @@ window.BrackenreachPortrait = (() => {
       }
     }
     ctx.restore();
-    paintNeck(art, p, form, age);
+    paintNeck(ctx, art, p, form, age, shoulder);
     ctx.save();
     fitShoulders(ctx, shoulder, age);
     path(formal ? 'M116 203l-25 23 20 26 17-9 31 41-12-43ZM185 202l22 14-6 31-16-6-26 43 13-42Z' : 'M114 211q37 23 49 39l25-39 14 12-37 47q-30-24-56-37Z', garment.base, garment.dark, 2);
@@ -340,45 +347,67 @@ window.BrackenreachPortrait = (() => {
     }
   }
 
-  function faceOutline(f) {
+  function contourHandle(previous, point, next, dy) {
+    const incoming = (point[0] - previous[0]) / (point[1] - previous[1]);
+    const outgoing = (next[0] - point[0]) / (next[1] - point[1]);
+    // At a turn, keep the shared tangent vertical. Otherwise neither segment can overshoot its edge.
+    const slope = incoming * outgoing > 0 ? Math.sign(incoming) * Math.min(Math.abs(incoming), Math.abs(outgoing)) : 0;
+    return offset(point, dy * slope, dy);
+  }
+
+  function sideOfFace(f, suffix) {
+    const temple = f['temple' + suffix];
+    const cheek = f['cheekEdge' + suffix];
+    const jaw = f['jaw' + suffix];
+    const chinSide = f['chinSide' + suffix];
+    const upper = (cheek[1] - temple[1]) / 3;
+    const lower = (jaw[1] - cheek[1]) / 3;
+    return {
+      temple, cheek, jaw,
+      templeDown: between(temple, cheek, 1 / 3),
+      cheekUp: contourHandle(temple, cheek, jaw, -upper),
+      cheekDown: contourHandle(temple, cheek, jaw, lower),
+      jawUp: contourHandle(cheek, jaw, chinSide, -lower),
+    };
+  }
+
+  function faceOutline(f, near, far) {
     return `M${f.crown}Q${offset(f.foreheadFar, 10, -21)} ${f.templeFar}
-      Q${offset(f.cheekEdgeFar, 5, -13)} ${f.cheekEdgeFar}
-      Q${offset(f.earHingeFar, 3, 20)} ${f.jawFar}
+      C${far.templeDown} ${far.cheekUp} ${far.cheek}C${far.cheekDown} ${far.jawUp} ${far.jaw}
       C${f.chinSideFar} ${offset(f.chin, 10, 3)} ${f.chin}
       C${offset(f.chin, -11, 1)} ${f.chinSide} ${f.jaw}
-      Q${offset(f.earHinge, -2, 22)} ${f.cheekEdge}
-      Q${offset(f.temple, -1, 29)} ${f.temple}
+      C${near.jawUp} ${near.cheekDown} ${near.cheek}C${near.cheekUp} ${near.templeDown} ${near.temple}
       Q${offset(f.forehead, -16, -13)} ${f.crown}Z`;
   }
 
-  function facePlanes({path, wash}, p, {model, points: f}) {
+  function facePlanes({path, wash}, p, {model, points: f}, near, far) {
     const upperKey = illumination(model.forehead, model.brow, model.bridge);
     const cheekKey = illumination(model.eye, model.cheek, model.noseSide);
     const lightSkin = mix(p.skin, p.skinLight, .47 + upperKey * .25);
-    const cheekLight = mix(p.skin, p.skinLight, .26 + cheekKey * .20);
+    const cheekLight = mix(p.skin, p.skinLight, .18 + cheekKey * .21);
     const reflected = mix(p.skin, mix(p.skinDeep, '#68768e', .23), .52);
     const cheekWarm = mix(p.skin, '#bd766b', .15);
     const nearTurn = mix(p.skin, p.skinDeep, .37);
 
     path(`M${f.crown}Q${offset(f.forehead, -17, -17)} ${f.temple}
-      Q${offset(f.cheekEdge, -8, -5)} ${f.cheekEdge}
-      Q${offset(f.earHinge, -4, 16)} ${f.jaw}L${f.chin}
-      Q${offset(f.lowerCheek, 3, 20)} ${f.lowerCheek}
-      Q${offset(f.cheek, -12, 10)} ${offset(f.cheek, -11, -4)}
-      Q${offset(f.brow, -20, 6)} ${f.brow}Q${offset(f.forehead, 28, -10)} ${f.crown}Z`,
+      C${near.templeDown} ${near.cheekUp} ${near.cheek}C${near.cheekDown} ${near.jawUp} ${near.jaw}
+      Q${f.chinSide} ${f.chin}Q${offset(f.lowerCheek, 3, 20)} ${f.lowerCheek}
+      Q${offset(f.cheek, -9, 9)} ${offset(f.cheek, -12, -3)}
+      Q${offset(f.brow, -20, 5)} ${f.brow}Q${offset(f.forehead, 28, -10)} ${f.crown}Z`,
       wash(...f.forehead, ...f.jaw, nearTurn, p.skin, nearTurn, reflected));
     path(`M${f.forehead}Q${offset(f.crown, 4, -4)} ${f.foreheadFar}
       Q${offset(f.browFar, 8, -14)} ${f.bridge}
       Q${offset(f.brow, -6, -8)} ${offset(f.temple, 12, 2)}
       Q${offset(f.forehead, -9, -2)} ${f.forehead}Z`,
       wash(...f.forehead, ...f.browFar, lightSkin, mix(lightSkin, p.skin, .47), p.skin));
-    path(`M${offset(f.canthusOut, -3, 7)}Q${offset(f.eye, -1, 11)} ${offset(f.canthusIn, -1, 6)}
-      Q${offset(f.noseSide, 2, 1)} ${offset(f.noseSide, -4, 7)}
-      Q${offset(f.mouthCorner, -9, -4)} ${f.lowerCheek}
-      Q${offset(f.cheek, -9, 20)} ${offset(f.canthusOut, -3, 7)}Z`,
-      wash(...f.canthusOut, ...f.lowerCheek, cheekLight, cheekWarm, p.skin));
+    path(`M${offset(f.canthusOut, -3, 8)}Q${offset(f.eye, -3, 9)} ${offset(f.canthusIn, -6, 13)}
+      Q${offset(f.noseSide, -1, 0)} ${offset(f.noseSide, -6, 9)}
+      Q${offset(f.mouthCorner, -4, 8)} ${f.lowerCheek}
+      Q${offset(f.cheek, -14, 12)} ${offset(f.canthusOut, -3, 8)}Z`,
+      wash(...offset(f.cheek, -4, -9), ...f.lowerCheek,
+        translucent(cheekLight, .65), translucent(cheekWarm, .4), translucent(p.skin, 0)));
     path(`M${f.foreheadFar}Q${offset(f.templeFar, 19, -19)} ${f.templeFar}
-      L${f.cheekEdgeFar}Q${offset(f.jawFar, 12, -9)} ${f.jawFar}
+      C${far.templeDown} ${far.cheekUp} ${far.cheek}C${far.cheekDown} ${far.jawUp} ${far.jaw}
       Q${offset(f.chinSideFar, 14, 7)} ${f.chin}
       Q${offset(f.lowerLip, 13, 10)} ${f.lowerCheekFar}
       Q${offset(f.cheekFar, 2, -1)} ${f.canthusOutFar}
@@ -389,7 +418,7 @@ window.BrackenreachPortrait = (() => {
       wash(...f.jawFloor, ...offset(f.chin, 0, 5), p.skin, nearTurn));
 
     path(`M${offset(f.temple, 4, 1)}Q${offset(f.forehead, -13, -2)} ${offset(f.forehead, 5, -7)}
-      M${offset(f.cheekEdge, 2, 0)}Q${offset(f.earHinge, -1, 10)} ${offset(f.jaw, 3, -4)}`,
+      M${offset(near.cheek, 2, 1)}C${offset(near.cheekDown, 2, 1)} ${offset(near.jawUp, 2, 1)} ${offset(near.jaw, 2, 1)}`,
       null, mix(cheekLight, '#a9adc9', .29), detailInk);
   }
 
@@ -534,12 +563,14 @@ window.BrackenreachPortrait = (() => {
     const f = form.points;
     paintEar(art, p, v, form, false);
     paintEar(art, p, v, form, true);
-    const border = faceOutline(f);
+    const near = sideOfFace(f, '');
+    const far = sideOfFace(f, 'Far');
+    const border = faceOutline(f, near, far);
     const outline = path(border, wash(...f.forehead, ...f.jawFar, mix(p.skin, p.skinLight, .32),
       p.skin, mix(p.skin, p.skinDeep, .39)));
     ctx.save();
     ctx.clip(outline);
-    facePlanes(art, p, form);
+    facePlanes(art, p, form, near, far);
     if (cover.shadow !== undefined) {
       const cast = mix(p.skin, p.skinDeep, .60);
       path(`M0 0H320L320 ${cover.shadow + 8}Q${offset(f.bridge, 7, 17)} 0 ${cover.shadow + 11}Z`,
@@ -668,10 +699,10 @@ window.BrackenreachPortrait = (() => {
   }
 
   function hatShape(form, cap) {
-    const {model, project} = form;
+    const {model, project, templeFit} = form;
     const y = model.brow[1] - (cap ? 7 : 16);
     const brimRadius = cap ? 83 : 102;
-    const point = (x, up, z) => project([x, y + up + x * .05, z]);
+    const point = (x, up, z) => project([x * templeFit, y + up + x * templeFit * .05, z]);
     const left = point(-brimRadius, 0, 5);
     const right = point(brimRadius, 0, 7);
     const far = point(-10, -8, -60);
@@ -828,9 +859,11 @@ window.BrackenreachPortrait = (() => {
   }
 
   function crownLayer(ctx, form, draw) {
-    // Hair is fitted at the cranium anchor. Face morphs never stretch the template.
+    // Fit the overlay to the cranium. The facial landmarks and clips stay in projected space.
     ctx.save();
-    ctx.translate(form.points.crown[0] - 144.3, form.points.crown[1] - 50.8);
+    ctx.translate(...form.points.crown);
+    ctx.scale(form.templeFit, 1);
+    ctx.translate(-neutralCrown[0], -neutralCrown[1]);
     draw();
     ctx.restore();
   }
@@ -847,21 +880,39 @@ window.BrackenreachPortrait = (() => {
     }
   }
 
-  function paintNeck({path, wash}, p, form, age) {
+  function neckFit({points: f}, age, shoulder) {
+    const rear = offset(between(f.earLobe, f.jaw, .42), 6, 0);
+    const throat = offset(f.jawFloor, 15, 1.5);
+    const neckCenter = between(rear, throat, .5);
+    const collarOpening = [160 + 3 * shoulder, 216 + age.drop * .45];
+    const collarCenter = [between(neckCenter, collarOpening, .72)[0], collarOpening[1]];
+    return {
+      rear, throat, collarCenter,
+      near: offset(collarCenter, -29 * shoulder, 2),
+      far: offset(collarCenter, 34 * shoulder, -7),
+      base: offset(collarCenter, 4 * shoulder, 32),
+    };
+  }
+
+  function paintNeck(ctx, {path, wash}, p, form, age, shoulder) {
     const f = form.points;
-    const root = between(f.jaw, f.chinSide, .16);
-    const farRoot = between(f.jawFar, f.chinSideFar, .22);
-    const collarNear = [125, 217 + age.drop * .45];
-    const collarFar = [184, 213 + age.drop * .45];
-    const base = [160, 249 + age.drop * .45];
-    path(`M${root}Q${f.jawFloor} ${farRoot}
-      Q${offset(f.chinSideFar, -8, 11)} ${collarFar}Q177 234 ${base}
-      L${collarNear}Q136 202 ${root}Z`,
-      wash(...root, ...collarFar, p.skinDeep, p.skin, p.skinDeep), ink, edgeInk);
-    path(`M${root}Q${f.jawFloor} ${farRoot}Q${offset(f.chinSideFar, -4, 6)} ${offset(f.chinSideFar, 3, 14)}
-      Q${offset(f.chin, -15, 13)} ${offset(f.jaw, 12, 18)}Z`,
-      wash(...f.jaw, ...base, mix(p.skinDeep, ink, .22), mix(p.skin, p.skinDeep, .45), p.skin));
-    path(`M${offset(f.jaw, 15, 23)}Q142 213 155 222`, null, mix(p.skin, p.skinLight, .42), detailInk);
+    const {rear, throat, collarCenter, near, far, base} = neckFit(form, age, shoulder);
+    const border = `M${rear}Q${f.jawFloor} ${throat}
+      Q${offset(between(throat, far, .48), -2, 0)} ${far}Q${offset(collarCenter, 20 * shoulder, 21)} ${base}
+      Q${offset(collarCenter, -16 * shoulder, 23)} ${near}
+      C${offset(near, -14, -19)} ${offset(rear, 10, 19)} ${rear}Z`;
+    const outline = path(border, wash(...offset(rear, 9, 11), ...far, p.skinDeep, p.skin, p.skinDeep));
+    ctx.save();
+    ctx.clip(outline);
+    const shadow = mix(p.skinDeep, ink, .18);
+    path(`M${rear}Q${f.jawFloor} ${throat}Q${offset(throat, 2, 7)} ${offset(throat, 5, 18)}
+      Q${offset(f.chin, -13, 14)} ${offset(f.jaw, -4, 17)}
+      Q${offset(rear, 4, 14)} ${rear}Z`,
+      wash(...f.jaw, ...offset(f.chin, 2, 14), shadow, mix(p.skinDeep, p.skin, .45), translucent(shadow, 0)));
+    path(`M${offset(near, 0, -14)}Q${offset(collarCenter, -13 * shoulder, -6)} ${offset(collarCenter, 2, 8)}`,
+      null, mix(p.skin, p.skinLight, .40), detailInk);
+    ctx.restore();
+    path(border, null, mix(p.skinDeep, ink, .63), edgeInk);
   }
 
   function paintHead(ctx, art, p, v, form, age, cover) {
@@ -872,13 +923,15 @@ window.BrackenreachPortrait = (() => {
     ctx.restore();
 
     const f = form.points;
+    const near = sideOfFace(f, '');
+    const far = sideOfFace(f, 'Far');
     ctx.save();
     if (cover.hairMask) ctx.clip(art.path(cover.hairMask));
     // Bangs can cross the forehead. The protected face below follows the rig.
     const faceKeepout = `M0 0H320V320H0Z M${offset(f.canthusOut, -2, -4)}
       Q${offset(f.bridge, 0, -1)} ${offset(f.canthusOutFar, 4, -5)}
-      L${offset(f.cheekEdgeFar, 1, 0)}Q${offset(f.jawFar, 5, 4)} ${offset(f.chin, 0, 3)}
-      Q${offset(f.jaw, -5, 2)} ${offset(f.cheekEdge, -1, 3)}Z`;
+      L${far.cheek}C${far.cheekDown} ${far.jawUp} ${far.jaw}Q${f.chinSideFar} ${offset(f.chin, 0, 2)}
+      Q${f.chinSide} ${near.jaw}C${near.jawUp} ${near.cheekDown} ${near.cheek}Z`;
     ctx.clip(art.path(faceKeepout), 'evenodd');
     crownLayer(ctx, form, () => frontHair(ctx, art, p, v));
     ctx.restore();
@@ -896,21 +949,262 @@ window.BrackenreachPortrait = (() => {
     bow: ['M54 51q-8 33 20 69 16 31-2 49 29 46 8 82l-12 12q20-47-6-87 17-29-1-57-29-43-7-68Z', '', 'M54 51 68 263'],
   };
 
-  function loadoutGear({path, oval, wash}, p) {
-    const {weapon, offhand} = p;
-    const blade = weapons[weapon.look === 'sword' && weapon.tone === 'green' ? 'rapier' : weapon.look];
-    if (blade) {
-      const material = ['bow', 'staff'].includes(weapon.look) ?
-        wash(47, 45, 80, 129, weapon.light, weapon.base, weapon.dark) :
-        wash(50, 51, 82, 132, weapon.base, weapon.light, weapon.dark, weapon.base);
-      path(blade[0], material, ink, 2.1);
-      if (blade[1]) path(blade[1], weapon.dark, ink, 1.9);
-      path(blade[2], null, weapon.light, 1.45);
+  const loadoutProportions = {
+    elf: {height: 1.02, shoulder: .94, hip: .91, limb: .93},
+    dwarf: {height: .87, shoulder: 1.13, hip: 1.15, limb: 1.14},
+    halfling: {height: .79, shoulder: .89, hip: .95, limb: .95},
+    gnome: {height: .82, shoulder: .86, hip: .88, limb: .90},
+    'half-orc': {height: 1.03, shoulder: 1.12, hip: 1.04, limb: 1.12},
+    dragonborn: {height: 1.02, shoulder: 1.09, hip: 1.05, limb: 1.10},
+    tiefling: {height: 1.01, shoulder: .98, hip: .97, limb: .96},
+  };
+  const neutralProportions = {height: 1, shoulder: 1, hip: 1, limb: 1};
+
+  function loadoutRig(v, form, age) {
+    const ancestry = loadoutProportions[v.race] || neutralProportions;
+    const build = shoulderWidths[v.build] || 1;
+    const height = ancestry.height * age.bodyHeight * (age === ages.elder ? .975 : 1);
+    const frame = Math.sqrt(age.bodyHeight);
+    const shoulders = ancestry.shoulder * build * frame;
+    const hips = ancestry.hip * (1 + (build - 1) * .70) * frame;
+    const limb = ancestry.limb * (1 + (build - 1) * .83) * age.bodyHeight;
+    const at = (x, y) => [x, 273 + (y - 273) * height];
+    const pelvis = at(159, 178);
+    const throat = at(158, 107);
+    const neck = 13 * shoulders;
+    const headScale = age === ages.child ? .47 : .44 + (ancestry.height - .9) * .18;
+    const headSocket = form.points.jawFloor;
+    const headOrigin = offset(throat, -headSocket[0] * headScale, -headSocket[1] * headScale);
+    const collar = [at(158 - neck, 115), at(158 + neck * .87, 114), at(160, 135)];
+
+    return {
+      pelvis, throat, collar, limb, headOrigin, headScale, propScale: .76 + (height - .60) * .57,
+      waist: [at(159 - 22 * hips, 157), at(159 + 22 * hips, 155)],
+      arms: [
+        {shoulder: at(158 - 39 * shoulders, 120), elbow: at(158 - 55 * shoulders, 148), wrist: at(158 - 73 * shoulders, 164)},
+        {shoulder: at(158 + 39 * shoulders, 122), elbow: at(158 + 54 * shoulders, 151), wrist: at(158 + 68 * shoulders, 172)},
+      ],
+      legs: [
+        {hip: at(159 - 18 * hips, 177), knee: at(159 - 27 * hips, 223), ankle: at(159 - 41 * hips, 269)},
+        {hip: at(159 + 19 * hips, 178), knee: at(159 + 29 * hips, 219), ankle: at(159 + 36 * hips, 266)},
+      ],
+    };
+  }
+
+  function jointSide(point, from, to, distance) {
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    const length = Math.hypot(dx, dy);
+    return offset(point, -dy * distance / length, dx * distance / length);
+  }
+
+  function limbRails(start, bend, end, radii, scale) {
+    const rail = (side) => [
+      jointSide(start, start, bend, radii[0] * scale * side),
+      jointSide(bend, start, end, radii[1] * scale * side),
+      jointSide(end, bend, end, radii[2] * scale * side),
+    ];
+    return [rail(1), rail(-1)];
+  }
+
+  function paintLimb({path, wash}, rails, fabric, seam) {
+    const [bright, dark] = rails[0][0][0] < rails[1][0][0] ? rails : [rails[1], rails[0]];
+    const [start, bend, end] = bright;
+    const [innerStart, innerBend, innerEnd] = dark;
+    const turn = (from, joint, to) => `L${between(from, joint, .70)}Q${joint} ${between(joint, to, .30)}L${to}`;
+    const silhouette = `M${start}${turn(start, bend, end)}
+      Q${offset(between(end, innerEnd, .5), 0, 2)} ${innerEnd}${turn(innerEnd, innerBend, innerStart)}
+      Q${offset(between(innerStart, start, .5), 0, -3)} ${start}Z`;
+    path(silhouette, wash(...start, ...innerEnd, fabric.light, fabric.base, fabric.dark), ink, outlineInk);
+    const shoulderGlint = between(start, innerStart, .21);
+    const turnGlint = between(bend, innerBend, .24);
+    const cuffGlint = between(end, innerEnd, .20);
+    path(`M${shoulderGlint}${turn(shoulderGlint, turnGlint, cuffGlint)}`,
+      null, mix(fabric.base, fabric.light, .62), edgeInk);
+    const cuffShadow = between(end, innerEnd, .76);
+    const turnShadow = between(bend, innerBend, .59);
+    const shoulderShadow = between(start, innerStart, .71);
+    path(`M${shoulderShadow}${turn(shoulderShadow, turnShadow, cuffShadow)}L${between(end, innerEnd, .90)}
+      ${turn(between(end, innerEnd, .90), between(bend, innerBend, .90), between(start, innerStart, .90))}Z`,
+      mix(fabric.base, fabric.dark, .70));
+    if (seam) {
+      for (const t of [.72, .89]) {
+        const near = between(bend, end, t);
+        const far = between(innerBend, innerEnd, t);
+        path(`M${near}Q${offset(between(near, far, .5), 0, 3)} ${far}`, null, mix(fabric.dark, fabric.light, .52), detailInk);
+      }
     }
+  }
+
+  function paintLoadoutBoot(ctx, {path, wash}, p, {knee, ankle}, limb, direction) {
+    const {boots: boot} = p;
+    const tall = boot.look === 'boots' || boot.look === 'greaves';
+    const sandal = boot.look === 'sandals';
+    const top = -(tall ? Math.min(23, (ankle[1] - knee[1]) * .66) : 8) / limb;
+    ctx.save();
+    ctx.translate(...ankle);
+    ctx.scale(direction * limb, limb);
+    path(`M${-7},${top}Q0,${top - 2} 8,${top + 1}L8,1Q14,6 22,7Q28,9 26,15L23,17
+      Q8,19 -8,16Q-11,11 -8,5Z`,
+      sandal ? p.skin : wash(-9, top, 21, 16, boot.light, boot.base, boot.dark), ink, outlineInk);
+    path('M-7 13Q9 17 25 13', null, sandal ? boot.dark : boot.light, edgeInk);
+    if (sandal) {
+      path('M-6-5 8 4M-7 1 8-1M7 6 11 15M13 8 17 15', null, boot.base, 2.5);
+    } else {
+      path(`M-5,${top + 3}Q2,${top + 2} 7,${top + 4}M-4 5Q1 3 6 5Q13 10 22 10`,
+        null, boot.light, detailInk);
+      if (boot.look === 'greaves') {
+        path(`M1,${top + 5} 6,${top + 7} 4,0 -2,2 -5,-2 -5,${top + 8}Z`, boot.base, boot.light, edgeInk);
+      }
+    }
+    ctx.restore();
+  }
+
+  function paintLoadoutCape({path, wash}, p, rig) {
+    const {cloak} = p;
+    const left = rig.arms[0].shoulder;
+    const right = rig.arms[1].shoulder;
+    const short = cloak.look === 'shawl';
+    const drop = short ? rig.pelvis[1] + 11 : rig.legs[0].knee[1] + 35;
+    const heel = [left[0] - 31, drop - 3];
+    const hem = [right[0] + 29, drop];
+    const ridge = offset(between(left, right, .5), 0, -14);
+    path(`M${left}Q${ridge} ${right}Q${offset(right, 17, 18)} ${hem}
+      Q${offset(between(heel, hem, .57), 0, -17)} ${heel}Q${offset(left, -11, 23)} ${left}Z`,
+      wash(...left, ...hem, cloak.light, cloak.dark, mix(cloak.dark, cool, .36)), ink, outlineInk);
+    path(`M${offset(left, -4, 10)}Q${offset(left, -10, 43)} ${offset(heel, 9, -5)}
+      M${offset(right, 1, 5)}Q${offset(right, 19, 43)} ${offset(hem, -10, -8)}`,
+      null, mix(cloak.light, cloak.dark, .31), edgeInk);
+  }
+
+  function paintLoadoutTorso({path, oval, wash}, p, visual, form, rig, fabric) {
+    const {collar, throat, waist, pelvis, limb} = rig;
+    const {armor, cloak, accessory} = p;
+    const [neckLeft, neckRight, neckline] = collar;
+    const [waistLeft, waistRight] = waist;
+    const left = offset(rig.arms[0].shoulder, -4, -6);
+    const right = offset(rig.arms[1].shoulder, 5, -4);
+    const hemLeft = offset(rig.legs[0].hip, -10 * limb, 3);
+    const hemRight = offset(rig.legs[1].hip, 9 * limb, 2);
+    const chest = between(neckline, pelvis, .42);
+    const top = offset(between(neckLeft, neckRight, .5), 0, -4);
+    const shape = `M${left}Q${top} ${right}Q${offset(right, 5, 14)} ${waistRight}
+      Q${offset(hemRight, 1, -7)} ${hemRight}Q${offset(pelvis, 0, 13)} ${hemLeft}
+      Q${offset(hemLeft, -2, -9)} ${waistLeft}Q${offset(left, -3, 13)} ${left}Z`;
+    path(shape, wash(...left, ...hemRight, fabric.light, fabric.base, fabric.dark), ink, outlineInk);
+    path(`M${offset(right, -4, 2)}Q${offset(chest, 20, 0)} ${offset(waistRight, -8, 2)}
+      L${offset(hemRight, -5, -2)}Q${offset(pelvis, 5, 5)} ${offset(hemLeft, 15, -2)}
+      Q${offset(chest, 11, 10)} ${offset(right, -4, 2)}Z`, mix(fabric.base, fabric.dark, .44));
+    path(`M${offset(left, 1, 5)}Q${offset(left, 8, 0)} ${offset(neckLeft, -3, 6)}
+      M${offset(waistLeft, 5, -6)}Q${between(left, neckline, .58)} ${offset(chest, -11, -4)}
+      M${neckline}Q${chest} ${offset(pelvis, -1, 2)}`, null, mix(fabric.base, fabric.dark, .60), detailInk);
+
+    const headPoint = ([x, y]) => offset(rig.headOrigin, x * rig.headScale, y * rig.headScale);
+    const neckRoot = headPoint(offset(between(form.points.earLobe, form.points.jaw, .35), 4, -2));
+    const throatRoot = offset(throat, 6, -3);
+    const neckShade = mix(p.skinDeep, p.skin, .43);
+    path(`M${neckRoot}Q${offset(throat, -4, -3)} ${throatRoot}
+      Q${offset(neckRight, -8, -4)} ${neckRight}L${neckline} ${neckLeft}
+      Q${offset(neckLeft, 6, -6)} ${neckRoot}Z`,
+      wash(...neckLeft, ...neckRight, p.skinDeep, p.skin, neckShade), ink, edgeInk);
+    path(`M${neckRoot}Q${throat} ${throatRoot}Q${offset(throat, 3, 10)} ${offset(neckLeft, 7, 6)}
+      Q${offset(neckLeft, 7, -3)} ${neckRoot}Z`, neckShade);
+    path(`M${offset(neckLeft, -3, 1)}Q${offset(neckline, -12, -7)} ${neckline}
+      L${offset(neckRight, 3, -1)}`, null, fabric.dark, 4);
+    path(`M${neckLeft}Q${offset(neckline, -12, -8)} ${neckline}L${neckRight}`, null, fabric.light, detailInk);
+
+    if (armor.look === 'plate' || armor.look === 'mail') {
+      const edge = armor.look === 'plate' ? armor.light : mix(armor.base, armor.light, .6);
+      const plateLeft = between(left, waistLeft, .75);
+      const plateRight = between(right, waistRight, .75);
+      path(`M${offset(left, 3, 7)}Q${between(left, neckLeft, .65)} ${offset(neckline, -1, 5)}
+        Q${between(neckRight, right, .5)} ${offset(right, -3, 7)}L${plateRight}
+        Q${offset(chest, 0, 17)} ${plateLeft}Z`,
+        wash(...left, ...plateRight, armor.light, armor.base, armor.dark), armor.dark, edgeInk);
+      for (const depth of [0, 4, 8]) {
+        path(`M${offset(plateLeft, 2, -11 + depth)}Q${offset(chest, -8, -1 + depth)} ${offset(chest, 0, 3 + depth)}
+          Q${offset(chest, 10, depth)} ${offset(plateRight, -3, -11 + depth)}`, null, edge, detailInk);
+      }
+      for (const side of [left, right]) oval(...offset(side, 0, 8), 1.55, 1.55, armor.dark, edge, detailInk);
+    } else if (visual.style === 'formal' || visual.style === 'street' || visual.style === 'woodland') {
+      path(`M${offset(neckLeft, -3, 2)}L${offset(neckLeft, -8, 9)} ${chest}
+        L${offset(neckRight, 7, 8)} ${offset(neckRight, 3, 2)}`, null, fabric.light, edgeInk);
+    }
+    if (visual.style === 'workwear') {
+      const pocket = between(left, waistLeft, .77);
+      path(`M${offset(pocket, 6, 0)}l10,-1 -1,7 -8,1Z`, fabric.dark, fabric.light, detailInk);
+    }
+    if (accessory.look === 'amulet') {
+      path(`M${neckLeft}Q${offset(chest, -8, 4)} ${chest}Q${offset(chest, 8, -4)} ${neckRight}`, null, accessory.light, detailInk);
+      path(`M${chest}l3,3 -3,5 -3,-5Z`, accessory.base, accessory.light, detailInk);
+    }
+    const clasp = offset(between(left, neckLeft, .63), 0, 7);
+    if (cloak.look && cloak.look !== 'bare') {
+      const drape = between(left, waistLeft, cloak.look === 'mantle' ? .46 : .32);
+      path(`M${offset(left, 1, 1)}Q${offset(clasp, -2, -6)} ${clasp}
+        Q${offset(clasp, -6, 7)} ${drape}L${offset(left, -4, 7)}Z`,
+        wash(...left, ...clasp, cloak.light, cloak.base, cloak.dark), ink, edgeInk);
+      path(`M${offset(left, 1, 5)}Q${offset(clasp, -6, -2)} ${offset(clasp, -2, 1)}`, null, cloak.light, detailInk);
+    }
+    if (accessory.look === 'brooch' || (cloak.look && cloak.look !== 'bare')) {
+      oval(...clasp, 3.4 * limb, 3.2 * limb, accessory.look === 'brooch' ? accessory.base : p.accent, ink, edgeInk);
+      oval(...offset(clasp, -.65, -.65), limb, limb, warm);
+    }
+
+    const beltLeft = between(waistLeft, hemLeft, .58);
+    const beltRight = between(waistRight, hemRight, .58);
+    const buckle = offset(between(beltLeft, beltRight, .49), 0, 6);
+    path(`M${beltLeft}Q${offset(buckle, 0, -1)} ${beltRight}l0,6
+      Q${offset(buckle, 0, 5)} ${offset(beltLeft, 0, 6)}Z`,
+      accessory.look === 'belt' ? accessory.base : '#624238', ink, edgeInk);
+    path(`M${offset(buckle, -4, -3)}h8v5h-8Z`, p.accent, ink, detailInk);
+    path(`M${offset(buckle, -2, -2)}h4`, null, warm, detailInk);
+  }
+
+  function loadoutSocket(ctx, modelGrip, grip, scale, draw) {
+    ctx.save();
+    ctx.translate(...grip);
+    ctx.scale(scale, scale);
+    ctx.translate(-modelGrip[0], -modelGrip[1]);
+    draw();
+    ctx.restore();
+  }
+
+  const weaponGrips = {
+    sword: [74, 170], rapier: [78, 171], dagger: [75, 171], axe: [77, 169],
+    hammer: [79, 169], staff: [74, 169], spear: [75, 169], bow: [74, 162],
+  };
+  const offhandGrips = {shield: [233, 177], tome: [232, 176], lantern: [241, 175]};
+
+  function paintLoadoutHand({path, oval, wash}, p, {elbow, wrist}, grip, limb, held, fingersOnly = false) {
+    const [x, y] = grip;
+    if (!fingersOnly) {
+      const angle = Math.atan2(wrist[1] - elbow[1], wrist[0] - elbow[0]);
+      oval(x, y, 6.2 * limb, 4.5 * limb, wash(x - 3, y - 3, x + 4, y + 5, p.skinLight, p.skin, p.skinDeep),
+        ink, edgeInk, angle);
+    }
+    if (fingersOnly) {
+      const direction = Math.sign(wrist[0] - elbow[0]);
+      const root = offset(grip, -direction * 5.2 * limb, -1.2 * limb);
+      const tip = offset(grip, direction * 3.3 * limb, -.8 * limb);
+      const thumb = offset(tip, -direction * 1.5 * limb, 2.3 * limb);
+      path(`M${root}Q${offset(grip, 0, -3.6 * limb)} ${tip}
+        Q${offset(tip, direction * limb, 2.1 * limb)} ${thumb}
+        L${offset(root, direction * 2 * limb, 2.3 * limb)}Z`, p.skin, p.skinDeep, detailInk);
+    }
+    if (fingersOnly || !held) {
+      path(`M${offset(grip, -3 * limb, -1.5 * limb)}q${2 * limb},${-2 * limb} ${5 * limb},${-1.1 * limb}
+        M${offset(grip, -2 * limb, 1.6 * limb)}l${3.8 * limb},${-.8 * limb}`, null, p.skinDeep, detailInk);
+      if (p.accessory.look === 'ring' && wrist[0] < elbow[0]) {
+        path(`M${offset(grip, .5 * limb, -2.6 * limb)}l1,2`, null, p.accessory.light, edgeInk);
+      }
+    }
+  }
+
+  function paintLoadoutOffhand({path, oval, wash}, offhand) {
     if (offhand.look === 'shield') {
-      const circular = offhand.tone === 'bronze';
       const metal = wash(225, 137, 258, 194, offhand.light, offhand.base, offhand.dark);
-      if (circular) {
+      if (offhand.tone === 'bronze') {
         oval(245, 177, 23, 27, metal, ink, 2.5, -.15);
         oval(245, 177, 18, 22, null, mix(offhand.base, offhand.light, .77), 1.2, -.15);
         oval(246, 177, 6, 7.3, metal, offhand.dark, 1.34);
@@ -933,79 +1227,70 @@ window.BrackenreachPortrait = (() => {
       path('m233 200 12-5 7 10-3 12-12 3Z', wash(231, 200, 250, 221, '#f39455', '#ffdf9d', '#d27751'), offhand.light, 1.4);
       path('m240 202 3 15', null, '#fff4b5', 1.3);
     }
-    oval(78, 167, 6.2, 8.8, wash(74, 161, 82, 173, p.skinLight, p.skin, p.skinDeep), ink, 1.6, -.2);
-    path('M74 165q4-3 9-1m-9 4q5-2 9-1', null, p.skinDeep, 1.2);
-    if (p.accessory.look === 'ring') path('M79 164l3 3', null, p.accessory.light, 2.1);
   }
 
-  function loadoutHead(ctx, draw) {
-    ctx.save();
-    ctx.translate(98, 24);
-    ctx.scale(.405, .412);
-    draw();
-    ctx.restore();
+  function loadoutGear(ctx, art, p, rig) {
+    const {path, wash} = art;
+    const {weapon, offhand} = p;
+    const [leftArm, rightArm] = rig.arms;
+    const palm = ({elbow, wrist}) => between(elbow, wrist, 1 + 4 * rig.limb /
+      Math.hypot(wrist[0] - elbow[0], wrist[1] - elbow[1]));
+    const left = palm(leftArm);
+    const right = palm(rightArm);
+    const weaponKind = weapon.look === 'sword' && weapon.tone === 'green' ? 'rapier' : weapon.look;
+    const blade = weapons[weaponKind];
+    const offhandGrip = offhandGrips[offhand.look];
+    const {propScale} = rig;
+
+    paintLoadoutHand(art, p, leftArm, left, rig.limb, !!blade);
+    paintLoadoutHand(art, p, rightArm, right, rig.limb, !!offhandGrip);
+    if (blade) {
+      loadoutSocket(ctx, weaponGrips[weaponKind], left, propScale, () => {
+        const material = ['bow', 'staff'].includes(weapon.look) ?
+          wash(47, 45, 80, 129, weapon.light, weapon.base, weapon.dark) :
+          wash(50, 51, 82, 132, weapon.base, weapon.light, weapon.dark, weapon.base);
+        path(blade[0], material, ink, outlineInk);
+        if (blade[1]) path(blade[1], weapon.dark, ink, 1.9);
+        path(blade[2], null, weapon.light, edgeInk);
+      });
+      paintLoadoutHand(art, p, leftArm, left, rig.limb, true, true);
+    }
+    if (offhandGrip) {
+      loadoutSocket(ctx, offhandGrip, right, propScale, () => paintLoadoutOffhand(art, offhand));
+      if (offhand.look !== 'shield') paintLoadoutHand(art, p, rightArm, right, rig.limb, true, true);
+    }
   }
 
   function paintLoadout(ctx, art, p, v, form, age, cover) {
-    const {path, oval, wash} = art;
-    const build = shoulderWidths[v.build] || 1;
-    const high = {elf: 1.02, dwarf: .88, halfling: .83, gnome: .85, 'half-orc': 1.03, dragonborn: 1.02};
-    const body = {elf: .95, dwarf: 1.12, halfling: .91, gnome: .90, 'half-orc': 1.12, dragonborn: 1.1};
+    const {path, wash} = art;
+    const rig = loadoutRig(v, form, age);
     const fabric = v.clothing_color && v.clothing_color !== 'auto' ? p.outfit : p.armor;
-    const trousers = wash(106, 182, 196, 272, mix(fabric.base, fabric.dark, .35), fabric.dark, '#312d3a');
-    const calf = wash(103, 210, 171, 268, fabric.light, fabric.base, fabric.dark);
-    const boot = p.boots;
-    ctx.save();
-    ctx.translate(160, 289);
-    ctx.scale(body[v.race] || 1, (high[v.race] || 1) * age.bodyHeight);
-    ctx.translate(-160, -289);
-    loadoutHead(ctx, () => paintBehindHead(ctx, art, p, v, form, cover));
-    if (p.cloak.look && p.cloak.look !== 'bare') {
-      path('M108 120q41-25 92-11 30 44 49 156l-49 13-48-29-66 27-20-16q35-79 42-140Z',
-        wash(101, 137, 222, 266, p.cloak.light, p.cloak.dark, '#312537'), ink, 2.4);
-      path('M109 143q8 9 10-6l-6 62-12 54-24 12 26-56ZM205 126q30 41 35 125l-28-27q4-54-7-98Z', p.cloak.base);
-      path('M81 252q22-37 26-82m108 21q17 27 21 49', null, mix(p.cloak.base, p.cloak.light, .60), 1.4);
-    }
+    const trousers = {
+      light: mix(fabric.light, fabric.dark, .57), base: fabric.dark, dark: mix(fabric.dark, ink, .64),
+    };
+    const drawHead = (draw) => loadoutSocket(ctx, form.points.jawFloor, rig.throat, rig.headScale, draw);
+
+    if (p.cloak.look && p.cloak.look !== 'bare') paintLoadoutCape(art, p, rig);
     if (p.offhand.look === 'quiver') {
-      path('M180 139 211 73l9 1-27 71Z', p.offhand.dark, ink, 2);
-      path('M209 89l11-25m-7 22 12-20m-18 20 7-24', null, p.offhand.light, 1.8);
+      const shoulder = rig.arms[1].shoulder;
+      const top = offset(shoulder, 14 * rig.limb, -40 * rig.limb);
+      const bottom = offset(shoulder, -12 * rig.limb, 24 * rig.limb);
+      path(`M${offset(top, -6, 0)}L${offset(top, 6, 3)} ${offset(bottom, 5, 4)}
+        ${offset(bottom, -5, 0)}Z`, wash(...top, ...bottom, p.offhand.light, p.offhand.base, p.offhand.dark), ink, edgeInk);
+      path(`M${offset(top, -3, 1)}l5,-18M${offset(top, 1, 2)}l10,-18M${offset(top, 5, 3)}l11,-13`, null, p.offhand.light, edgeInk);
     }
-    path('M117 165q43 9 85 4l-7 48 13 43 -22 11 -19 -34 -16 -39 -16 21 -14 46 -26 -5 10 -39Z', trousers, ink, 2.4);
-    path('M121 184q14-3 27 3l-18 29-14 41-11-2 9-41Zm52 3 20-6-4 38 12 36-12 5q-16-32-16-73Z', calf);
-    path('M111 223q7-5 17-7m51 6q9 2 14-3m-78 22q4-4 7-10m67 2q3 8 7 12', null, mix(fabric.light, fabric.base, .45), 1.22);
-    const bootBody = wash(93, 252, 211, 284, boot.dark, boot.base, boot.dark);
-    if (boot.look === 'sandals') {
-      path('M100 252 120 256l-9 20-12 5-23-1-1-7 19-7Zm87 8 21-6 2 13 20 10-2 7-29 2-15-8Z', p.skin, ink, 2.05);
-      path('m96 260 18 10m-22-5 19 9m76-5 21-9m-19 14 23-8m-128 9 18 3m109 0 11 4', null, boot.base, 2.8);
-    } else {
-      const highBoot = boot.look === 'boots' || boot.look === 'greaves';
-      path(highBoot ? 'M102 242q8 4 22 5l-9 27-10 9H81l-6-6 6-8 16-7Zm80 9 23-6 7 22 18 8q6 5-2 10l-32 2-11-6-5-14Z' :
-        'M99 257 121 260l-7 19-11 6-20-2q-11-2-7-9l22-10Zm87 6 21-5 5 10 18 8q5 5-2 9l-31 2-13-7Z', bootBody, ink, 2.15);
-      path('M83 272q4-2 16-3l9-11 8 2q1 15-8 19-13 2-26 0Zm105-7 15-5 7 11 13 7-21 3q-10-3-14-9Z', boot.base);
-      path('m81 278 24 1m92 3 28-3m-119-16 10 2m73 2 17-4', null, boot.light, boot.look === 'greaves' ? 1.85 : 1.15);
-      if (highBoot) {
-        path('M102 247q10 4 20 4m62 4 19-5m-103 4 18 3m66 3 20-4', null, boot.light, boot.look === 'greaves' ? 1.9 : 1.22);
-      }
+    drawHead(() => paintBehindHead(ctx, art, p, v, form, cover));
+
+    for (let side = 1; side >= 0; side--) {
+      const leg = rig.legs[side];
+      paintLimb(art, limbRails(leg.hip, leg.knee, leg.ankle, [15.5, 10.5, 7.5], rig.limb), trousers, false);
+      paintLoadoutBoot(ctx, art, p, leg, rig.limb, side ? 1 : -1);
+      const arm = rig.arms[side];
+      paintLimb(art, limbRails(arm.shoulder, arm.elbow, arm.wrist, [11.5, 8.5, 6.2], rig.limb), fabric, true);
     }
-    const left = 109 - (build - 1) * 24;
-    const right = 207 + (build - 1) * 24;
-    path(`M${left} 115q-16 6-20 23l-14 14-3 16 12 7 16-15 12-13 11-19Z
-      M${right} 116q15 4 24 24l14 15 8 18-14 12 -13 -15 -15 -13 -12 -22Z`,
-      wash(left - 20, 142, right + 14, 165, fabric.base, fabric.dark, fabric.base, fabric.dark), ink, 2.15);
-    path(`M${left + 1} 122q-9 5-14 15m-8 9-11 14m${right - left + 48} -21q14 8 19 21m-3-6 11 10`, null, fabric.light, 1.48);
-    path('M74 158l11-4 7 10-8 10-13-6Zm153 8 11-8 11 9 2 9-13 7Z', fabric.dark, ink, 1.5);
-    path('m76 158 8-3 5 6m139 5 9-7 10 10', null, fabric.light, 1.15);
-    oval(234, 177, 7.6, 7.1, p.skin, ink, 1.5, .2);
-    ctx.save();
-    ctx.translate(94, 20);
-    ctx.scale(.42, .478);
-    clothes(ctx, art, p, v, age, form);
-    ctx.restore();
-    path('M116 172q41 8 83-1l-1 10q-39 8-83 0Z', p.accessory.look === 'belt' ? p.accessory.base : '#553b32', ink, 1.8);
-    path('m148 175 14 1-1 8-13-1Z', p.accent, ink, 1.5);
-    loadoutHead(ctx, () => paintHead(ctx, art, p, v, form, age, cover));
-    loadoutGear(art, p);
-    ctx.restore();
+    paintLoadoutTorso(art, p, v, form, rig, fabric);
+    drawHead(() => paintHead(ctx, art, p, v, form, age, cover));
+    loadoutGear(ctx, art, p, rig);
   }
 
   function prepare(ctx, canvas) {
