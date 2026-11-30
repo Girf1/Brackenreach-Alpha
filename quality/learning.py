@@ -84,6 +84,32 @@ class LearnerTests(unittest.TestCase):
         self.assertFalse(result["needs_clarification"])
         self.assertEqual(classify("I inspect the brazier", correction)["intent"], "search")
 
+    def test_refused_choices_do_not_mask_the_move_after_them(self):
+        for action, intent in (
+            ("Instead of fighting I hide under the steps.", "sneak"),
+            ("Without a word I open the latch.", "use"),
+            ("I don't open the packet and I ask Mira about it.", "talk"),
+            ("I refuse to fight and I sneak past the guard.", "sneak"),
+            ("I do not fight, just ask what happened.", "talk"),
+            ("I'd rather look at the ledger than attack.", "search"),
+        ):
+            with self.subTest(action=action):
+                result = classify(action)
+                self.assertEqual(result["intent"], intent)
+                self.assertFalse(result["needs_clarification"])
+
+    def test_ambiguous_negation_still_abstains(self):
+        for action in ("I don't look in the box or open the door.", "I don't fight and run."):
+            with self.subTest(action=action):
+                self.assertEqual(classify(action)["intent"], "other")
+
+    def test_learning_uses_the_affirmed_clause_in_a_corrected_example(self):
+        corrections = [("Without drawing a blade I parley with Rusk about the missing ferry.", "talk")]
+        self.assertEqual(classify("I parley about river safety.", corrections)["intent"], "talk")
+        result = classify("Without drawing a blade I slip past the guard.", corrections)
+        self.assertEqual(result["intent"], "sneak")
+        self.assertFalse(result["needs_clarification"])
+
     def test_correction_generalization_does_not_override_a_different_clear_action(self):
         corrections = [("I parley with Rusk about the missing ferry", "talk"),
                        ("I parley with Mara about the ferry", "talk")]

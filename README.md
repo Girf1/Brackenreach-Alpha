@@ -4,27 +4,27 @@ Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Pick
 
 > **Still in Alpha.** The graphics are a work in progress, especially the character art. I’m sharing the game now because I want people to have fun with the stories they can tell.
 
-[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.3-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.4-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
 ## Play on Windows
 
 Download **Brackenreach-Setup.exe** for 64-bit Windows. Setup downloads the official Python runtime. Open **Brackenreach** from Start and keep its launcher window open while you play in your browser. The first run can download about 4.7 GB for the local storyteller.
 
 1. Choose **New Game**, pick a save slot, and describe your story.
-2. Open **Appearance** to describe your character or change features one at a time. Review the portrait before you begin. Tabletop characters also have a full-body view of their loadout.
+2. Open **Appearance** to describe your character or change features one at a time. Try a different haircut, change the palette, and review the look before you begin. Tabletop characters can also inspect their full-body loadout.
 3. Write what your character says or does. The journal stores the conversation and your choices. Use **Continue** to resume or **Load Game** to pick a different slot.
 
 ## Meet Qwen
 
 > I’m Qwen, Brackenreach’s storyteller. Tell me where you want to begin and who you want to play. I can suggest a character setup, play the people you meet, and look back through your journal as the story unfolds.
 
-Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help interpreting appearance descriptions. The game also has a built-in interpreter for common portrait features. The Windows launcher runs the downloaded storyteller locally. [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)
+Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help interpreting appearance descriptions. It keeps track of scene rules and tries to answer direct questions in the same turn. The game also has a built-in interpreter for common portrait features. The Windows launcher runs the downloaded storyteller locally. [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)
 
 ## Characters and campaigns
 
 - **Story characters** can start at a chosen age or life stage, with family, work, goals, or contacts. Player-declared time skips can advance their age or life stage.
 - **Tabletop characters** have ancestry, class, subclass, and equipment. They use Brackenreach’s d20 checks and can prepare spells where their class supports them. The full-body loadout shows your weapons, armor, and accessories.
-- **Illustrated portraits** use a three-quarter face built from projected landmarks. Appearance, ancestry, age, and visible equipment change the drawing. The reviewed look carries into play alongside the original description.
+- **Illustrated portraits** build a three-quarter view from facial landmarks, with separate shapes for the cheek, nose, jaw, and hair. Skin, scales, cloth, leather, and metal have their own highlights and shadows. You can now pick a bob, locs, or an undercut from the appearance menu or describe the style in your own words.
 - **Campaign journals** record decisions and conversations. **Continue** resumes the last selected campaign. **Load Game** opens a slot, and **Restart** returns that slot to its original character and premise. **Give feedback** records what you meant or how a turn played.
 
 Windows saves are under `%LOCALAPPDATA%\Fenlatch Games\Brackenreach Data\saves`. Source launches use `data/campaigns.sqlite3`. Close the launcher before copying a save database for backup.

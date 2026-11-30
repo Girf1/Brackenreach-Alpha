@@ -99,11 +99,22 @@ NONVERBAL = re.compile(
     r"cannot use words|can't use words|no (?:spoken )?dialogue|no one (?:speaks|can speak)|"
     r"communicat\w* (?:only )?(?:by|through|with) (?:gestures|signs?|writing|notes|pointing))\b", re.I,
 )
+HEARING_LIMIT = re.compile(
+    r"\bi(?:(?: do not| don't| cannot| can't)|(?: am|'m) [^.!?]{1,64}\bwho "
+    r"(?:does not|doesn't|cannot|can't)) hear\b(?!\s+from\b)", re.I,
+)
+HEARD_DETAIL = r"\b(?:{})\s+(?:can\s+)?(?:hears?|heard)\s+(?!(?:nothing|no)\b)"
 SILENT_WORLD = re.compile(
     r"\b(?:no (?:spoken )?dialogue|wordless (?:scene|story)|(?:no one|nobody) "
     r"(?:speaks|can (?:speak|talk)|is allowed to (?:speak|talk|say a word)))\b", re.I,
 )
 SPEECH_TAG = re.compile(r"\b(?:says|said|speaks|asks|replies|whispers|mutters|shouts|calls out)\b", re.I)
+NONVERBAL_SOUND = re.compile(r"\b(?:tap|knock|clap|snap|stamp|stomp|ring|rattle|whistle|hum)(?:s|ed|ing)?\b", re.I)
+NO_SOUND = re.compile(r"\b(?:no (?:sound|noise)|(?:any|all) (?:sound|noise) (?:is|must be) forbidden)\b", re.I)
+SOUND_BREAKS_RULE = re.compile(
+    r"\b(?:violat\w*|breaks?|broke|broken|disobey\w*)\b[^.!?\n]{0,32}\b(?:rule|vow)\b|"
+    r"\b(?:rule|vow)\b[^.!?\n]{0,32}\b(?:violated|broken|disobeyed)\b", re.I,
+)
 ASK_CHOICES = re.compile(
     r"^(?:what (?:can|could|should) (?:i|we) do(?: here| next)?|what are (?:my|our|the) (?:options|choices))"
     r"[?.!]*$", re.I,
@@ -149,6 +160,20 @@ LOCKED_ITEM = re.compile(
 )
 HYPOTHETICAL = re.compile(r"\b(?:if|until|unless|when|could|would|might|never|nobody|without|not)\b", re.I)
 LIST_REQUEST = re.compile(r"\bto (?:name|list|identify|specify)\b", re.I)
+WRITTEN_REQUEST = re.compile(
+    r"\b(?:write back|write (?:back\s+)?(?:what|who|when|why|where|which|how|an? (?:answer|reply))|"
+    r"(?:answer|reply|respond|tell me) in writing)\b", re.I,
+)
+WRITTEN_CONTENT = re.compile(
+    r"\b(?:writes?|wrote|scribbles?|scrawls?|pens?|jots? down)\b[^.!?\n]{0,70}(?:\bthat\b|[“\"])|"
+    r"\b(?:note|message|page|paper|slate)\b[^.!?\n]{0,50}\b(?:reads?|says?)\s*[:,]?\s*[“\"]|"
+    r"[”\"],?[^.!?\n]{0,40}\b(?:writes?|wrote|scribbles?|scrawls?|pens?)\b", re.I,
+)
+DEFERRED_RESPONSE = re.compile(
+    r"\b(?:let me (?:see what|think|remember|check)|give me (?:a moment|some time)|"
+    r"i(?:'ll| will) (?:make sure to )?(?:write back|reply|respond|answer|check|look into it)|"
+    r"i can try to (?:remember|answer)|(?:will|would) get back to you)\b", re.I,
+)
 OBJECT_REQUEST = re.compile(r"\bfor\s+((?:(?:an?|the|some)\s+)?[\w -]+(?:,\s*[\w -]+)*)[.!?]*$", re.I)
 MULTIPLE_ANSWERS = re.compile(r"\b(?:each|both|every)\b|\band\s+(?:if|whether|when|where|which|what|why|how|who|whom)\b", re.I)
 GROUP_QUESTION = re.compile(r"^(?:each|both|every)\s+(\w+)\s+to\b", re.I)
@@ -168,19 +193,40 @@ REVEALS_CONTENTS = re.compile(
 )
 COUNT_EXCEPT = re.compile(
     r"\b(?:leave|keep|set)\s+(?P<item>[^.!?,]{1,80}?)\s+(?:(?:and|then)(?:\s+then)?|before\s+i)\s+"
-    r"count(?:ing)?\s+(?:only\s+)?(?:the\s+)?(?:others|rest|remaining\b[^.!?]*)\b", re.I,
+    r"count(?:ing)?\s+(?:(?:only|all)\s+)?(?:the\s+)?(?:others\b|rest\b|(?:other|remaining)\s+[\w-]+)", re.I,
 )
-COUNT_SCOPE = re.compile(r"\b(?:other|rest|remaining|excluding|without|apart from|except|set aside)\b", re.I)
+UNCHANGED_ITEM = re.compile(r"\b(sealed|unopened|closed|shut|untouched|unread)$", re.I)
+COUNT_SCOPE = re.compile(
+    r"\b(?:others?|rest|excluding|not counting|without counting|apart from|except|"
+    r"remaining(?!\s+(?:sealed|unopened|closed|shut|untouched|unread)\b))\b", re.I,
+)
 TOTAL_COUNT = re.compile(r"\b(?:total|all together|altogether|all of (?:it|them|the)|including)\b", re.I)
 COUNT_RESULT = re.compile(r"\b(?:count\w*|total\w*)\b|\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b", re.I)
-UNCHANGED_ITEM = re.compile(r"\b(sealed|unopened|closed|shut|untouched|unread)$", re.I)
+COUNT_OPENING = re.compile(
+    r"\b(?:opens?|opened|opening|un(?:seal|fold|wrap)(?:s|ed|ing)?)\s+"
+    r"(?:the|a|an|each|every|those|them|it|one|all)\b", re.I,
+)
+AMOUNT_WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+AMOUNT = rf"(?:\d+(?:\.\d+)?|{'|'.join(AMOUNT_WORDS)})"
+EXACT_SHIFT = re.compile(
+    r"\b(?:turn|move|set|wind|shift|dial|rotate)\b[^.!?\n]{0,65}\b"
+    r"(?P<direction>backwards?|forwards?|back|ahead|counterclockwise|clockwise)\s+"
+    rf"(?:by\s+)?exactly\s+(?P<number>{AMOUNT})\s+(?P<unit>[a-z]+)\b", re.I,
+)
+SHIFT_DIRECTIONS = {
+    "back": r"back(?:ward(?:s)?)?", "ahead": r"(?:forward(?:s)?|ahead)",
+    "counterclockwise": r"counter[ -]?clockwise", "clockwise": r"(?<!counter[ -])clockwise",
+}
+OPPOSITE_SHIFT = {"back": "ahead", "ahead": "back", "clockwise": "counterclockwise", "counterclockwise": "clockwise"}
+BLOCKED_SHIFT = re.compile(r"\b(?:stuck|jammed|(?:will not|won't|does not|doesn't|refuses to) (?:move|budge|turn))\b", re.I)
 EMPTY_ANSWER = re.compile(
     r"\b(?:no (?:one|person|answer) (?:is|was) known|(?:i|we|they|he|she) (?:do(?:n't| not)|did(?:n't| not)) "
     r"know|(?:have|has) no idea|nobody knows|(?:can't|cannot) say for sure|for years|a long time|perhaps|maybe)\b", re.I,
 )
 ANSWER_EVIDENCE = re.compile(r"\b(?:because|since|saw|seen|heard|found|noticed|remember|before|after|until)\b", re.I)
 CAUSE = re.compile(
-    r"\b(?:because|due to|so that|prevent\w*|broken|damaged|removed|lost|missing|stuck|taken|unseen|could not)\b", re.I,
+    r"\b(?:because|due to|so that|prevent\w*|broken|damaged|removed|lost|missing|stuck|taken|unseen|could not|"
+    r"never (?:had|finished|installed)|was built (?:with|without)|is built (?:with|without))\b", re.I,
 )
 ABSOLUTE_HISTORY = re.compile(r"\b(?:has|have|had) never\b", re.I)
 LIMITED_HISTORY = re.compile(r"\b(?:silent|quiet|still|idle|unused|closed|dark) since\b|\bfor (?:several|many|a few|\d+) "
@@ -205,6 +251,8 @@ def scene_cue(premise, action):
         cues.append("Use gesture, writing, silence, or movement for reactions instead of spoken dialogue.")
     elif NONVERBAL.search(premise.replace("’", "'")) or (action and NONVERBAL.search(action.replace("’", "'"))):
         cues.append("Respect who can speak. Give gestures, writing, pauses, or signs room to work.")
+    if HEARING_LIMIT.search(premise.replace("’", "'")):
+        cues.append("The player character does not hear. Present important information visually or through touch.")
     if action and ASK_CHOICES.fullmatch(action):
         cues.append("Give up to two possibilities visible in the current scene. Let the player choose.")
     elif action and SCENE_JUMP.search(action):
@@ -285,9 +333,12 @@ def opens_closed_item(narration, facts):
     return False
 
 
-def direct_response_issue(narration, question_type=None, names_items=False, objects=(), group_size=None):
+def direct_response_issue(narration, question_type=None, names_items=False, objects=(), group_size=None,
+                          written_reply=False):
     prose = SPOKEN_LINES.sub(" ", narration)
     spoken = [quote[1:-1].strip() for quote in SPOKEN_LINES.findall(narration)]
+    if written_reply and not WRITTEN_CONTENT.search(narration):
+        return True
     if group_size and len(ANSWER_LINE.findall(narration)) != group_size:
         return True
     if objects and not all(re.search(rf"\b{re.escape(item)}s?\b", narration, re.I) for item in objects):
@@ -296,6 +347,10 @@ def direct_response_issue(narration, question_type=None, names_items=False, obje
         return True
     if names_items and spoken and all(LIST_PRELUDE.search(quote.replace("’", "'")) for quote in spoken):
         return True
+    if names_items or written_reply:
+        replies = [quote for quote in spoken if quote and not COURTESY.search(quote) and not quote.endswith("?")]
+        if replies and all(DEFERRED_RESPONSE.search(quote.replace("’", "'")) for quote in replies):
+            return True
     if (question_type in {"who", "whom", "why", "when"} or names_items) and EMPTY_ANSWER.search(narration):
         if not ANSWER_EVIDENCE.search(" ".join(spoken) if spoken else narration):
             return True
@@ -306,12 +361,45 @@ def direct_response_issue(narration, question_type=None, names_items=False, obje
     return bool(UNANSWERED.search(prose))
 
 
-def respects_count_scope(narration, unchanged=None):
+def respects_count_scope(narration, unchanged=None, *, can_open=False):
     clauses = re.split(r"(?<=[.!?])\s+|\n+", narration)
     count_clauses = [clause for clause in clauses if COUNT_RESULT.search(clause)]
-    return (not TOTAL_COUNT.search(narration)
+    opens_item = any(
+        (opened := COUNT_OPENING.search(clause))
+        and not HYPOTHETICAL.search(clause[:opened.end()])
+        and not re.search(r"\bno one\b", clause[:opened.start()], re.I)
+        for clause in clauses
+    )
+    return ((can_open or not opens_item)
+            and not any(TOTAL_COUNT.search(clause) for clause in count_clauses)
             and any(COUNT_SCOPE.search(clause) for clause in count_clauses)
             and (not unchanged or re.search(rf"\b{unchanged}\b", narration, re.I)))
+
+
+def respects_exact_shift(narration, adjustment):
+    direction = adjustment.group("direction").casefold()
+    if direction.startswith("back"):
+        direction = "back"
+    elif direction.startswith("forward"):
+        direction = "ahead"
+    number = adjustment.group("number").casefold()
+    unit = adjustment.group("unit").casefold()
+    unit = unit[:-2] if unit.endswith(("ches", "shes", "sses", "xes", "zes")) else unit.removesuffix("s")
+    equivalent = [re.escape(number)]
+    if number in AMOUNT_WORDS:
+        equivalent.append(str(AMOUNT_WORDS.index(number)))
+    elif number.isdecimal() and len(number) <= 2 and int(number) < len(AMOUNT_WORDS):
+        equivalent.append(AMOUNT_WORDS[int(number)])
+    if number in {"one", "1"}:
+        equivalent.append(r"(?:a single|single|a)")
+    magnitude = rf"\b(?:{'|'.join(equivalent)})\s+{unit}(?:es|s)?\b"
+    clauses = re.split(r"(?<=[.!?])\s+|\n+", narration)
+    correct = SHIFT_DIRECTIONS[direction]
+    opposite = SHIFT_DIRECTIONS[OPPOSITE_SHIFT[direction]]
+    if any(re.search(rf"\b{correct}\b", clause, re.I) and re.search(magnitude, clause, re.I)
+           for clause in clauses):
+        return True
+    return bool(BLOCKED_SHIFT.search(narration) and not re.search(rf"\b{opposite}\b", narration, re.I))
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -459,11 +547,19 @@ class Narrator:
         question = QUESTION_WORD.search(requested) if requested else None
         question_type = question.group().casefold() if question else None
         names_items = bool(requested and LIST_REQUEST.search(requested))
+        written_reply = bool(requested and WRITTEN_REQUEST.search(requested))
         objects = requested_objects(requested) if requested else []
         group_size = declared_group_size(premise, requested)
         exclusion = COUNT_EXCEPT.search(action) if freeform and action and not recall and not destination else None
         unchanged_match = UNCHANGED_ITEM.search(exclusion.group("item")) if exclusion else None
         unchanged = unchanged_match.group(1).casefold() if unchanged_match else None
+        requested_opening = COUNT_OPENING.search(action, exclusion.start()) if exclusion else None
+        can_open_counted = bool(requested_opening and not HYPOTHETICAL.search(
+            action[exclusion.start():requested_opening.start()]))
+        adjustment = EXACT_SHIFT.search(action) if freeform and action and not recall and not destination else None
+        silent_world = freeform and not recall and SILENT_WORLD.search(premise)
+        allowed_sound = silent_world and action and NONVERBAL_SOUND.search(action) and not NO_SOUND.search(premise)
+        hearing_limit = freeform and not recall and HEARING_LIMIT.search(premise.replace("’", "'"))
         unopened_story_prop = (freeform and action is None and FRESH_CORRESPONDENCE.search(premise)
                                and not KNOWN_CONTENTS.search(premise))
         if action is None and freeform:
@@ -568,6 +664,15 @@ class Narrator:
                     "Keep the excluded item untouched. Count only the other items. Make the scope explicit next "
                     "to any number, and omit a number if it would require guessing."
                 )
+                if not can_open_counted:
+                    cue += " Count without opening or unfolding any item."
+            if adjustment:
+                turn["exact_adjustment"] = " ".join(adjustment.group(name) for name in ("direction", "number", "unit"))
+                cue = (cue + " " if cue else "") + "State the adjustment's direction and amount in the same sentence."
+            if allowed_sound:
+                cue = (cue + " " if cue else "") + (
+                    "The rule forbids spoken words. The nonverbal sound in the move is allowed."
+                )
             if action and OFFER.search(action):
                 cue = (cue + " " if cue else "") + ("This is a proposal, not a completed act. Show how it is received, "
                                                      "without carrying it out for the player.")
@@ -588,7 +693,10 @@ class Narrator:
                 if question_type in {"who", "whom"} and SHARED_ACTION.search(requested):
                     cue += " Name who will take part beside the player. Support from the sidelines does not answer this."
                 if names_items:
-                    cue += " Start with a brief list of the requested names or items. No remarks about remembering."
+                    cue += (" Start with the names or items themselves. Name at least one concrete item or explain "
+                            "why none can be named. Do not narrate trying to recall.")
+                if written_reply:
+                    cue += ' Show the contents of the written reply now, for example: The clerk writes, "..."'
                 if objects:
                     turn["requested_items"] = objects
                     cue += " Show the other character producing each requested item now or state why one is unavailable."
@@ -604,8 +712,8 @@ class Narrator:
                 "when an earlier portrait description disagrees. Keep unpictured details from character_profile."
             )
         open_move = freeform and action is not None and not recall
-        silent_world = freeform and not recall and SILENT_WORLD.search(premise)
         hero_subject = player_subjects(hero_name, second_person=False)
+        hearing_pattern = HEARD_DETAIL.format(player_subjects(hero_name)) if hearing_limit else None
         for attempt in range(3 if requested else 2):
             turn_prompt = DIRECT_RECOVERY if requested and attempt == 2 else prompt
             completion = self.complete(GAME_ROLE + turn_prompt, turn, limit=limit, cue=cue, temperature=temperature)
@@ -622,6 +730,10 @@ class Narrator:
                 OPENING_CHANGE.format(player_subjects(hero_name)), completion, re.I))
             if speaks_in_silence:
                 correction = "Show the reply with gestures or writing. The scene has no spoken dialogue."
+            elif allowed_sound and SOUND_BREAKS_RULE.search(completion):
+                correction = "The move makes a sound without speaking. It follows the established rule."
+            elif hearing_pattern and re.search(hearing_pattern, SPOKEN_LINES.sub(" ", completion), re.I):
+                correction = "The player cannot hear. Put the information in a visible sign, writing, or movement."
             elif player_speaks or player_changes_scene or (open_move and assigns_player_action(completion, hero_name)):
                 correction = ("Write only what another character says or does, or what changes in the setting. "
                               "End before any further action or speech from the player.")
@@ -631,15 +743,22 @@ class Narrator:
                 correction = "Keep the specified item closed. Show a consequence that does not open it."
             elif unopened_story_prop and REVEALS_CONTENTS.search(completion):
                 correction = "Show only the outside of the discovered object. Its contents are still unknown."
-            elif exclusion and not respects_count_scope(completion, unchanged):
+            elif exclusion and not respects_count_scope(completion, unchanged, can_open=can_open_counted):
                 correction = "State that only the remaining items are counted. Leave the excluded item untouched."
+                if not can_open_counted:
+                    correction += " Count them without opening or unfolding them."
+            elif adjustment and not respects_exact_shift(completion, adjustment):
+                correction = "Show the immediate result of exact_adjustment with its original direction and amount."
             elif question_type == "why" and any(ABSOLUTE_HISTORY.search(fact) for fact in fixed_facts) and (
                 LIMITED_HISTORY.search(completion) and not ABSOLUTE_HISTORY.search(completion)
             ):
                 correction = "Preserve the whole history. The given fact says never, so a recent starting date is incorrect."
-            elif requested and direct_response_issue(completion, question_type, names_items, objects, group_size):
+            elif requested and direct_response_issue(completion, question_type, names_items, objects, group_size,
+                                                     written_reply):
                 correction = ("Skip the pause. Give the actual answer or show the requested act now. "
                               "Give a concrete clue or reason for anything you cannot supply.")
+                if written_reply:
+                    correction += " Quote the written reply or state what it says."
             else:
                 return completion, "model"
             cue = f"{cue} {correction}" if cue else correction

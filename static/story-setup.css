@@ -103,9 +103,9 @@
 [data-story-mode='general'] .suggestions button:hover { border-color: var(--sage); }
 .story-dashboard { border-color: var(--line); background: var(--panel-deep); }
 .story-dashboard-stats { display: grid; gap: .45rem; }
-.story-dashboard-stats > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .65rem; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
-.story-dashboard-stats dt { align-self: center; color: var(--muted); font-size: .875rem; }
-.story-dashboard-stats dd { margin: 0; color: var(--gold-pale); text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.story-dashboard-stats > div { display: grid; grid-template-columns: minmax(4.75rem, 1fr) minmax(0, auto); gap: .3rem .65rem; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.story-dashboard-stats dt { align-self: center; color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+.story-dashboard-stats dd { margin: 0; color: var(--gold-pale); text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .story-dashboard-stats progress { grid-column: 1 / -1; width: 100%; height: .42rem; accent-color: var(--sage); }
 
 @media (max-width: 650px) {

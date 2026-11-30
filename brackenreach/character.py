@@ -197,6 +197,9 @@ APPEARANCE = {
         look("curly", "Curls", "Rounded curls layered around the face."),
         look("mohawk", "Mohawk", "A raised crest with closely cropped sides."),
         look("bun", "Bun", "Hair gathered into a knot above the brow."),
+        look("bob", "Bob", "A chin-length cut with an off-center part."),
+        look("locs", "Locs", "Long, individually defined locs framing the face."),
+        look("undercut", "Undercut", "Clipped sides with a longer top swept to one side."),
     ],
     "build": [
         look("slender", "Slender", "A lean outline with narrow shoulders."),

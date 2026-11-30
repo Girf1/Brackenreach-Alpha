@@ -39,6 +39,34 @@ class PortraitDescriptionTests(unittest.TestCase):
         self.assertEqual(preview["appearance"], {"clothing_color": "violet", "hair_color": "silver", "eyes": "white"})
         self.assertTrue(preview["unresolved"])
 
+    def test_distinct_haircuts_keep_color_and_survive_character_build(self):
+        for description, style, color in (
+            ("I wear a copper chin-length bob.", "bob", "copper"),
+            ("Black locs and green eyes.", "locs", "night"),
+            ("My companion has white hair. My character has a silver undercut.", "undercut", "silver"),
+        ):
+            with self.subTest(description=description):
+                preview = interpret(description, APPEARANCE)
+                self.assertEqual(preview["appearance"]["hair"], style)
+                self.assertEqual(preview["appearance"]["hair_color"], color)
+                for mode in ("general", "adventure"):
+                    character = build("Noor", {"appearance": preview["appearance"]}, mode=mode)
+                    self.assertEqual(character["visual"]["hair"], style)
+                    self.assertEqual(character["visual"]["hair_color"], color)
+        self.assertNotIn("hair", interpret("My friend Bob wears a blue coat.", APPEARANCE)["appearance"])
+
+    def test_forest_palette_does_not_override_clothing_style(self):
+        for description, style in (
+            ("A forest green utility jacket.", "workwear"),
+            ("A forest green tailored suit.", "formal"),
+            ("A forest green woodland cloak.", "woodland"),
+        ):
+            with self.subTest(description=description):
+                preview = interpret(description, APPEARANCE)
+                self.assertEqual(preview["appearance"], {"style": style, "clothing_color": "forest"})
+        self.assertEqual(interpret("Forest green clothing.", APPEARANCE)["appearance"],
+                         {"clothing_color": "forest"})
+
     def test_explicit_removal_and_choices_are_safe_to_preview(self):
         preview = interpret("Remove the freckles. No spectacles. Leave the shoulders unchanged. "
                             "They have either blue eyes or green eyes. Her red hair is now white.", APPEARANCE)
