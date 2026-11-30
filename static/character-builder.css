@@ -210,6 +210,9 @@
 }
 .portrait-mark { width: 43%; aspect-ratio: 1; background: var(--school); clip-path: polygon(50% 0, 99% 50%, 50% 100%, 0 50%); }
 .character-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .28rem; }
+.character-rotation { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: .28rem; margin-top: .25rem; }
+.character-rotation[hidden], .character-views[hidden] { display: none; }
+.character-rotation .character-view { min-height: 1.75rem; }
 .character-view {
   min-height: 2.15rem;
   padding: .2rem .35rem;
@@ -254,9 +257,9 @@
 }
 .character-display[data-view='portrait'] .character-ground { display: none; }
 .portrait-illustration, .loadout-illustration { display: none; }
-.character-art[data-renderer='illustrated'] .character-pose { display: none; }
-.character-display[data-view='portrait'] .character-art[data-renderer='illustrated'] .portrait-illustration,
-.character-display[data-view='loadout'] .character-art[data-renderer='illustrated'] .loadout-illustration {
+.character-art:is([data-renderer='illustrated'], [data-renderer='mesh']) .character-pose { display: none; }
+.character-display[data-view='portrait'] .character-art:is([data-renderer='illustrated'], [data-renderer='mesh']) .portrait-illustration,
+.character-display[data-view='loadout'] .character-art:is([data-renderer='illustrated'], [data-renderer='mesh']) .loadout-illustration {
   position: absolute;
   z-index: 1;
   inset: 0;
@@ -265,6 +268,15 @@
   height: 100%;
   filter: drop-shadow(.2rem .3rem .28rem #1813218a);
 }
+.character-art[data-renderer='mesh'] .character-stage {
+  cursor: grab;
+  touch-action: pan-y;
+  background: radial-gradient(ellipse at 46% 36%, #674c5b75 0%, transparent 67%),
+    linear-gradient(135deg, #302335, #191726 80%);
+}
+.character-art[data-renderer='mesh'] .character-stage:active { cursor: grabbing; }
+.character-art[data-renderer='mesh'] .character-halo { top: 11%; opacity: .45; }
+.character-art[data-renderer='mesh'] .character-ground { display: none; }
 .character-display[data-view='portrait'] .character-pose {
   height: 234%;
   top: var(--bust-elevation);

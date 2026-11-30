@@ -24,6 +24,10 @@ static/app.js
 static/brackenreach.png
 static/character-builder.css
 static/character-builder.js
+static/character-mesh-body.js
+static/character-mesh-head.js
+static/character-mesh.js
+static/character-stage.js
 static/coach.css
 static/coach.js
 static/encounter.css

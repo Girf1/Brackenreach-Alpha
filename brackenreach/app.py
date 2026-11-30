@@ -28,6 +28,7 @@ STATIC_FILES = (
     "app.js", "styles.css", "menu.js", "menu.css", "menu-brand.png", "title.png", "brackenreach.png", "reedbank.png", "tollhouse.png",
     "coach.js", "coach.css", "character-builder.js", "character-builder.css", "encounter.js", "encounter.css",
     "portrait-stage.png", "portrait-paper.png", "portrait-renderer.js", "story-reveal.js", "story-reveal.css", "interface-motion.css",
+    "character-mesh-head.js", "character-mesh-body.js", "character-mesh.js", "character-stage.js",
     "third-party-notices.txt",
     "story-setup.js", "story-setup.css",
 )

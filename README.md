@@ -4,14 +4,14 @@ Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Pick
 
 > **Still in Alpha.** The graphics are a work in progress, especially the character art. I’m sharing the game now because I want people to have fun with the stories they can tell.
 
-[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.7-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.8-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
 ## Play on Windows
 
 Download **Brackenreach-Setup.exe** for 64-bit Windows. Setup downloads the official Python runtime. Open **Brackenreach** from Start and keep its launcher window open while you play in your browser. The first run can download about 4.7 GB for the local storyteller.
 
 1. Choose **New Game**, pick a save slot, and describe your story.
-2. Open **Appearance** to describe your character or change features one at a time. Try a different haircut, change the palette, and review the look before you begin. Tabletop characters can also inspect their full-body loadout.
+2. Open **Appearance** to describe your character or change features one at a time. Try a different haircut, change the palette, and review the look before you begin. Switch between **Portrait** and **Full body**, or **Loadout** for tabletop characters. Drag the figure or use the rotation buttons to look around it.
 3. Write what your character says or does. The journal stores the conversation and your choices. Use **Continue** to resume or **Load Game** to pick a different slot.
 
 ## Meet Qwen
@@ -24,7 +24,7 @@ Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help i
 
 - **Story characters** can start at a chosen age or life stage, with family, work, goals, or contacts. Player-declared time skips can advance their age or life stage.
 - **Tabletop characters** have ancestry, class, subclass, and equipment. They use Brackenreach’s d20 checks and can prepare spells where their class supports them. The full-body loadout adjusts the pose to your character’s proportions and shows how they carry their weapons and equipment. Ring mail, mantle trim, and clothing details carry between the portrait and loadout.
-- **Illustrated portraits** build a three-quarter view from a shared facial rig. The cheek, neck, and collar follow the face shape, and hats and crowns fit around the temples. Skin, scales, cloth, leather, and metal have their own highlights and shadows. Pick a bob, locs, an undercut, or another hairstyle in the appearance menu or describe the look yourself.
+- **3D character previews** use the head, body, and gear rig from the Godot graphics lab. Skin, scales, cloth, leather, and metal respond to the light as you turn the figure. The game uses the illustrated view when WebGL 2 is unavailable.
 - **Campaign journals** record decisions and conversations. **Continue** resumes the last selected campaign. **Load Game** opens a slot, and **Restart** returns that slot to its original character and premise. **Give feedback** records what you meant or how a turn played.
 
 Windows saves are under `%LOCALAPPDATA%\Fenlatch Games\Brackenreach Data\saves`. Source launches use `data/campaigns.sqlite3`. Close the launcher before copying a save database for backup.
@@ -37,11 +37,11 @@ If a turn misunderstands what you meant, **Give feedback** saves a note on your 
 
 With Python 3.10 or later, run **Play Brackenreach.cmd** or `python -B -m brackenreach --open` from the project folder. The rules, storyteller, and campaign storage are in `brackenreach/`, and the browser interface is in `static/`. Run `installer/Build-Installer.ps1` in PowerShell with Python on `PATH` to build the Windows setup under `.runtime/installer/`.
 
-### Portrait rendering
+### Character graphics
 
-The portrait and loadout share one three-quarter head rig. Face shapes blend between authored landmarks while the ears stay rooted at the jaw hinges. The cheek and jaw have their own curves. The neck starts beneath the jaw and meets a collar positioned from the same landmarks.
+The portrait and full-body view use the same 3D character. The shoulders, elbows, wrists, hips, knees, ankles, and head attach to a shared rig. A change to your character’s build, life stage, or ancestry carries into both views. The close-up and full-body views use separate camera framing, and held gear appears in the full-body view.
 
-The renderer fits headwear to the temples and clips the hair against the resulting shape. The light comes from above and to the left. Cheek color and reflected light are derived from the selected skin tone, and nose and muzzle highlights stay on their own surfaces. The full-body view uses joints for the shoulders, elbows, wrists, hips, knees, and ankles. Sleeves, boots, and weapon grips follow those joints. The bowstring sits behind the gripping arm. The [credits](CREDITS.md) link to the rigging and rendering references.
+The browser version draws the meshes with WebGL 2. See the graphics guide for Godot research, how to compare the same character in both renderers, and what to check when changing a mesh or material. [Character graphics guide](docs/character-graphics.md) · [Credits](CREDITS.md)
 
 <details>
 <summary>Storyteller setup for source launches</summary>

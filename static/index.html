@@ -16,6 +16,10 @@
   <link rel="stylesheet" href="/static/story-setup.css">
   <link rel="stylesheet" href="/static/interface-motion.css">
   <script src="/static/portrait-renderer.js" defer></script>
+  <script src="/static/character-mesh-head.js" defer></script>
+  <script src="/static/character-mesh-body.js" defer></script>
+  <script src="/static/character-mesh.js" defer></script>
+  <script src="/static/character-stage.js" defer></script>
   <script src="/static/character-builder.js" defer></script>
   <script src="/static/coach.js" defer></script>
   <script src="/static/encounter.js" defer></script>
@@ -226,6 +230,14 @@
       </section>
       <section class="credits-sources" aria-labelledby="references-heading">
         <h3 id="references-heading">Design and development references</h3>
+        <div class="credits-source">
+          <h4><a href="https://godotengine.org/license/" target="_blank" rel="noopener noreferrer">Godot Engine contributors</a></h4>
+          <p>Godot provided the original 3D graphics lab for the character rig, equipment, and lighting.</p>
+        </div>
+        <div class="credits-source">
+          <h4><a href="https://registry.khronos.org/webgl/specs/latest/2.0/" target="_blank" rel="noopener noreferrer">Khronos Group and WebGL Working Group</a></h4>
+          <p>The WebGL 2 specification informed how the browser draws the character meshes.</p>
+        </div>
         <div class="credits-source">
           <h4><a href="https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md" target="_blank" rel="noopener noreferrer">inkle</a></h4>
           <p>Writing with ink informed how interactive stories record consequences and branch with the player’s choices.</p>
