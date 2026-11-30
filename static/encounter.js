@@ -69,7 +69,9 @@ window.BrackenreachEncounter = (() => {
       vital('Enemy stamina', encounter.stamina, encounter.max_stamina, 'foe'),
     );
     byId('encounter-zones').replaceChildren(...encounter.zones.map((area) => zone(area, encounter)));
-    const reach = ['Your zone', 'Within 1 zone', 'Within 2 zones'][encounter.reach];
+    const distance = typeof encounter.reach === 'string' && /^[0-2]$/.test(encounter.reach)
+      ? Number(encounter.reach) : encounter.reach;
+    const reach = Number.isInteger(distance) ? ['Your zone', 'Within 1 zone', 'Within 2 zones'][distance] : null;
     const gear = byId('encounter-gear');
     gear.replaceChildren();
     if (reach) gear.append(create('span', 'battle-reach', `Weapon reach · ${reach.toLowerCase()}`));

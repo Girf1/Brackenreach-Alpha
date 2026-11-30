@@ -47,12 +47,15 @@ window.BrackenreachStorySetup = (() => {
     if (choices) draft.characterDrafts[draft.characterMode] = choices;
     draft.characterMode = mode;
     character = null;
+    const visibleProfile = new Set(['age', 'life_stage', 'appearance', ...draft.setup.fields.map(({ id }) => id)]);
+    const profile = Object.fromEntries(Object.entries(choices?.profile ?? draft.setup.defaults)
+      .filter(([key]) => visibleProfile.has(key)));
     hooks.reportError('', 'hero-error');
     builder.open({
       mode, name, focusName: false, characterSetup: draft.setup, lookEditor: choices ? builder.lookEditor() : undefined,
       choices: { ...draft.setup.choices, ...draft.characterDrafts[mode],
         appearance: choices?.appearance ?? draft.setup.choices.appearance,
-        gender: choices?.gender ?? null, profile: choices?.profile ?? draft.setup.defaults },
+        gender: choices ? choices.gender : (draft.setup.choices.gender ?? null), profile },
     });
   }
 
