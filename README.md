@@ -4,7 +4,7 @@ Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Pick
 
 > **Still in Alpha.** The graphics are a work in progress, especially the character art. I’m sharing the game now because I want people to have fun with the stories they can tell.
 
-[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.4-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.5-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
 ## Play on Windows
 
@@ -24,7 +24,7 @@ Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help i
 
 - **Story characters** can start at a chosen age or life stage, with family, work, goals, or contacts. Player-declared time skips can advance their age or life stage.
 - **Tabletop characters** have ancestry, class, subclass, and equipment. They use Brackenreach’s d20 checks and can prepare spells where their class supports them. The full-body loadout shows your weapons, armor, and accessories.
-- **Illustrated portraits** build a three-quarter view from facial landmarks, with separate shapes for the cheek, nose, jaw, and hair. Skin, scales, cloth, leather, and metal have their own highlights and shadows. You can now pick a bob, locs, or an undercut from the appearance menu or describe the style in your own words.
+- **Illustrated portraits** build a three-quarter view from a shared facial rig. Eyes, mouth, ears, hair, and headwear stay aligned when you choose a different face shape. Skin, scales, cloth, leather, and metal have their own highlights and shadows. Pick a bob, locs, an undercut, or another hairstyle in the appearance menu or describe the look yourself.
 - **Campaign journals** record decisions and conversations. **Continue** resumes the last selected campaign. **Load Game** opens a slot, and **Restart** returns that slot to its original character and premise. **Give feedback** records what you meant or how a turn played.
 
 Windows saves are under `%LOCALAPPDATA%\Fenlatch Games\Brackenreach Data\saves`. Source launches use `data/campaigns.sqlite3`. Close the launcher before copying a save database for backup.
@@ -36,6 +36,12 @@ If a turn misunderstands what you meant, **Give feedback** saves a note on your 
 ## Development
 
 With Python 3.10 or later, run **Play Brackenreach.cmd** or `python -B -m brackenreach --open` from the project folder. The rules, storyteller, and campaign storage are in `brackenreach/`, and the browser interface is in `static/`. Run `installer/Build-Installer.ps1` in PowerShell with Python on `PATH` to build the Windows setup under `.runtime/installer/`.
+
+### Portrait rendering
+
+The portrait and loadout share one three-quarter head rig. Keep the ears at the jaw hinges and place the eyes, bridge, mouth, and chin using the rig’s landmarks. Face shapes blend between authored positions on the same landmark mesh. The muzzle, brow, and jaw can change form while the landmarks retain their relationships.
+
+Draw rear hair behind the head, place front hair over the forehead, then clip the hair at the hood, brim, or helmet. Use heavier contour strokes and finer interior lines. Keep the light above and to the left, with shadows tucked under the brow, nose, lips, and jaw. The [credits](CREDITS.md) link to the rigging and rendering references.
 
 <details>
 <summary>Storyteller setup for source launches</summary>
