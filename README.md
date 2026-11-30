@@ -4,7 +4,7 @@ Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Pick
 
 > **Still in Alpha.** The graphics are a work in progress, especially the character art. I’m sharing the game now because I want people to have fun with the stories they can tell.
 
-[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.8-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.9-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
 ## Play on Windows
 
@@ -24,7 +24,7 @@ Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help i
 
 - **Story characters** can start at a chosen age or life stage, with family, work, goals, or contacts. Player-declared time skips can advance their age or life stage.
 - **Tabletop characters** have ancestry, class, subclass, and equipment. They use Brackenreach’s d20 checks and can prepare spells where their class supports them. The full-body loadout adjusts the pose to your character’s proportions and shows how they carry their weapons and equipment. Ring mail, mantle trim, and clothing details carry between the portrait and loadout.
-- **3D character previews** use the head, body, and gear rig from the Godot graphics lab. Skin, scales, cloth, leather, and metal respond to the light as you turn the figure. The game uses the illustrated view when WebGL 2 is unavailable.
+- **3D character previews** use the head, body, and gear rig from the Godot graphics lab. Skin, scales, cloth, leather, and metal respond to the light as you turn the figure. The iron helm follows your character’s head shape, with hair tucked under its rim in both views. The game uses the illustrated view when WebGL 2 is unavailable.
 - **Campaign journals** record decisions and conversations. **Continue** resumes the last selected campaign. **Load Game** opens a slot, and **Restart** returns that slot to its original character and premise. **Give feedback** records what you meant or how a turn played.
 
 Windows saves are under `%LOCALAPPDATA%\Fenlatch Games\Brackenreach Data\saves`. Source launches use `data/campaigns.sqlite3`. Close the launcher before copying a save database for backup.
@@ -41,7 +41,7 @@ With Python 3.10 or later, run **Play Brackenreach.cmd** or `python -B -m bracke
 
 The portrait and full-body view use the same 3D character. The shoulders, elbows, wrists, hips, knees, ankles, and head attach to a shared rig. A change to your character’s build, life stage, or ancestry carries into both views. The close-up and full-body views use separate camera framing, and held gear appears in the full-body view.
 
-The browser version draws the meshes with WebGL 2. See the graphics guide for Godot research, how to compare the same character in both renderers, and what to check when changing a mesh or material. [Character graphics guide](docs/character-graphics.md) · [Credits](CREDITS.md)
+The browser draws the meshes with WebGL 2. The graphics guide describes how to reproduce a Godot comparison and check headwear clearance in the browser before releasing an art change. [Character graphics guide](docs/character-graphics.md) · [Credits](CREDITS.md)
 
 <details>
 <summary>Storyteller setup for source launches</summary>
