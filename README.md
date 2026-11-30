@@ -4,7 +4,7 @@ Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Pick
 
 > **Still in Alpha.** The graphics are a work in progress, especially the character art. I’m sharing the game now because I want people to have fun with the stories they can tell.
 
-[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.6-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.7-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
 ## Play on Windows
 
@@ -23,7 +23,7 @@ Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help i
 ## Characters and campaigns
 
 - **Story characters** can start at a chosen age or life stage, with family, work, goals, or contacts. Player-declared time skips can advance their age or life stage.
-- **Tabletop characters** have ancestry, class, subclass, and equipment. They use Brackenreach’s d20 checks and can prepare spells where their class supports them. The full-body loadout adjusts the pose to your character’s proportions and shows how they carry their weapons and equipment.
+- **Tabletop characters** have ancestry, class, subclass, and equipment. They use Brackenreach’s d20 checks and can prepare spells where their class supports them. The full-body loadout adjusts the pose to your character’s proportions and shows how they carry their weapons and equipment. Ring mail, mantle trim, and clothing details carry between the portrait and loadout.
 - **Illustrated portraits** build a three-quarter view from a shared facial rig. The cheek, neck, and collar follow the face shape, and hats and crowns fit around the temples. Skin, scales, cloth, leather, and metal have their own highlights and shadows. Pick a bob, locs, an undercut, or another hairstyle in the appearance menu or describe the look yourself.
 - **Campaign journals** record decisions and conversations. **Continue** resumes the last selected campaign. **Load Game** opens a slot, and **Restart** returns that slot to its original character and premise. **Give feedback** records what you meant or how a turn played.
 
@@ -41,7 +41,7 @@ With Python 3.10 or later, run **Play Brackenreach.cmd** or `python -B -m bracke
 
 The portrait and loadout share one three-quarter head rig. Face shapes blend between authored landmarks while the ears stay rooted at the jaw hinges. The cheek and jaw have their own curves. The neck starts beneath the jaw and meets a collar positioned from the same landmarks.
 
-The renderer fits headwear to the temples and clips the hair against the resulting shape. The light comes from above and to the left, so shadows follow the brow, cheek, nose, lips, and jaw as the face changes. The full-body view uses joints for the shoulders, elbows, wrists, hips, knees, and ankles. Sleeves, boots, and weapon grips follow those joints as ancestry, age, and build change. The [credits](CREDITS.md) link to the rigging and rendering references.
+The renderer fits headwear to the temples and clips the hair against the resulting shape. The light comes from above and to the left. Cheek color and reflected light are derived from the selected skin tone, and nose and muzzle highlights stay on their own surfaces. The full-body view uses joints for the shoulders, elbows, wrists, hips, knees, and ankles. Sleeves, boots, and weapon grips follow those joints. The bowstring sits behind the gripping arm. The [credits](CREDITS.md) link to the rigging and rendering references.
 
 <details>
 <summary>Storyteller setup for source launches</summary>
