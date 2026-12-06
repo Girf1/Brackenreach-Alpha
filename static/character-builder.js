@@ -51,14 +51,23 @@ window.BrackenreachCharacter = (() => {
     return result;
   }
 
-  function selectView(display, view) {
+  function updateView(display) {
+    const picture = display.querySelector('.character-art');
+    const portraitOnly = picture.dataset.grounded === 'true' && picture.dataset.renderer !== 'mesh';
+    const view = portraitOnly ? 'portrait' : display.dataset.requestedView;
+    if (display.dataset.view === view) return;
     display.dataset.view = view;
     for (const button of display.querySelectorAll('[data-view-choice]')) {
       button.setAttribute('aria-pressed', String(button.dataset.viewChoice === view));
     }
-    if (display.querySelector('.character-art')?.dataset.renderer === 'mesh') {
+    if (picture.dataset.renderer === 'mesh') {
       window.BrackenreachCharacterStage.refreshView(display);
     }
+  }
+
+  function selectView(display, view) {
+    display.dataset.requestedView = view;
+    updateView(display);
   }
 
   function makePortrait() {
@@ -155,7 +164,7 @@ window.BrackenreachCharacter = (() => {
     display.querySelector('.character-rotation').hidden = !mesh;
     display.querySelector('.character-views').hidden = Boolean(hero.grounded && !mesh);
     display.querySelector('[data-view-choice="loadout"]').textContent = hero.grounded ? 'Full body' : 'Loadout';
-    if (hero.grounded && !mesh) selectView(display, 'portrait');
+    updateView(display);
     return true;
   }
 
