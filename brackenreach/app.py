@@ -492,7 +492,8 @@ class Campaigns:
                 )
             elif previous:
                 db.execute("DELETE FROM feedback WHERE turn_id = ?", (turn_id,))
-        return self.get(campaign_id)
+        feedback = {key: value for key, value in values.items() if value is not None}
+        return {**self.get(campaign_id), "turn_feedback": {"id": turn_id, "feedback": feedback or None}}
 
     def review(self):
         with self.connect() as db:
