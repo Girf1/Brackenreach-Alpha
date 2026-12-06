@@ -3,6 +3,7 @@ from hashlib import sha256
 from io import BytesIO
 import os
 from pathlib import Path
+import stat
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
@@ -12,7 +13,8 @@ from zipfile import ZipFile
 
 from brackenreach.launch import BUNDLED_PYTHON_FILES, LocalStoryteller, get_local_model, local_narrator
 from brackenreach.model_setup import (
-    Asset, ENGINE_EXECUTABLE, MODEL_ASSETS, fetch, require_download_url, setup_engine, setup_models, verify_engine,
+    Asset, ENGINE_EXECUTABLE, LLAMA_VERSION, MODEL_ASSETS, fetch, require_download_url, setup_engine, setup_models,
+    verify_engine,
 )
 from brackenreach.narrator import Narrator
 
@@ -87,21 +89,169 @@ class ModelSetupTests(unittest.TestCase):
             with self.assertRaisesRegex(OSError, "unexpected executable or library"):
                 verify_engine(engine, package)
 
-    def test_engine_install_only_extracts_completion_runtime(self):
-        runtime = self.destination.parent
-        archive = runtime / "downloads" / "sample.zip"
+    def engine_asset(self, *members):
+        archive = self.destination.parent / "downloads" / "sample.zip"
         archive.parent.mkdir()
         with ZipFile(archive, "w") as package:
-            for name in (ENGINE_EXECUTABLE, "llama-completion-impl.dll", "ggml-cpu-x64.dll",
-                         "ggml-rpc.dll", "llama-server.exe", "llama-server-impl.dll"):
+            for name in members:
                 package.writestr(name, name)
-        asset = Asset(archive.name, "https://publisher.example", archive.stat().st_size,
-                      sha256(archive.read_bytes()).hexdigest())
+        return Asset(archive.name, "https://publisher.example", archive.stat().st_size,
+                     sha256(archive.read_bytes()).hexdigest())
+
+    def test_engine_install_only_extracts_completion_runtime(self):
+        runtime = self.destination.parent
+        asset = self.engine_asset(ENGINE_EXECUTABLE, "llama-completion-impl.dll", "ggml-cpu-x64.dll",
+                                  "ggml-rpc.dll", "llama-server.exe", "llama-server-impl.dll")
         with patch.dict("brackenreach.model_setup.ENGINES", {"cpu": asset}):
             binary = setup_engine(runtime, "cpu")
             self.assertEqual(setup_engine(runtime, "cpu"), binary)
         self.assertSetEqual({path.name for path in binary.parent.iterdir()},
                             {ENGINE_EXECUTABLE, "llama-completion-impl.dll", "ggml-cpu-x64.dll"})
+
+    def test_installed_engine_repairs_missing_or_modified_files_from_the_verified_archive(self):
+        runtime = self.destination.parent
+        asset = self.engine_asset(ENGINE_EXECUTABLE, "llama.dll", "llama-server.exe")
+        with patch.dict("brackenreach.model_setup.ENGINES", {"cpu": asset}), \
+                patch("brackenreach.model_setup.fetch") as download:
+            binary = setup_engine(runtime, "cpu")
+            library = binary.with_name("llama.dll")
+            library.unlink()
+            self.assertEqual(setup_engine(runtime, "cpu"), binary)
+            self.assertEqual(library.read_bytes(), b"llama.dll")
+            binary.write_bytes(b"damaged")
+            extra = binary.with_name("llama-server.exe")
+            extra.write_bytes(b"llama-server.exe")
+            self.assertEqual(setup_engine(runtime, "cpu"), binary)
+            self.assertEqual(binary.read_bytes(), ENGINE_EXECUTABLE.encode())
+            self.assertFalse(extra.exists())
+            self.assertFalse(list(runtime.glob("previous-engine-*")))
+            download.assert_not_called()
+
+    def test_manual_engine_missing_a_dependency_remains_unmodified(self):
+        runtime = self.destination.parent
+        asset = self.engine_asset(ENGINE_EXECUTABLE, "llama.dll")
+        engine = runtime / "engine"
+        engine.mkdir()
+        binary = engine / ENGINE_EXECUTABLE
+        binary.write_bytes(ENGINE_EXECUTABLE.encode())
+        with patch.dict("brackenreach.model_setup.ENGINES", {"cpu": asset}):
+            with self.assertRaisesRegex(OSError, "incomplete"):
+                setup_engine(runtime, "cpu", install=False)
+        self.assertEqual(binary.read_bytes(), ENGINE_EXECUTABLE.encode())
+        self.assertFalse(binary.with_name("llama.dll").exists())
+
+    def test_manual_engine_may_include_other_verified_publisher_binaries(self):
+        runtime = self.destination.parent
+        names = (ENGINE_EXECUTABLE, "llama.dll", "llama-server.exe")
+        asset = self.engine_asset(*names)
+        engine = runtime / "engine"
+        engine.mkdir()
+        for name in names:
+            (engine / name).write_bytes(name.encode())
+        with patch.dict("brackenreach.model_setup.ENGINES", {"cpu": asset}):
+            self.assertEqual(setup_engine(runtime, "cpu", install=False), engine / ENGINE_EXECUTABLE)
+        self.assertEqual({path.name for path in engine.iterdir()}, set(names))
+
+    def test_engine_repair_refuses_reparse_roots_and_children(self):
+        runtime = self.destination.parent
+        asset = self.engine_asset(ENGINE_EXECUTABLE)
+        engine = runtime / f"completion-engine-{LLAMA_VERSION}-cpu"
+        engine.mkdir()
+        nested = engine / "shortcut"
+        nested.touch()
+        archive = runtime / "downloads" / asset.name
+        real_lstat = Path.lstat
+
+        with patch.dict("brackenreach.model_setup.ENGINES", {"cpu": asset}):
+            for linked in (runtime, engine, nested, archive.parent, archive):
+                def lstat(path):
+                    entry = real_lstat(path)
+                    if path == linked:
+                        return Mock(st_mode=entry.st_mode, st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+                    return entry
+
+                with self.subTest(linked=linked.name), patch.object(Path, "lstat", lstat):
+                    with self.assertRaisesRegex(OSError, "reparse points"):
+                        setup_engine(runtime, "cpu")
+        self.assertFalse((engine / ENGINE_EXECUTABLE).exists())
+        self.assertTrue(nested.is_file())
+
+    def test_engine_repair_checks_staged_bytes_before_moving_existing_cache(self):
+        runtime = self.destination.parent
+        asset = self.engine_asset(ENGINE_EXECUTABLE)
+        engine = runtime / f"completion-engine-{LLAMA_VERSION}-cpu"
+        engine.mkdir()
+        binary = engine / ENGINE_EXECUTABLE
+        binary.write_bytes(b"old damaged binary")
+        with patch.dict("brackenreach.model_setup.ENGINES", {"cpu": asset}), \
+                patch("brackenreach.model_setup.copyfileobj", side_effect=lambda _source, out: out.write(b"bad stage")):
+            with self.assertRaisesRegex(OSError, "differs from its verified archive"):
+                setup_engine(runtime, "cpu")
+        self.assertEqual(binary.read_bytes(), b"old damaged binary")
+
+    def test_engine_repair_restores_existing_cache_when_replacement_move_fails(self):
+        runtime = self.destination.parent
+        asset = self.engine_asset(ENGINE_EXECUTABLE, "llama.dll")
+        engine = runtime / f"completion-engine-{LLAMA_VERSION}-cpu"
+        engine.mkdir()
+        binary = engine / ENGINE_EXECUTABLE
+        binary.write_bytes(ENGINE_EXECUTABLE.encode())
+        real_replace = Path.replace
+
+        def replace(path, target):
+            if target == engine and path.parent.name.startswith("extract-"):
+                raise OSError("Replacement move failed.")
+            return real_replace(path, target)
+
+        with patch.dict("brackenreach.model_setup.ENGINES", {"cpu": asset}), patch.object(Path, "replace", replace):
+            with self.assertRaisesRegex(OSError, "Replacement move failed"):
+                setup_engine(runtime, "cpu")
+        self.assertEqual(binary.read_bytes(), ENGINE_EXECUTABLE.encode())
+        self.assertFalse(binary.with_name("llama.dll").exists())
+        self.assertFalse(list(runtime.glob("previous-engine-*")))
+
+    def test_engine_repair_retains_backup_if_its_root_becomes_a_reparse_point(self):
+        runtime = self.destination.parent
+        asset = self.engine_asset(ENGINE_EXECUTABLE)
+        engine = runtime / f"completion-engine-{LLAMA_VERSION}-cpu"
+        engine.mkdir()
+        binary = engine / ENGINE_EXECUTABLE
+        binary.write_bytes(b"old damaged binary")
+        real_lstat = Path.lstat
+
+        def lstat(path):
+            entry = real_lstat(path)
+            if path.name == "engine" and path.parent.name.startswith("previous-engine-"):
+                return Mock(st_mode=entry.st_mode, st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+            return entry
+
+        with patch.dict("brackenreach.model_setup.ENGINES", {"cpu": asset}), patch.object(Path, "lstat", lstat):
+            self.assertEqual(setup_engine(runtime, "cpu"), binary)
+        self.assertEqual(binary.read_bytes(), ENGINE_EXECUTABLE.encode())
+        backup, = runtime.glob("previous-engine-*/engine")
+        self.assertEqual((backup / ENGINE_EXECUTABLE).read_bytes(), b"old damaged binary")
+
+    def test_engine_repair_preserves_backup_if_another_path_occupies_the_destination(self):
+        runtime = self.destination.parent
+        asset = self.engine_asset(ENGINE_EXECUTABLE)
+        engine = runtime / f"completion-engine-{LLAMA_VERSION}-cpu"
+        engine.mkdir()
+        binary = engine / ENGINE_EXECUTABLE
+        binary.write_bytes(b"old damaged binary")
+        real_replace = Path.replace
+
+        def replace(path, target):
+            if target == engine and path.parent.name.startswith("extract-"):
+                engine.write_bytes(b"another path appeared")
+                raise OSError("Replacement move failed.")
+            return real_replace(path, target)
+
+        with patch.dict("brackenreach.model_setup.ENGINES", {"cpu": asset}), patch.object(Path, "replace", replace):
+            with self.assertRaisesRegex(OSError, "Replacement move failed"):
+                setup_engine(runtime, "cpu")
+        self.assertEqual(engine.read_bytes(), b"another path appeared")
+        backup, = runtime.glob("previous-engine-*/engine")
+        self.assertEqual((backup / ENGINE_EXECUTABLE).read_bytes(), b"old damaged binary")
 
 
 class ModelIsolationTests(unittest.TestCase):
