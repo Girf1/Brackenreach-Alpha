@@ -6,6 +6,7 @@ const storageKey = 'brackenreach.last-campaign';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const session = {
   campaign: null,
+  journal: null,
   intents: {},
   busy: false,
   retry: null,
@@ -258,6 +259,7 @@ function renderRoll(roll) {
 
 function renderTurn(turn, hero, presentation) {
   const item = element('li', 'turn');
+  item.dataset.turnId = turn.id;
   if (turn.action) {
     const player = element('div', 'player-line');
     player.append(element('div', 'speaker', hero.name), element('p', '', turn.action));
@@ -288,7 +290,7 @@ function renderTurn(turn, hero, presentation) {
   return item;
 }
 
-function olderTurnsLink(campaign, before, presentation) {
+function olderTurnsLink(campaign, journal, presentation) {
   const item = element('li', 'turn');
   const button = element('button', 'button button-quiet', 'Load earlier turns');
   button.type = 'button';
@@ -297,10 +299,13 @@ function olderTurnsLink(campaign, before, presentation) {
     button.disabled = true;
     reportError();
     try {
-      const page = await request(`${campaignPath(campaign.id)}/history/${before}`);
-      if (!item.isConnected || session.campaign?.id !== campaign.id) return;
+      const page = await request(`${campaignPath(campaign.id)}/history/${journal.before}`);
+      if (!item.isConnected || session.journal !== journal) return;
+      journal.turns = [...page.turns, ...journal.turns];
+      journal.before = page.before_turn_id;
+      journal.expanded = true;
       const turns = page.turns.map((turn) => renderTurn(turn, campaign.hero, presentation));
-      const items = page.before_turn_id ? [olderTurnsLink(campaign, page.before_turn_id, presentation), ...turns] : turns;
+      const items = journal.before ? [olderTurnsLink(campaign, journal, presentation), ...turns] : turns;
       item.replaceWith(...items);
       if (turns.length) {
         turns[0].tabIndex = -1;
@@ -319,6 +324,31 @@ function olderTurnsLink(campaign, before, presentation) {
   return item;
 }
 
+function renderJournal(campaign, presentation, { preserveScroll, revealLatest, turnFeedback }) {
+  const previous = session.journal;
+  // Keep a continuous journal. A large jump in another tab can leave a gap between the pages.
+  const overlap = previous?.campaignId === campaign.id && previous.expanded
+    ? previous.turns.findIndex(({ id }) => id === campaign.turns[0]?.id) : -1;
+  const expanded = overlap >= 0;
+  const earlier = expanded ? previous.turns.slice(0, overlap) : [];
+  if (turnFeedback) {
+    const index = earlier.findIndex(({ id }) => id === turnFeedback.id);
+    if (index >= 0) earlier[index] = { ...earlier[index], feedback: turnFeedback.feedback };
+  }
+  const journal = session.journal = { campaignId: campaign.id, expanded,
+    before: expanded ? previous.before : campaign.before_turn_id, turns: [...earlier, ...campaign.turns] };
+  const transcript = byId('transcript');
+  const oldTop = transcript.scrollTop;
+  transcript.hidden = false;
+  const turns = journal.turns.map((turn) => renderTurn(turn, campaign.hero, presentation));
+  if (journal.before) turns.unshift(olderTurnsLink(campaign, journal, presentation));
+  transcript.replaceChildren(...turns);
+  if (revealLatest && transcript.lastElementChild) {
+    window.BrackenreachStoryReveal?.start(transcript.lastElementChild, transcript);
+  }
+  transcript.scrollTop = preserveScroll ? oldTop : transcript.scrollHeight;
+}
+
 function renderSuggestions(suggestions, active, encounter) {
   const battleActions = new Set(encounter?.moves?.map(({ action }) => action));
   const actions = active ? (suggestions || []).filter((action) => !battleActions.has(action)) : [];
@@ -334,7 +364,7 @@ function renderSuggestions(suggestions, active, encounter) {
   }));
 }
 
-function renderCampaign(campaign, { preserveScroll = false, revealLatest = false } = {}) {
+function renderCampaign(campaign, journalOptions = {}) {
   window.BrackenreachStoryReveal?.finish();
   if (session.clarification && (session.clarification.campaignId !== campaign.id || session.clarification.version !== campaign.version)) {
     clearClarification();
@@ -372,16 +402,7 @@ function renderCampaign(campaign, { preserveScroll = false, revealLatest = false
   });
   renderSuggestions(campaign.suggestions, active, campaign.encounter);
 
-  const transcript = byId('transcript');
-  const oldTop = transcript.scrollTop;
-  transcript.hidden = false;
-  const turns = campaign.turns.map((turn) => renderTurn(turn, campaign.hero, presentation));
-  if (campaign.before_turn_id) turns.unshift(olderTurnsLink(campaign, campaign.before_turn_id, presentation));
-  transcript.replaceChildren(...turns);
-  if (revealLatest && transcript.lastElementChild) {
-    window.BrackenreachStoryReveal?.start(transcript.lastElementChild, transcript);
-  }
-  transcript.scrollTop = preserveScroll ? oldTop : transcript.scrollHeight;
+  renderJournal(campaign, presentation, journalOptions);
 
   if (!grounded && campaign.coach) window.BrackenreachCoach?.render(campaign, request);
 }
@@ -425,6 +446,7 @@ async function returnToTitle(newGame = false) {
   try {
     await changeScreen(() => {
       session.campaign = null;
+      session.journal = null;
       session.feedbackTurn = null;
       clearClarification();
       setTitleVisible(true);
@@ -600,14 +622,17 @@ byId('feedback-form').addEventListener('submit', async (event) => {
   try {
     const updated = await request(`${campaignPath(campaign.id)}/turns/${encodeURIComponent(turn.id)}/feedback`, { intent, note, rating });
     byId('feedback-dialog').close();
-    renderCampaign(updated, { preserveScroll: true });
+    renderCampaign(updated, { preserveScroll: true, turnFeedback: updated.turn_feedback });
     saved = true;
   } catch (error) {
     reportError(error.message, 'feedback-error');
   } finally {
     button.disabled = false;
     setBusy(false);
-    if (saved && campaign.status === 'active') byId('action').focus({ preventScroll: true });
+    if (saved) {
+      const control = byId('transcript').querySelector(`[data-turn-id="${turn.id}"] .turn-meta button`);
+      (control || byId('action')).focus({ preventScroll: true });
+    }
   }
 });
 

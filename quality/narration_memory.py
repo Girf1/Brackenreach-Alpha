@@ -360,7 +360,11 @@ class StoryMemoryTests(unittest.TestCase):
             database.executemany("INSERT INTO turns(campaign_id, action, narration) VALUES (?, ?, ?)",
                                  [(view["id"], f"Page {index}", "The page turns.") for index in range(count)])
             first_player_turn = database.execute("SELECT min(id) FROM turns WHERE action IS NOT NULL").fetchone()[0]
-        service.feedback(view["id"], first_player_turn, {"rating": "helpful"})
+        updated = service.feedback(view["id"], first_player_turn, {"rating": "helpful", "note": "  Read again  "})
+        self.assertNotIn(first_player_turn, [turn["id"] for turn in updated["turns"]])
+        self.assertEqual(updated["turn_feedback"], {
+            "id": first_player_turn, "feedback": {"rating": "helpful", "note": "Read again"},
+        })
 
         latest = service.get(view["id"])
         middle = service.history(view["id"], latest["before_turn_id"])
@@ -369,6 +373,9 @@ class StoryMemoryTests(unittest.TestCase):
         self.assertEqual(len(middle["turns"]), JOURNAL_PAGE_TURNS)
         self.assertIsNone(first["before_turn_id"])
         self.assertIsNone(first["turns"][0]["action"])
-        self.assertEqual(first["turns"][1]["feedback"], {"rating": "helpful"})
+        self.assertEqual(first["turns"][1]["feedback"], updated["turn_feedback"]["feedback"])
         all_actions = [turn["action"] for page in (first, middle, latest) for turn in page["turns"][1 if page is first else 0:]]
         self.assertEqual(all_actions, [f"Page {index}" for index in range(count)])
+        cleared = service.feedback(view["id"], first_player_turn, {"rating": "", "note": ""})
+        self.assertEqual(cleared["turn_feedback"], {"id": first_player_turn, "feedback": None})
+        self.assertIsNone(service.history(view["id"], middle["before_turn_id"])["turns"][1]["feedback"])
