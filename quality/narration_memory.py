@@ -306,6 +306,52 @@ class StoryMemoryTests(unittest.TestCase):
             _, _, archive = saved_story_context(db, view["id"], query)
         self.assertEqual([event["action"] for event in archive], [constraint])
 
+    def test_recall_keeps_a_distant_explicit_correction_after_reopening(self):
+        games = Campaigns(self.database, Narrator())
+        view = games.create({"hero": "Alex", "premise": "Help the archive deliver rare objects."})
+        other = games.create({"hero": "Jo", "premise": "Catalog rare instruments at the observatory."})
+        promise = "I promise Mira I will deliver the cobalt sextant on Friday."
+        correction = "I reschedule delivery of the cobalt sextant from Friday to Saturday."
+        foreign = "I reschedule delivery of the cobalt sextant from Friday to Sunday."
+        unrelated = "I reschedule delivery of the bronze chronometer from Friday to Monday."
+        view = self.act(games, view, promise)
+        for index in range(9):
+            view = self.act(games, view, f"I inspect archive wall panel {index}.")
+        view = self.act(games, view, correction)
+        self.act(games, other, foreign)
+        view = self.act(games, view, unrelated)
+        for index in range(18):
+            view = self.act(games, view, f"I examine the cobalt sextant by window {index}.")
+
+        reopened = Campaigns(self.database, self.narrator)
+        query = "Remind me what I originally promised Mira, and when it is due now."
+        with reopened.connect() as db:
+            _, recent, archive = saved_story_context(db, view["id"], query)
+        self.assertNotIn(correction, [event["action"] for event in recent])
+        self.assertEqual([event["action"] for event in archive], [promise, correction])
+
+    def test_recall_prefers_corrections_about_the_requested_subjects(self):
+        games = Campaigns(self.database, Narrator())
+        view = games.create({"hero": "Alex", "premise": "Help the archive deliver rare objects."})
+        promise = "I promise Mira I will deliver the cobalt sextant to the northern harbor on Friday."
+        decision = "I decide to send the guild archive to the western hall council."
+        new_date = "Correction: I will deliver the cobalt sextant on Saturday to Mira."
+        new_recipient = "Correction: I will send the guild archive to the lighthouse keeper."
+        actions = [promise, decision, "I count the windows.", "I brush off my sleeve.", "I watch the rain.",
+                   new_date, new_recipient, "I light another candle.",
+                   "Actually, I will deliver the coral compass to the northern harbor on Tuesday instead.",
+                   "Actually, I send the artisans the red recipe book in the western hall instead."]
+        for action in actions + [f"I inspect the floorboard at step {index}." for index in range(12)]:
+            view = self.act(games, view, action)
+
+        query = ("Remind me of the original promise and current day for the cobalt sextant, "
+                 "and my original decision and latest recipient for the guild archive.")
+        with games.connect() as db:
+            _, _, archive = saved_story_context(db, view["id"], query)
+        archived_actions = [event["action"] for event in archive]
+        for event in (promise, decision, new_date, new_recipient):
+            self.assertIn(event, archived_actions)
+
     def test_journal_pages_preserve_every_turn_and_earlier_feedback(self):
         service = Campaigns(self.database, Narrator())
         view = service.create({"hero": "Alex", "premise": "Explore an abandoned library"})

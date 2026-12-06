@@ -52,6 +52,9 @@ CORRECTION = re.compile(
     r"\b(?:actually|correction|make that|instead|reschedul\w*|"
     r"(?:mon|tues|wednes|thurs|fri|satur|sun)day works)\b", re.I,
 )
+CORRECTION_GENERIC_TERMS = frozenset(
+    "change changed current decided decision deliver delivery latest original promise promised return send".split()
+)
 
 
 def words(text):
@@ -111,6 +114,41 @@ def next_corrections(db, campaign_id, before, anchors):
     return corrections
 
 
+def later_corrections(db, campaign_id, before, anchors, query):
+    corrections = {}
+    for anchor in list(anchors)[:3]:
+        row = db.execute("SELECT action FROM turns WHERE campaign_id = ? AND id = ?",
+                         (campaign_id, anchor)).fetchone()
+        if row is None or not row[0]:
+            continue
+        anchor_terms = list(words(row[0]))[:24]
+        if len(anchor_terms) < 2:
+            continue
+        placeholders = ",".join("?" for _ in anchor_terms)
+        focus = [term for term in anchor_terms if term in query and term not in CORRECTION_GENERIC_TERMS]
+        focus_placeholders = ",".join("?" for _ in focus)
+        focus_order = f"max(memory.term IN ({focus_placeholders})) DESC, " if focus else ""
+        # Match what the player said about the same subject, without scanning the full journal prose.
+        related = db.execute(f"""SELECT journal.id, journal.action
+                                 FROM story_memory_terms AS memory JOIN turns AS journal
+                                 ON journal.id = memory.turn_id AND journal.campaign_id = memory.campaign_id
+                                 WHERE memory.campaign_id = ? AND journal.id > ? AND journal.id < ?
+                                   AND memory.strength = 3 AND memory.term IN ({placeholders})
+                                   AND EXISTS (SELECT 1 FROM story_memory_terms AS cue
+                                               WHERE cue.campaign_id = memory.campaign_id AND cue.turn_id = journal.id
+                                                 AND cue.strength = 3 AND (cue.term IN ('actually', 'correction', 'make',
+                                                                                      'instead', 'works')
+                                                                          OR cue.term GLOB 'reschedul*'))
+                                 GROUP BY journal.id, journal.action HAVING count(*) >= 2
+                                 ORDER BY {focus_order}journal.id DESC LIMIT 16""",
+                             (campaign_id, anchor, before, *anchor_terms, *focus))
+        for turn_id, candidate in related:
+            if candidate and CORRECTION.search(candidate) and not is_recall(candidate):
+                corrections[turn_id] = None
+                break
+    return corrections
+
+
 def retrieve(db, campaign_id, action, before):
     if not action or before is None:
         return []
@@ -139,8 +177,10 @@ def retrieve(db, campaign_id, action, before):
                           (campaign_id, before, *terms, ARCHIVE_TURNS * 2))
         ranked = dict.fromkeys(row[0] for row in rows)
         if recall:
-            anchors = hits or dict.fromkeys(list(ranked)[:2])
-            hits.update(anchors)
+            # Keep the original anchors fixed while adding revised decisions to their evidence.
+            anchors = tuple(hits or list(ranked)[:2])
+            hits.update(dict.fromkeys(anchors))
+            hits.update(later_corrections(db, campaign_id, before, anchors, query))
             hits.update(next_corrections(db, campaign_id, before, anchors))
         hits.update(ranked)
     evidence = []

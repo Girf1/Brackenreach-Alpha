@@ -368,6 +368,30 @@ class NarrationTests(unittest.TestCase):
         payload, _ = completion.call_args.args[1].split("\n\n", 1)
         self.assertEqual(json.loads(payload)["requested_items"], ["needle", "waxed thread"])
 
+    def test_named_group_answer_keeps_unpunctuated_lines(self):
+        answer = "Harbor: Repair the gate.\nHilltop: Brace the bridge\nRiverside: Clear the path"
+        completion = MagicMock(return_value=answer)
+        narrator = Narrator(local_completion=completion)
+        premise = "Three neighborhoods share a bridge."
+        view = story.describe(story.new_story({"name": "Avery"}, premise, open_story=True))
+        result = narrator.improvise(view, "I ask each delegate to name their first priority.", "Move recorded.")
+        self.assertEqual(result, (answer, "model"))
+        completion.assert_called_once()
+
+    def test_named_group_answer_retries_duplicate_or_extra_lines(self):
+        answer = "Harbor: Repair the gate.\nHilltop: Brace the bridge.\nRiverside: Clear the path."
+        completion = MagicMock(side_effect=[
+            answer.replace("Riverside:", "HARBOR:"),
+            answer + "\nThe meeting continues.",
+            answer,
+        ])
+        narrator = Narrator(local_completion=completion)
+        premise = "Three neighborhoods share a bridge."
+        view = story.describe(story.new_story({"name": "Avery"}, premise, open_story=True))
+        result = narrator.improvise(view, "I ask each delegate to name their first priority.", "Move recorded.")
+        self.assertEqual(result, (answer, "model"))
+        self.assertEqual(completion.call_count, 3)
+
     def test_why_retries_an_arrival_without_an_answer(self):
         completion = MagicMock(side_effect=["Leena approaches, face lit by the dawn.",
                                             '“Because the water has risen too high,” Leena says.'])
