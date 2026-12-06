@@ -1,12 +1,15 @@
-from contextlib import redirect_stdout
+from contextlib import nullcontext, redirect_stdout
 from io import StringIO
+import os
 from pathlib import Path
 import re
 import struct
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from brackenreach import launch
 from brackenreach.app import STATIC
 from installer import check_release
 
@@ -39,6 +42,24 @@ class ReleaseCheckTests(unittest.TestCase):
         self.assertIn("PythonDownload.Add(PythonURL, PythonArchive, PythonSHA256)", setup)
         self.assertNotIn("PythonRoot", build)
         self.assertNotIn("embed-amd64.zip", build)
+
+    def test_built_in_windows_shortcut_uses_the_same_save_and_skips_model_setup(self):
+        setup = (check_release.ROOT / "installer" / "Brackenreach.iss").read_text(encoding="utf-8")
+        icons = setup.split("[Icons]", 1)[1].split("[Run]", 1)[0]
+        self.assertIn('Parameters: "-B -m brackenreach --installed --built-in --open"', icons)
+        with TemporaryDirectory() as folder:
+            profile = Path(folder)
+            with patch.object(sys, "argv", ["brackenreach", "--installed", "--built-in", "--open"]), \
+                    patch.dict(os.environ, {"DND_AI_URL": "https://example.com/completions"}), \
+                    patch.object(launch, "installed_directory", return_value=profile), \
+                    patch.object(launch, "installed_session", return_value=nullcontext(True)) as lock, \
+                    patch.object(launch, "local_narrator") as setup_model, patch.object(launch.app, "main") as run:
+                launch.main()
+                self.assertEqual(sys.argv[1:], ["--db", str(profile / "saves" / "campaigns.sqlite3"), "--open"])
+            lock.assert_called_once_with(profile)
+            setup_model.assert_not_called()
+            run.assert_called_once()
+            self.assertFalse(run.call_args.kwargs["narrator"].enabled)
 
     def test_private_content_is_blocked_without_printing_it(self):
         private_path = "C:" + "/".join(("", "Users", "ExamplePerson", "file.txt"))

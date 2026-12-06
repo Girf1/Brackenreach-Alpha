@@ -28,9 +28,10 @@ Source: "{tmp}\python-runtime\*"; DestDir: "{app}\python"; Excludes: "pythonw.ex
 
 [Icons]
 Name: "{autoprograms}\Brackenreach"; Filename: "{app}\python\python.exe"; Parameters: "-B -m brackenreach --installed --open"; WorkingDir: "{app}\game"
+Name: "{autoprograms}\Brackenreach (Built-in Narration)"; Filename: "{app}\python\python.exe"; Parameters: "-B -m brackenreach --installed --built-in --open"; WorkingDir: "{app}\game"
 
 [Run]
-Filename: "{app}\python\python.exe"; Parameters: "-B -m brackenreach --installed --open"; WorkingDir: "{app}\game"; Description: "Play Brackenreach"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\python\python.exe"; Parameters: "-B -m brackenreach --installed --open"; WorkingDir: "{app}\game"; Description: "Play Brackenreach with local Qwen"; Flags: nowait postinstall skipifsilent
 
 [Code]
 const
