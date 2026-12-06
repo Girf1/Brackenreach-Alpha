@@ -4,11 +4,13 @@ Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Pick
 
 > **Still in Alpha.** The graphics are a work in progress, especially the character art. I’m sharing the game now because I want people to have fun with the stories they can tell.
 
-[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.12-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.13-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
 ## Play on Windows
 
-Download **Brackenreach-Setup.exe** for 64-bit Windows. Setup downloads the official Python runtime. Open **Brackenreach** from Start and keep its launcher window open while you play in your browser. The first run can download about 4.7 GB for the local storyteller.
+Download **Brackenreach-Setup.exe** for 64-bit Windows. Setup downloads the official Python runtime. After installation, choose **Brackenreach** from Start for the local Qwen storyteller. The first run can download about 4.7 GB. If it gets interrupted, reopen the same shortcut to resume the download.
+
+Choose **Brackenreach (Built-in Narration)** from Start to play right away with the campaign rules and journal. Open stories have limited narration in this mode. Both shortcuts use the same save slots. Keep the launcher window open while you play in your browser, and close it before switching shortcuts.
 
 1. Choose **New Game**, pick a save slot, and describe your story.
 2. Open **Appearance** to describe your character or change features one at a time. Try a different haircut, change the palette, and review the look before you begin. Switch between **Portrait** and **Full body**, or **Loadout** for tabletop characters. Drag the figure or use the rotation buttons to look around it.
