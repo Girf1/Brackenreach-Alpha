@@ -6,7 +6,8 @@ from http.client import HTTPException
 from pathlib import Path
 import re
 from shutil import copyfileobj, disk_usage
-from tempfile import TemporaryDirectory
+import stat
+from tempfile import TemporaryDirectory, mkdtemp
 from time import monotonic, sleep
 from urllib.error import URLError
 from urllib.parse import urlsplit
@@ -170,36 +171,117 @@ def worker_libraries(engine, *, cpu):
             and (not cpu or path.name.casefold() != "ggml-vulkan.dll"))
 
 
-def verify_engine(engine, package):
+class _EngineCacheMismatch(OSError):
+    """Ordinary files in the managed cache no longer match the engine archive."""
+
+
+def _ordinary_entry(path):
+    try:
+        entry = path.lstat()
+    except FileNotFoundError:
+        return None
+    if stat.S_ISLNK(entry.st_mode) or getattr(entry, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise OSError("Storyteller cache paths cannot use links or Windows reparse points.")
+    return entry
+
+
+def _checked_path(path):
+    path = path.absolute()
+    for parent in reversed(path.parents):
+        _ordinary_entry(parent)
+    return _ordinary_entry(path)
+
+
+def _require_engine_directory(engine):
+    directory = _checked_path(engine)
+    if directory is None or not stat.S_ISDIR(directory.st_mode):
+        raise OSError("The local engine is incomplete.")
+
+
+def verify_engine(engine, package, *, managed=False):
+    _require_engine_directory(engine)
     members = engine_members(package)
+    files = {}
     for path in engine.iterdir():
-        name = path.name.casefold()
-        if path.suffix.casefold() not in {".dll", ".exe"}:
-            continue
-        if name not in members or path.is_symlink() or not path.is_file():
-            raise OSError("The local engine contains an unexpected executable or library.")
+        entry = _ordinary_entry(path)
+        if entry is None or (managed and not stat.S_ISREG(entry.st_mode)):
+            raise OSError("The managed engine must contain ordinary files in a single directory.")
+        if path.suffix.casefold() in {".dll", ".exe"}:
+            files[path.name.casefold()] = (path, entry)
+    required = {ENGINE_EXECUTABLE, *(name for name in members if worker_library(name))}
+    if not required <= files.keys():
+        raise _EngineCacheMismatch("The local engine is incomplete.")
+    if managed and files.keys() != required:
+        raise _EngineCacheMismatch("The local engine contains an unexpected executable or library.")
+    for name, (path, entry) in files.items():
+        if name not in members or not stat.S_ISREG(entry.st_mode):
+            raise _EngineCacheMismatch("The local engine contains an unexpected executable or library.")
         with package.open(members[name]) as source:
             if stream_checksum(source) != checksum(path):
-                raise OSError("The local engine differs from its verified archive.")
+                raise _EngineCacheMismatch("The local engine differs from its verified archive.")
+
+
+def _replace_cached_engine(engine, staged_engine):
+    _require_engine_directory(engine)
+    backup_directory = Path(mkdtemp(prefix="previous-engine-", dir=engine.parent))
+    backup = backup_directory / "engine"
+    try:
+        engine.replace(backup)
+    except OSError:
+        backup_directory.rmdir()
+        raise
+    try:
+        if _checked_path(engine) is not None:
+            raise OSError("The managed engine destination changed during repair.")
+        staged_engine.replace(engine)
+    except OSError:
+        # Keep the original available even if another process prevents rollback.
+        if _checked_path(engine) is None:
+            _require_engine_directory(backup)
+            backup.replace(engine)
+            backup_directory.rmdir()
+        raise
+
+    try:
+        _require_engine_directory(backup)
+        previous_files = list(backup.iterdir())
+        for path in previous_files:
+            entry = _ordinary_entry(path)
+            if entry is None or not stat.S_ISREG(entry.st_mode):
+                return
+        for path in previous_files:
+            path.unlink()
+        backup.rmdir()
+        backup_directory.rmdir()
+    except OSError:
+        # The repaired cache is usable even if old files cannot be removed.
+        pass
 
 
 def setup_engine(runtime, backend, *, install=True):
     engine = runtime / (f"completion-engine-{LLAMA_VERSION}-{backend}" if install else "engine")
+    existing_engine = _checked_path(engine)
     executable = engine / ENGINE_EXECUTABLE
     asset = ENGINES[backend]
     archive = runtime / "downloads" / asset.name
-    if not install and not archive.is_file():
+    archive_entry = _checked_path(archive)
+    if not install and (archive_entry is None or not stat.S_ISREG(archive_entry.st_mode)):
         archive = runtime / f"llama-{backend}-{LLAMA_VERSION}.zip"
+        _checked_path(archive)
     if not matches_asset(archive, asset):
         if not install:
             raise OSError("The local engine needs its original verified publisher archive.")
+        _checked_path(archive.with_suffix(archive.suffix + ".part"))
         fetch(asset, archive)
     with ZipFile(archive) as package:
-        if engine.exists():
-            if not executable.is_file():
-                raise OSError("The local engine is incomplete.")
-            verify_engine(engine, package)
-            return executable
+        if existing_engine is not None:
+            try:
+                verify_engine(engine, package, managed=install)
+            except _EngineCacheMismatch:
+                if not install:
+                    raise
+            else:
+                return executable
         with TemporaryDirectory(prefix="extract-", dir=runtime) as staging:
             staged_engine = Path(staging) / "engine"
             staged_engine.mkdir()
@@ -209,5 +291,9 @@ def setup_engine(runtime, backend, *, install=True):
                         copyfileobj(source, output)
             if not (staged_engine / ENGINE_EXECUTABLE).is_file():
                 raise OSError("The verified archive is missing the completion executable.")
-            staged_engine.replace(engine)
+            verify_engine(staged_engine, package, managed=True)
+            if existing_engine is not None:
+                _replace_cached_engine(engine, staged_engine)
+            else:
+                staged_engine.replace(engine)
         return executable

@@ -1,6 +1,6 @@
 """Start Brackenreach and its local storyteller."""
 
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from http.client import HTTPException
 import os
 from pathlib import Path
@@ -219,20 +219,31 @@ def installed_session(directory):
 
 
 def main():
-    installed = "--installed" in sys.argv[1:]
+    arguments = sys.argv[1:]
+    installed = "--installed" in arguments
+    built_in = "--built-in" in arguments
+    sys.argv[1:] = [argument for argument in arguments if argument not in {"--installed", "--built-in"}]
+    runtime = RUNTIME
+    session = nullcontext(True)
     if installed:
-        sys.argv.remove("--installed")
         directory = installed_directory()
         sys.argv[1:1] = ["--db", str(directory / "saves" / "campaigns.sqlite3")]
+        runtime = directory / "storyteller"
+        session = installed_session(directory)
     if any(flag in sys.argv[1:] for flag in ("--help", "-h", "--review")):
         app.main()
-    elif installed:
-        with installed_session(directory) as acquired:
-            if acquired:
-                with local_narrator(directory / "storyteller", install=True) as narrator:
-                    app.main(narrator=narrator)
-    else:
-        with local_narrator() as narrator:
+        return
+    with session as acquired:
+        if not acquired:
+            return
+        if installed and not built_in and not os.environ.get("DND_AI_URL") and any(
+            not (runtime / "models" / asset.name).is_file() for asset in MODEL_ASSETS
+        ):
+            print("First-time Qwen setup can download about 4.7 GB.", flush=True)
+            print("To play with built-in narration, close this window and choose "
+                  "Brackenreach (Built-in Narration) from Start.", flush=True)
+        narration = nullcontext(Narrator()) if built_in else local_narrator(runtime, install=installed)
+        with narration as narrator:
             app.main(narrator=narrator)
 
 
