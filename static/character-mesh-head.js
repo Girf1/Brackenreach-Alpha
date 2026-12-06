@@ -217,21 +217,66 @@
           studio.material(color, 'matte', true), -side * .12);
         continue;
       }
-      const braided = style === 'braids';
-      const strands = braided ? 1 : 3;
-      const depth = braided ? .049 : .036;
-      for (let strand = 0; strand < strands; strand += 1) {
+      for (let strand = 0; strand < 3; strand += 1) {
         const start = [side * (.222 + strand * .019) * width, Math.min(underCover ? .17 : .222, rim - .050),
           .025 - strand * .053];
         const finish = [side * (.279 + strand * .025) * width, -.351 + strand * .023, .016 - strand * .057];
         const material = studio.material(studio.lighten(color, strand * .026), 'matte', true);
         for (let i = 0; i < 6; i += 1) {
           const point = between(start, finish, (i + .5) / 6);
-          const tuft = shift(point, braided ? Math.cos(i * Math.PI) * .012 : 0, 0, Math.sin(i * .48) * .024);
-          studio.ellipsoid(parent, tuft, [depth * (1 - i * .07), .080, depth], material, -side * .08);
+          const tuft = shift(point, 0, 0, Math.sin(i * .48) * .024);
+          studio.ellipsoid(parent, tuft, [.036 * (1 - i * .07), .080, .036], material, -side * .08);
         }
-        if (braided) studio.ring(parent, finish, .026, .010, studio.material('#bb9962', 'metal'), false);
       }
+    }
+  }
+
+  function braids(studio, parent, {width, height}, gear, color) {
+    const materials = [studio.material(studio.darken(color, .22), 'matte', true),
+      studio.material(studio.darken(color, .13)), studio.material(color), studio.material(studio.lighten(color, .13))];
+    const tie = studio.material('#bb9962', 'metal');
+    const taper = (t) => (.34 + .66 * Math.min(1, t / .14)) * (1 - .44 * t)
+      * (1 - .92 * Math.max(0, (t - .87) / .13) ** 2);
+    const hat = gear.look === 'hat';
+    const hood = gear.look === 'hood';
+    const helm = gear.look === 'helm';
+    const anchor = hat ? .218 : hood || helm ? .159 : .180;
+    const depth = hat ? .075 : hood ? .050 : helm ? .021 : -.032;
+    const drape = hood ? .172 : hat ? .042 : .068;
+    for (const side of sides) {
+      const rootX = side * anchor * width;
+      let rootY = .225 * height;
+      if (hat) {
+        const brim = gear.id === 'scarlet-cap' ? .225 : .262;
+        rootY = brim * height - .056 * rootX - .008;
+      } else if (helm || hood) {
+        rootY = (helm ? helmetBrow : .215) * height - .016;
+      }
+      function center(t) {
+        const curve = Math.sin(t * Math.PI);
+        return [rootX + side * width * ((.289 - anchor) * t + .052 * curve), blend(rootY, -.378, t),
+          blend(depth, .169, t * t) + drape * curve];
+      }
+
+      // The three phase-shifted strands cross in front of and behind the center curve.
+      const path = Array.from({length: 43}, (_, i) => center(i / 42));
+      for (let strand = 0; strand < materials.length; strand += 1) {
+        const loops = path.map((point, i) => {
+          const t = i / 42;
+          const weight = taper(t);
+          const phase = 2 * Math.PI * (3.1 * t + (strand - 1) / 3);
+          const core = strand === 0;
+          const radius = (core ? .021 : .016) * weight;
+          const x = point[0] + (core ? 0 : side * .024 * Math.cos(phase) * weight);
+          const z = point[2] + (core ? 0 : .017 * Math.sin(2 * phase) * weight);
+          return Array.from({length: 8}, (_, j) => {
+            const angle = j * Math.PI / 4;
+            return [x - radius * Math.sin(angle), point[1], z + radius * Math.cos(angle)];
+          });
+        });
+        studio.loft(parent, loops, materials[strand]);
+      }
+      studio.ring(parent, center(.9), .040 * taper(.9) + .004, .010, tie, false);
     }
   }
 
@@ -272,7 +317,7 @@
         }
       }
     }
-    if (['long', 'locs', 'braids', 'bob'].includes(style)) hangingHair(studio, parent, width, style, color, underHat);
+    if (['long', 'locs', 'bob'].includes(style)) hangingHair(studio, parent, width, style, color, underHat);
   }
 
   function helmetDome({rings, width, height, sectionAt}) {
@@ -359,10 +404,11 @@
       ears(studio, parts, form, race, skin);
       hairstyle(studio, parts, form, style, hair, gear.look === 'hat');
       horns(studio, parts, race);
-    } else if (['locs', 'braids', 'long'].includes(style)) {
+    } else if (['locs', 'long'].includes(style)) {
       const rim = (gear.look === 'helm' ? helmetBrow : .215) * form.height;
       hangingHair(studio, parts, form.width, style, hair, true, rim);
     }
+    if (style === 'braids') braids(studio, parts, form, gear, hair);
 
     const dark = studio.material(studio.mix(studio.darken(skin, .52), '#292130', .32));
     eyes(studio, parts, form.pin, visual, hair, dark);
