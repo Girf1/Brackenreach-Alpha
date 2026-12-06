@@ -74,6 +74,10 @@ window.BrackenreachMenu = (() => {
     hooks.onCatalog(catalog);
     const resume = lastSave();
     setMessage('menu-continue-save', resume ? `Slot ${resume.slot} · ${heroName(resume)}` : '');
+    const narration = catalog.ai?.enabled === false
+      ? 'Built-in narration is active. Open stories have limited narration in this mode.' : '';
+    const status = byId('menu-narration');
+    if (status.textContent !== narration) status.textContent = narration;
     renderProject();
     setBusy(busy);
   }

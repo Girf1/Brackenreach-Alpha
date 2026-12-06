@@ -345,7 +345,7 @@ function renderCampaign(campaign, { preserveScroll = false, revealLatest = false
   lastCampaign(campaign.id);
   byId('game-slot').textContent = campaign.slot ? `Slot ${campaign.slot}` : '';
   const active = campaign.status === 'active';
-  const storytellerUnavailable = active && campaign.story?.style === 'open' && campaign.ai?.enabled === false;
+  const limitedNarration = active && campaign.story?.style === 'open' && campaign.ai?.enabled === false;
   byId('composer').hidden = false;
   byId('action-form').hidden = !active;
   byId('end-state').hidden = active;
@@ -353,8 +353,8 @@ function renderCampaign(campaign, { preserveScroll = false, revealLatest = false
   byId('end-message').textContent = campaign.outcome || statusName || '';
   const status = byId('campaign-status');
   status.dataset.status = campaign.status;
-  status.textContent = storytellerUnavailable ? 'Local storyteller unavailable' : (statusName || '');
-  status.hidden = active && !storytellerUnavailable;
+  status.textContent = limitedNarration ? 'Built-in narration' : (statusName || '');
+  status.hidden = active && !limitedNarration;
   byId('location').textContent = campaign.location;
   byId('chapter').dataset.location = sceneByLocation[campaign.location] || 'landing';
   byId('chapter-title').textContent = campaign.chapter || campaign.title || 'Your story';
