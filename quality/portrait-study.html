@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brackenreach portrait study</title>
+<link rel="stylesheet" href="STUDY_ASSETS/styles.css">
+<link rel="stylesheet" href="STUDY_ASSETS/character-builder.css">
+<style>
+body { margin: 0; padding: 1rem; background: #17201d; color: #f2ead7; }
+main { width: fit-content; max-width: 100%; margin: auto; }
+h1 { margin: .5rem 0; } p { max-width: 66ch; }
+nav, #choices { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+label { display: grid; gap: .2rem; } button, select { cursor: pointer; font: inherit; }
+table { border-spacing: .5rem; } th { color: #d6c8aa; }
+.scroll { overflow-x: auto; } .sample { width: 152px; }
+.sample .character-art { width: 152px; height: 152px; box-sizing: border-box; }
+.sample .character-stage { width: 100%; height: 100%; }
+.sample .character-rotation, .sample .character-views { display: none; }
+#choices button { display: block; width: 100%; margin-top: .5rem; } #reference { margin-block: .6rem 1rem; }
+</style>
+<main>
+  <h1>Four faces, three ages</h1>
+  <p>All four people share a head shape, haircut, skin tone, and eye color. Compare their faces at 152 pixels, then try recognizing one as they age.</p>
+  <nav aria-label="Compare portraits">
+    <label>Clothing <select id="outfit"><option value="travel-robes">Travel robes</option><option value="riveted-mail">River mail</option></select></label>
+    <label>Headwear <select id="hat"><option value="bare-head">Bare head</option><option value="storm-hat">Storm hat</option><option value="wayfarer-hood">Wayfarer’s hood</option></select></label>
+    <label>View <select id="angle"><option value="0">Three-quarter</option><option value="1">Turn right</option><option value="-2">Side view</option></select></label>
+    <label>Light <select id="light"><option value="studio">Studio</option><option value="amber">Amber</option><option value="overcast">Overcast</option></select></label>
+    <button type="button" id="recognize">Try a blind match</button>
+  </nav>
+  <div class="scroll" id="overview"><table id="cast"></table></div>
+  <section id="trial" hidden><p>Find the older version of the person in the first portrait.</p>
+    <div id="reference"></div><div id="choices"></div><p id="answer" role="status"></p>
+    <button type="button" id="back">Show the full cast</button></section>
+</main>
+<script src="STUDY_ASSETS/portrait-renderer.js"></script>
+<script src="STUDY_ASSETS/character-mesh.js"></script>
+<script src="STUDY_ASSETS/character-mesh-head.js"></script>
+<script src="STUDY_ASSETS/character-mesh-body.js"></script>
+<script src="STUDY_ASSETS/character-builder.js"></script>
+<script>
+'use strict';
+const cast = STUDY_FIXTURES;
+const byId = id => document.getElementById(id);
+const node = (tag, text) => { const e = document.createElement(tag); e.textContent = text || ''; return e; };
+let matching = false, target = 0, order = [];
+function sample(parent, person, stage, bare = false) {
+  const container = node('div'); container.className = 'sample'; parent.append(container);
+  const base = cast.people[person][stage];
+  const getGear = (slot, id) => cast[slot].find(item => item.id === id);
+  const hero = {...base, visual: {...base.visual, lighting: byId('light').value}, equipment: {...base.equipment,
+    head: getGear('head', bare ? 'bare-head' : byId('hat').value), armor: getGear('armor', byId('outfit').value)}};
+  BrackenreachCharacter.renderPortrait(container, hero);
+  const turn = bare ? 0 : Number(byId('angle').value);
+  const display = container.querySelector('.character-display');
+  if (window.BrackenreachCharacterStage && display.querySelector('[data-renderer="mesh"]')) {
+    for (let i = 0; i < Math.abs(turn); i++) BrackenreachCharacterStage.turn(display, Math.sign(turn));
+  }
+  // In a blind match the portrait's accessible name must not reveal the answer.
+  if (matching) container.querySelector('[role="img"]').setAttribute('aria-label', bare ? 'Younger reference' : 'Older portrait');
+}
+function render() {
+  byId('overview').hidden = matching; byId('trial').hidden = !matching;
+  byId('cast').replaceChildren(); byId('choices').replaceChildren(); byId('reference').replaceChildren();
+  if (matching) {
+    sample(byId('reference'), target, 0, true);
+    order.forEach((person, index) => {
+      const wrapper = node('div'); byId('choices').append(wrapper); sample(wrapper, person, 2);
+      const button = node('button','Choose portrait '+(index+1)); button.type = 'button'; wrapper.append(button);
+      button.onclick = () => { byId('answer').textContent = person === target ? 'Correct. Both portraits are '+cast.people[target][0].name+'.' : 'That is a different person. Look again at the eyes, nose, and brows.'; };
+    });
+    return;
+  }
+  const header = node('tr'); header.append(node('th','Age'));
+  for (const person of cast.people) header.append(node('th',person[0].name));
+  byId('cast').append(header);
+  [17,36,75].forEach((age, stage) => {
+    const row = node('tr'); row.append(node('th',String(age))); byId('cast').append(row);
+    cast.people.forEach((_, person) => { const cell = node('td'); row.append(cell); sample(cell,person,stage); });
+  });
+}
+function beginTrial() {
+  target = Math.floor(Math.random()*cast.people.length); order = cast.people.map((_,i)=>i);
+  for (let i=order.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; }
+  matching = true; byId('answer').textContent=''; render();
+}
+for (const control of document.querySelectorAll('select')) control.addEventListener('change',render);
+byId('recognize').onclick = beginTrial; byId('back').onclick = () => { matching=false; render(); };
+if (new URLSearchParams(location.search).get('renderer') === 'illustrated') {
+  byId('angle').disabled = true; render();
+} else {
+  const script = node('script'); script.src='STUDY_ASSETS/character-stage.js';
+  script.onload=render; script.onerror=render; document.head.append(script);
+}
+</script>
+</html>

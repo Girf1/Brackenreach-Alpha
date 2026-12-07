@@ -250,6 +250,43 @@ APPEARANCE = {
         look("jade", "Jade", "A soft blue-green."),
         look("rose", "Rose", "A saturated rose pink."),
     ],
+    "nose_shape": [
+        look("straight", "Straight", "A smooth bridge leading to an even tip."),
+        look("aquiline", "Aquiline", "A high bridge with a slight hook in profile."),
+        look("button", "Button", "A short bridge and a lifted, rounded tip."),
+        look("broad", "Broad", "A wider bridge and nostrils."),
+        look("crooked", "Crooked", "A bridge that bends off center."),
+    ],
+    "eye_shape": [
+        look("almond", "Almond", "Tapered corners around an open iris."),
+        look("hooded", "Heavy-lidded", "A low upper lid partly covers the iris."),
+        look("round", "Round", "A taller opening with a rounded upper lid."),
+        look("upturned", "Upturned", "The outer corners rise above the inner corners."),
+    ],
+    "brow_shape": [
+        look("natural", "Natural", "A gentle arch on both sides."),
+        look("straight", "Straight", "Low brows with a level line."),
+        look("arched", "Arched", "Both brows lift toward their outer peaks."),
+        look("skeptical", "One raised brow", "One eyebrow sits higher than the other."),
+    ],
+    "hair_part": [
+        look("natural", "Original part", "Use the hairstyle’s own part."),
+        look("left", "Left part", "Part the hair on the character’s left."),
+        look("center", "Center part", "Divide the hair at the center."),
+        look("right", "Right part", "Part the hair on the character’s right."),
+    ],
+    "hair_streak": [
+        look("none", "None", "Keep the hair its base color."),
+        look("crimson", "Crimson", "A ribbon of bright red in the hair."),
+        look("silver", "Silver", "A silver highlight in the hair."),
+        look("gold", "Gold", "A golden highlight in the hair."),
+        look("teal", "Teal", "A blue-green streak in the hair."),
+    ],
+    "lighting": [
+        look("studio", "Studio", "Balanced light for reviewing colors and features."),
+        look("amber", "Amber", "Warm light with violet in the shadows."),
+        look("overcast", "Overcast", "Cool light like a clouded sky."),
+    ],
     "face_detail": [
         look("none", "None", "An unmarked face."),
         look("freckles", "Freckles", "Small flecks across the cheeks."),
@@ -284,6 +321,8 @@ APPEARANCE = {
 DEFAULT_APPEARANCE = {
     "hair": "swept", "build": "balanced", "skin": "tawny", "eyes": "hazel", "face": "oval", "hair_color": "chestnut",
     "face_detail": "none", "adornment": "none", "style": "simple", "clothing_color": "auto",
+    "nose_shape": "straight", "eye_shape": "almond", "brow_shape": "natural",
+    "hair_part": "natural", "hair_streak": "none", "lighting": "studio",
 }
 
 GENDERS = [
@@ -344,6 +383,8 @@ PORTRAIT_LABELS = {
     "hair": "Hairstyle", "hair_color": "Hair color", "build": "Build", "skin": "Skin tone", "eyes": "Eyes",
     "face": "Face shape", "face_detail": "Face detail", "adornment": "Accessory", "style": "Clothing style",
     "clothing_color": "Clothing color",
+    "nose_shape": "Nose", "eye_shape": "Eye shape", "brow_shape": "Brows", "hair_part": "Hair part",
+    "hair_streak": "Hair streak", "lighting": "Portrait light",
 }
 
 

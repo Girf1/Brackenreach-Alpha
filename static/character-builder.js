@@ -6,17 +6,21 @@ window.BrackenreachCharacter = (() => {
     weapon: 'Weapon', armor: 'Armor', offhand: 'Off hand', head: 'Headgear',
     cloak: 'Cloak', boots: 'Footwear', accessory: 'Accessory',
   };
-  const appearanceLabels = {
+  const basicAppearance = {
     hair: 'Hair style', hair_color: 'Hair color', eyes: 'Eyes', skin: 'Skin tone', face: 'Face shape',
     face_detail: 'Face detail', adornment: 'Adornment', build: 'Body build', style: 'Outfit', clothing_color: 'Outfit color',
   };
+  const fineAppearance = {
+    nose_shape: 'Nose profile', eye_shape: 'Eyelids', brow_shape: 'Brows',
+    hair_part: 'Hair part', hair_streak: 'Hair streak', lighting: 'Portrait light',
+  };
+  const appearanceLabels = { ...basicAppearance, ...fineAppearance };
   const portraitLayers = [
     'cloak', 'neck', 'leg left', 'leg right', 'boot left', 'boot right',
     'arm left', 'arm right', 'armor', 'outfit', 'sigil', 'ear left', 'ear right',
     'horns', 'back-hair', 'face', 'beard', 'hair', 'head', 'adornment', 'weapon', 'offhand', 'accessory',
   ];
-  const portraitTraits = ['race', 'class', 'subclass', 'sigil', 'gender', 'skin', 'hair', 'eyes', 'build', 'face',
-    'style', 'face_detail', 'adornment', 'hair_color', 'clothing_color'];
+  const portraitTraits = ['race', 'class', 'subclass', 'sigil', 'gender', ...Object.keys(appearanceLabels)];
   let request;
   let defaultName;
   let catalog;
@@ -322,14 +326,23 @@ window.BrackenreachCharacter = (() => {
     }
   }
 
-  function renderAppearance() {
-    const fields = Object.entries(appearanceLabels).filter(([key]) => catalog.appearance[key]).map(([key, label]) =>
+  function appearanceFields(labels) {
+    return Object.entries(labels).filter(([key]) => catalog.appearance[key]).map(([key, label]) =>
       choiceField(`style-${key}`, label, catalog.appearance[key], draft.appearance[key], (value) => {
         draft.appearance[key] = value;
         if (lookUndo) delete lookUndo.traits[key];
         showLookStatus();
       }));
-    find('builder-appearance-options').replaceChildren(...fields);
+  }
+
+  function renderAppearance() {
+    const options = find('builder-appearance-options');
+    const details = node('details', 'builder-portrait-details');
+    details.open = Boolean(options.querySelector('details[open]'));
+    const grid = node('div', 'builder-option-grid');
+    grid.append(...appearanceFields(fineAppearance));
+    details.append(node('summary', '', 'Facial features, hair accents and light'), grid);
+    options.replaceChildren(details, ...appearanceFields(basicAppearance));
   }
 
   function showLookStatus(message = '', error = false) {
@@ -588,6 +601,7 @@ window.BrackenreachCharacter = (() => {
     draft = previewHero = null;
     find('builder-gender')?.closest('.builder-field').remove();
     find('builder-portrait').replaceChildren();
+    find('builder-appearance-options').replaceChildren();
     find('hero-dialog').dataset.portraitChosen = 'false';
     find('builder-stats').replaceChildren();
     find('builder-hero-identity').textContent = '';

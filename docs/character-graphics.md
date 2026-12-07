@@ -24,6 +24,8 @@ The browser renders Godot-derived character geometry in WebGL. Portrait and Load
 
 ## Reproduce a comparison
 
+Run `python -B -m quality.portrait_study` from the source checkout, then open the generated `.runtime/portrait-study/index.html` in a browser. It uses the game’s character builder and assets to show four same-palette faces at ages 17, 36, and 75. Each portrait occupies a 152-pixel square. Compare bare heads, storm hats and hoods, turn the heads, or switch between robes and mail. Choose **Try a blind match** to match a teen to their older self with the names hidden. For the illustrated renderer, append `?renderer=illustrated` to the file URL. The study uses fictional characters and runs offline.
+
 Start the browser game with a separate review database from the project folder. This also lets you review art without starting the downloaded storyteller. Use **New Game** and an empty slot to make one of the characters below. To review an existing save, close the game first, then launch against a copy of its database and load the same slot in each build.
 
 ```powershell

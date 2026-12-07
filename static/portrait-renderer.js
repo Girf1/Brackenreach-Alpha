@@ -22,6 +22,12 @@ window.BrackenreachPortrait = (() => {
     hazel: '#b28a52', amber: '#efae49', blue: '#79c8ea', green: '#94bc68',
     silver: '#c8d0d9', violet: '#b487e4', red: '#e57268', white: '#fff3d4',
   };
+  const streaks = {crimson: '#db4c60', silver: '#cfdae0', gold: '#e8b34d', teal: '#50b4ae'};
+  const lights = {
+    studio: {key: warm, fill: cool, direction: light},
+    amber: {key: '#ffbe6b', fill: '#9478bb', direction: [-.64, -.45, .62]},
+    overcast: {key: '#c7d8e8', fill: '#788899', direction: [-.29, -.72, .63]},
+  };
 
   // Positive depth is forward. Each paired landmark has one mirrored partner.
   const center = {
@@ -96,6 +102,20 @@ window.BrackenreachPortrait = (() => {
     long: [[longFace, .86], [narrowJaw, .23]],
   };
 
+  const noseProfiles = {
+    aquiline: target({bridge: [0, -3, 3], noseRoot: [0, -2, 13], nose: [0, 7, 12],
+      noseBase: [0, 5, 4]}, {noseSide: [-1, 2, 1]}),
+    button: target({bridge: [0, 3, -3], noseRoot: [0, 4, -5], nose: [0, -6, -6],
+      noseBase: [0, -5, 0]}, {noseSide: [1, -3, 1]}),
+    broad: target({noseRoot: [0, 1, -2], nose: [0, 0, -2]}, {noseSide: [6, 1, 4]}),
+    crooked: target({noseRoot: [-5, -1, 5], nose: [7, 2, 8], noseBase: [4, 1, 1]}, {}),
+  };
+  const eyeProfiles = {
+    hooded: target({}, {lidTop: [0, 6, -1], lidBottom: [0, -1, 0], canthusOut: [1, 1, 0]}),
+    round: target({}, {lidTop: [0, -4, 1], lidBottom: [0, 5, 1], canthusOut: [-2, 0, 0]}),
+    upturned: target({}, {canthusOut: [2, -6, 0], canthusIn: [0, 2, 0], lidTop: [1, -1, 0]}),
+  };
+
   const lineage = {
     elf: [[narrowJaw, .25], [highCheek, .28]],
     dwarf: [[squareJaw, .38], [softFace, .25]],
@@ -143,26 +163,38 @@ window.BrackenreachPortrait = (() => {
     };
   }
 
-  function illumination(a, b, c) {
+  function illumination(a, b, c, direction) {
     const u = b.map((part, i) => part - a[i]);
     const v = c.map((part, i) => part - a[i]);
     const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const facing = n[2] < 0 ? -1 : 1;
-    return Math.max(0, facing * n.reduce((sum, part, i) => sum + part * light[i], 0) / (Math.hypot(...n) || 1));
+    return Math.max(0, facing * n.reduce((sum, part, i) => sum + part * direction[i], 0) / (Math.hypot(...n) || 1));
   }
 
-  function palette(picture) {
+  // Tint the reflected light relative to each paint color so deeper skin keeps its value.
+  function underLight(color, illuminant, strength) {
+    const rgb = channels(illuminant);
+    const intensity = .213 * rgb[0] + .715 * rgb[1] + .072 * rgb[2];
+    return hex(channels(color).map((component, i) => component * (1 + strength * (rgb[i] / intensity - 1))));
+  }
+
+  function palette(picture, lighting) {
+    const scene = lights[lighting] || lights.studio;
+    const cast = scene === lights.studio ? 0 : .78;
     const styles = getComputedStyle(picture);
     const color = (name) => styles.getPropertyValue(`--${name}`).trim();
     const material = (slot) => {
       const node = picture.querySelector(`.piece-${slot}`);
       const colors = getComputedStyle(node);
       return {look: node.dataset.look, tone: node.dataset.tone, base: colors.getPropertyValue('--gear').trim(),
-        dark: colors.getPropertyValue('--gear-dark').trim(), light: colors.getPropertyValue('--gear-glint').trim()};
+        dark: underLight(colors.getPropertyValue('--gear-dark').trim(), scene.fill, cast),
+        light: underLight(colors.getPropertyValue('--gear-glint').trim(), scene.key, cast)};
     };
     return {
-      ...skinPalette(color('skin'), color('skin-light'), color('skin-shade')),
-      hair: color('hair'), hairLight: color('hair-light'), hairDeep: mix(color('hair'), ink, .66),
+      ...skinPalette(color('skin'), underLight(color('skin-light'), scene.key, cast),
+        underLight(color('skin-shade'), scene.fill, cast)), scene,
+      hair: color('hair'), hairLight: underLight(color('hair-light'), scene.key, cast),
+      hairDeep: underLight(mix(color('hair'), ink, .66), scene.fill, cast),
       cloth: color('class-light'), clothDeep: color('class-dark'), accent: color('school'),
       outfit: {base: color('outfit-mid'), dark: color('outfit-dark'), light: color('outfit-light')},
       armor: material('armor'), headwear: material('head'), cloak: material('cloak'), accessory: material('accessory'),
@@ -184,6 +216,8 @@ window.BrackenreachPortrait = (() => {
   function figure(visual, age) {
     const morphs = [...(faceProfiles[visual.face] || faceProfiles.oval), ...(lineage[visual.race] || []),
       [youngFace, age.development]];
+    if (noseProfiles[visual.nose_shape]) morphs.push([noseProfiles[visual.nose_shape], 1]);
+    if (eyeProfiles[visual.eye_shape]) morphs.push([eyeProfiles[visual.eye_shape], 1]);
     const model = Object.fromEntries(Object.entries(baseHead).map(([name, neutral]) => [
       name, neutral.map((value, axis) => morphs.reduce((result, [shape, weight]) =>
         result + (shape[name][axis] - value) * weight, value)),
@@ -405,8 +439,8 @@ window.BrackenreachPortrait = (() => {
   }
 
   function facePlanes({path, wash}, p, {model, points: f}, near, far) {
-    const upperKey = illumination(model.forehead, model.brow, model.bridge);
-    const cheekKey = illumination(model.eye, model.cheek, model.noseSide);
+    const upperKey = illumination(model.forehead, model.brow, model.bridge, p.scene.direction);
+    const cheekKey = illumination(model.eye, model.cheek, model.noseSide, p.scene.direction);
     const lightSkin = mix(p.skin, p.skinLight, .47 + upperKey * .25);
     const cheekLight = mix(p.skinFlush, p.skinLight, .12 + cheekKey * .24);
     const nearTurn = mix(p.skin, p.skinDeep, .37);
@@ -426,8 +460,14 @@ window.BrackenreachPortrait = (() => {
       Q${offset(f.noseSide, -1, 0)} ${offset(f.noseSide, -6, 9)}
       Q${offset(f.mouthCorner, -4, 8)} ${f.lowerCheek}
       Q${offset(f.cheek, -14, 12)} ${offset(f.canthusOut, -3, 8)}Z`,
-      wash(...offset(f.cheek, -4, -9), ...f.lowerCheek,
-        translucent(cheekLight, .76), translucent(p.skinFlush, .53), translucent(p.skinFlush, 0)));
+      translucent(cheekLight, .56));
+    // A broad stroke turns over the cheekbone, with a smaller broken edge beside it.
+    const cheekRidge = between(f.cheek, f.canthusIn, .58);
+    path(`M${offset(f.cheek, -8, 0)}Q${offset(cheekRidge, -3, -1)} ${cheekRidge}
+      L${offset(cheekRidge, -4, 4)}Q${offset(f.cheek, -1, 6)} ${offset(f.cheek, -10, 6)}Z
+      M${offset(f.cheek, -8, 8)}l11-3-4 3-9 3Z`, translucent(lightSkin, .41));
+    path(`M${offset(f.noseSide, -2, 5)}Q${offset(f.mouthCorner, -3, -6)} ${offset(f.mouthCorner, -5, 4)}
+      Q${offset(f.lowerCheek, 8, 1)} ${offset(f.noseSide, -2, 5)}Z`, translucent(p.skinDeep, .23));
     path(`M${f.foreheadFar}Q${offset(f.templeFar, 19, -19)} ${f.templeFar}
       C${far.templeDown} ${far.cheekUp} ${far.cheek}C${far.cheekDown} ${far.jawUp} ${far.jaw}
       Q${offset(f.chinSideFar, 14, 7)} ${f.chin}
@@ -437,7 +477,7 @@ window.BrackenreachPortrait = (() => {
       wash(...f.foreheadFar, ...f.jawFar, p.skin, mix(p.skin, p.skinDeep, .44), p.skinBounce));
     path(`M${f.jaw}Q${f.chinSide} ${f.jawFloor}Q${f.chinSideFar} ${f.jawFar}
       Q${offset(f.chinSideFar, 13, 10)} ${f.chin}Q${offset(f.chinSide, -8, 7)} ${f.jaw}Z`,
-      wash(...f.jawFloor, ...offset(f.chin, 0, 5), nearTurn, p.skinBounce));
+      translucent(p.skinBounce, .81));
 
     path(`M${offset(f.temple, 4, 1)}Q${offset(f.forehead, -13, -2)} ${offset(f.forehead, 5, -7)}`,
       null, mix(cheekLight, p.skinRim, .5), detailInk);
@@ -446,6 +486,14 @@ window.BrackenreachPortrait = (() => {
       null, wash(...near.cheek, ...f.chin, translucent(p.skinRim, .09),
         translucent(p.skinRim, .73), translucent(p.skinRim, 0)), detailInk + .15);
   }
+
+  // Ends stay tied to the socket. Expressions lift one peak independently of headgear.
+  const browProfiles = {
+    natural: {inside: -7, outside: -6, peak: -2, weight: 3.7},
+    straight: {inside: -8, outside: -8, peak: 5, weight: 5.0},
+    arched: {inside: -6, outside: -6, peak: -10, weight: 3.8},
+    skeptical: {inside: -6, outside: -7, peak: -4, weight: 4.5},
+  };
 
   function eye(ctx, {path, oval, wash}, p, v, age, f, near) {
     const suffix = near ? '' : 'Far';
@@ -465,8 +513,16 @@ window.BrackenreachPortrait = (() => {
     path(`M${offset(left, -3, -2)}Q${offset(brow, -4, -5)} ${offset(right, 4, -4)}
       Q${offset(lidBottom, 3, 6)} ${offset(left, -3, -2)}Z`,
       wash(...brow, ...lidBottom, mix(p.skin, p.skinDeep, .63), mix(p.skin, p.skinDeep, .28), p.skin));
-    path(`M${offset(left, -2, -8)}Q${offset(brow, -4, -8)} ${offset(right, 1, -6)}
-      l-1 3Q${offset(brow, -4, -3)} ${offset(left, -2, -5)}Z`, mix(p.hair, p.skinDeep, .66));
+    const profile = browProfiles[v.brow_shape] || browProfiles.natural;
+    const lift = v.brow_shape === 'skeptical' ? (near ? -7 : 3) : 0;
+    const outer = offset(near ? left : right, near ? -3 : 2, profile.outside + lift);
+    const inner = offset(near ? right : left, near ? 1 : -1, profile.inside + lift * .34);
+    const peak = offset(between(brow, outer, .30), 0, profile.peak + lift);
+    const underside = offset(peak, 0, profile.weight);
+    path(`M${outer}Q${between(outer, peak, .7)} ${peak}
+      Q${between(peak, inner, .46)} ${inner}l0 ${profile.weight}
+      Q${between(underside, inner, .32)} ${underside}Q${between(outer, underside, .3)} ${outer}Z`,
+      mix(p.hair, p.skinDeep, .44));
     const eyeShape = path(`${upper}Q${lidBottom} ${left}Z`,
       wash(x, y - 6, x, y + 7, '#b49e90', '#eddfc9'));
     ctx.save();
@@ -474,7 +530,7 @@ window.BrackenreachPortrait = (() => {
     const pupilX = x + span * .13;
     const pupilY = y - 1;
     const irisWidth = Math.min(6.6, span * .4);
-    const irisHeight = Math.max(4.9, rise * .65);
+    const irisHeight = Math.max(5.6, rise * .65);
     oval(pupilX, pupilY, irisWidth, irisHeight, mix(iris, ink, .45));
     oval(pupilX, pupilY + .6, irisWidth * .85, irisHeight * .82, wash(pupilX, pupilY - 5, pupilX, pupilY + 5,
       mix(iris, ink, .4), iris, mix(iris, warm, .42)));
@@ -483,6 +539,10 @@ window.BrackenreachPortrait = (() => {
     ctx.restore();
 
     path(upper, null, mix(p.skinDeep, ink, .7), near ? edgeInk + .31 : edgeInk);
+    if (v.eye_shape === 'hooded') {
+      path(`M${offset(left, 0, -1)}Q${offset(lidTop, 0, -7)} ${offset(right, 0, -2)}
+        Q${offset(lidTop, 0, -2)} ${offset(left, 0, -1)}Z`, translucent(p.skinDeep, .77));
+    }
     path(`M${between(left, lidBottom, .38)}Q${offset(lidBottom, 0, 2)} ${between(right, lidBottom, .33)}`,
       null, mix(p.skin, p.skinDeep, .46), detailInk);
     if (age === ages.elder) {
@@ -510,7 +570,9 @@ window.BrackenreachPortrait = (() => {
     path(`M${offset(f.bridge, -3, 8)}Q${offset(f.noseRoot, -5, 3)} ${offset(f.nose, -4, -4)}
       Q${offset(f.nose, -4, -1)} ${offset(f.noseSide, -1, -2)}
       Q${offset(f.noseRoot, -9, 3)} ${offset(f.bridge, -3, 8)}Z`,
-      wash(...f.bridge, ...f.nose, p.skin, mix(p.skinFlush, p.skinLight, .41), mix(p.skin, p.skinLight, .24)));
+      translucent(mix(p.skinFlush, p.skinLight, .52), .83));
+    path(`M${offset(f.bridge, 1, 10)}Q${offset(f.noseRoot, 4, 0)} ${offset(f.nose, 1, -2)}
+      L${offset(f.nose, 4, 1)}Q${offset(f.noseRoot, 8, 3)} ${offset(f.bridge, 1, 10)}Z`, translucent(p.skinDeep, .34));
     oval(nx - 3.6, ny - 3, 2.8, 1.16, mix(p.skinFlush, p.skinLight, .66), null, 1, -.21);
     ctx.restore();
     path(`M${offset(f.noseSide, -2, 1)}q3 3 6 0M${offset(f.noseBase, 2, -1)}Q${offset(f.noseSideFar, -3, -1)} ${offset(f.noseSideFar, 1, 1)}`,
@@ -642,8 +704,16 @@ window.BrackenreachPortrait = (() => {
       }
     }
     if (age === ages.elder) {
-      path(`M${offset(f.lowerCheek, -9, -6)}l5 10m-8-8 4 8`,
-        null, mix(p.skin, p.skinDeep, .51), detailInk);
+      const crease = mix(p.skin, p.skinDeep, .67);
+      for (const [suffix, side] of [['', -1], ['Far', 1]]) {
+        const ala = f['noseSide' + suffix];
+        const corner = f['mouthCorner' + suffix];
+        const lower = f['lowerCheek' + suffix];
+        path(`M${offset(ala, side * 4, 3)}Q${offset(corner, side * 7, -8)} ${offset(corner, side * 6, 1)}
+          M${offset(lower, side * 5, 0)}q${-side * 1.5} 7 ${-side * 5} 12`,
+          null, crease, side < 0 ? 1.45 : .92);
+      }
+      path(`M${offset(f.lowerLip, -7, 8)}q8 3 16 0`, null, crease, detailInk);
     }
     ctx.restore();
     path(border, null, mix(p.skinDeep, ink, .6), outlineInk);
@@ -675,25 +745,72 @@ window.BrackenreachPortrait = (() => {
     undercut: 'M75 105q-8-30 16-47 18-21 42-21 16-16 43-13 24 5 38 25l11 29q-22-17-46-14-21 23-54 24l-19 3-13 17-3 21-10-9Z',
   };
 
-  function ropeLocks(ctx, {path, wash}, p) {
-    const shadow = mix(p.hair, p.hairDeep, .70);
+  function ropeLocks(ctx, {path, wash}, p, v) {
     for (const [x, y, tilt, length] of [[91, 76, .22, 140], [79, 104, .19, 120], [108, 86, .12, 117],
       [196, 72, -.12, 130], [209, 90, -.18, 139], [221, 103, -.21, 110]]) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(tilt);
+      const dyed = x === (v.hair_part === 'right' ? 209 : 91) && streaks[v.hair_streak];
+      const mid = dyed || p.hair;
+      const lightEdge = dyed ? mix(dyed, p.scene.key, .42) : p.hairLight;
+      const shadow = mix(mid, p.hairDeep, .70);
       const drop = `M-7 3q3-11 11-7c10 3 8 29 8 46q1 17-1 30
         Q11 ${length - 20} 8 ${length - 9}q-2 13-9 8-5-4-5-18
         Q-8 76-8 53-11 22-7 3Z`;
-      path(drop, wash(-8, 47, 12, 48, shadow, p.hair, mix(p.hair, p.hairLight, .37), p.hair, p.hairDeep), ink, 1.2);
+      path(drop, wash(-8, 47, 12, 48, shadow, mid, mix(mid, lightEdge, .37), mid, shadow), ink, 1.2);
       for (let i = 17; i < length - 12; i += 11) {
         const offset = i % 3;
-        path(`M${-5 + offset} ${i}q3-1 7 2m-5 2q2 0 4 1`, null, mix(p.hair, p.hairLight, .52), .85);
+        path(`M${-5 + offset} ${i}q3-1 7 2m-5 2q2 0 4 1`, null, mix(mid, lightEdge, .52), .85);
       }
       path(`M-3 16q-3 17-1 29m1 5q0 13 1 22m-1 7q1 12 2 17m-.9 5q.5 5 0 ${Math.max(2, length - 114)}`,
-        null, mix(p.hair, p.hairLight, .48), 1.05);
+        null, mix(mid, lightEdge, .48), 1.05);
       ctx.restore();
     }
+  }
+
+  // Side names are the wearer's. Each fringe starts at the part and tapers toward a temple.
+  const partRoots = {left: 178, center: 152, right: 126};
+  function fringe(ctx, {path}, p, v) {
+    const part = partRoots[v.hair_part];
+    const streak = streaks[v.hair_streak];
+    if (part === undefined && !streak) return;
+    const root = part ?? 172;
+    const direction = root < 152 ? 1 : -1;
+    const point = (x, y) => [root + direction * x, y];
+    const long = ['long', 'bob', 'braids', 'locs'].includes(v.hair);
+    const textured = v.hair === 'curly' || v.hair === 'locs';
+    const short = v.hair === 'cropped' || v.hair === 'mohawk';
+    const end = short ? 73 : long ? 113 : 95;
+    const width = short ? 33 : Math.min(64, Math.abs(root - (direction < 0 ? 89 : 207)));
+
+    ctx.save();
+    if (part !== undefined) {
+      // A lifted forelock changes the hairline as well as the direction of the paint marks.
+      const pointOfLock = point(width, end);
+      const fold = textured ? `Q${point(19, 62)} ${point(22, 67)}q${6 * direction} 7 ${12 * direction} 0` :
+        `Q${point(17, 66)} ${point(width * .66, 72)}`;
+      path(`M${point(0, 50)}${fold}Q${point(width * .9, 78)} ${pointOfLock}
+        Q${point(width * 1.12, 86)} ${point(width * .98, 64)}
+        Q${point(width * .72, 34)} ${point(2, 47)}Z`,
+        mix(p.hair, p.hairLight, .36), mix(p.hairDeep, p.hair, .28), edgeInk);
+      path(`M${point(-1, 49)}Q${point(-9, 57)} ${point(-19, 65)}Q${point(-6, 60)} ${point(1, 54)}Z`,
+        mix(p.hair, p.skin, .70));
+      if (v.hair_part === 'center') {
+        path('M153 51Q171 44 191 64q12 12 18 32 -11 -14 -26 -18 -20 -8 -30 -27Z',
+          mix(p.hair, p.hairLight, .28), p.hairDeep, detailInk);
+      }
+    }
+    if (streak) {
+      // Dye follows a single lock. Clipping against the hair prevents paint crossing bare skin.
+      if (part === undefined || short || textured) ctx.clip(path(hairlines[v.hair || 'swept']));
+      const stripeEnd = point(width * .95, end - 4);
+      path(`M${point(2, 50)}Q${point(width * .51, 46)} ${point(width * .78, 65)}Q${point(width, 79)} ${stripeEnd}
+        Q${point(width * .80, 77)} ${point(width * .58, 71)}Q${point(width * .3, 56)} ${point(2, 50)}Z`, streak);
+      path(`M${point(10, 52)}Q${point(width * .58, 51)} ${point(width * .78, 71)}`, null,
+        mix(streak, p.scene.key, .43), 1.4);
+    }
+    ctx.restore();
   }
 
   function frontHair(ctx, art, p, v) {
@@ -704,7 +821,7 @@ window.BrackenreachPortrait = (() => {
         path('M91 87q18-20 38-23l-13 47-16 26-14 2q-3-29 5-52Z', mix(p.hair, p.skin, .47), p.skinDeep, 1.15);
         path('M91 114q9-11 22-20m-25 25q14-12 20-16m-20 22q9-8 16-11m-14 18 9-9', null, mix(p.hairDeep, p.hair, .6), 1.2);
       }
-      if (v.hair === 'locs') ropeLocks(ctx, art, p);
+      if (v.hair === 'locs') ropeLocks(ctx, art, p, v);
       ctx.save();
       ctx.clip(path(hair, wash(115, 36, 169, 131, p.hairLight, p.hair, p.hairDeep), ink, 2.55));
       path('M67 118q6-60 63-73-35 18-40 61-3 15-23 34ZM174 59q39 6 49 35l21 126-26-19q-14-36-10-78 0-41-34-64Z', p.hairDeep);
@@ -735,8 +852,15 @@ window.BrackenreachPortrait = (() => {
         path('M94 104q-8 58-20 81m23-67q-10 57-12 74m118-113q8 19 7 58-1 33-12 54m17-88q7 58-3 90',
           null, mix(p.hair, p.hairLight, .44), 1.6);
       }
+      if (streaks[v.hair_streak] && ['long', 'bob', 'braids'].includes(v.hair)) {
+        const strand = v.hair_part === 'right' ?
+          'M182 58C205 63 220 90 218 122S207 172 206 191Q202 182 207 150C214 112 210 77 182 58Z' :
+          'M137 53C115 59 97 77 95 109S87 161 74 191Q76 176 81 154C87 127 83 100 92 83Q108 58 137 53Z';
+        path(strand, streaks[v.hair_streak]);
+      }
       ctx.restore();
       path(hair, null, ink, 2.15);
+      fringe(ctx, art, p, v);
     }
   }
 
@@ -1453,8 +1577,8 @@ window.BrackenreachPortrait = (() => {
     const ctx = portrait.getContext('2d');
     const loadoutContext = loadout?.getContext('2d');
     if (!ctx || (loadout && !loadoutContext)) return false;
-    const p = palette(picture);
     const v = hero.visual;
+    const p = palette(picture, v.lighting);
     const age = ages[picture.dataset.lifeStage] || ages.adult;
     const form = figure(v, age);
     const cover = headgear(p.headwear, form);
