@@ -27,6 +27,7 @@ window.BrackenreachCharacter = (() => {
   let previewTimer;
   let previewGeneration = 0;
   let builderMode = 'adventure';
+  let playMode;
   let setup;
   let lookUndo;
   let lookGeneration = 0;
@@ -39,6 +40,7 @@ window.BrackenreachCharacter = (() => {
   ];
   const profileLabels = {
     role: 'Role', goal: 'Goal', ties: 'Important people', starting_resources: 'Starting resources',
+    sex: 'Sex', preferences: 'Personal preferences',
   };
   const profileHeadings = {
     family: 'Home and family', craft: 'Work and ambitions', exploration: 'Your starting point', investigation: 'Your leads',
@@ -226,7 +228,8 @@ window.BrackenreachCharacter = (() => {
     previewTimer = setTimeout(async () => {
       try {
         const name = find('hero-input').value.trim() || defaultForMode();
-        const result = await request('/api/characters/preview', { hero: name, character: snapshot, mode: builderMode });
+        const result = await request('/api/characters/preview',
+          { hero: name, character: snapshot, mode: builderMode, play_mode: playMode });
         if (generation !== previewGeneration) return;
         previewHero = result.hero;
         showPreview();
@@ -581,6 +584,7 @@ window.BrackenreachCharacter = (() => {
     interpretingLook = false;
     builderMode = 'adventure';
     setup = null;
+    playMode = null;
     draft = previewHero = null;
     find('builder-gender')?.closest('.builder-field').remove();
     find('builder-portrait').replaceChildren();
@@ -592,16 +596,16 @@ window.BrackenreachCharacter = (() => {
     showLookStatus();
     find('builder-fields').hidden = true;
     find('builder-profile').hidden = true;
-    find('builder-mode-note').textContent = '';
     showStatus();
     showPreview();
     setBusy(busy);
   }
 
-  async function open({ mode = 'adventure', choices, name, focusName = true, characterSetup, lookEditor } = {}) {
+  async function open({ mode, characterSetup, playMode: selectedMode }) {
     const dialog = find('hero-dialog');
     if (draft && mode !== builderMode) reset();
     builderMode = mode;
+    playMode = selectedMode;
     setup = characterSetup;
     const grounded = builderMode !== 'adventure';
     dialog.dataset.characterMode = grounded ? 'grounded' : 'adventure';
@@ -609,13 +613,10 @@ window.BrackenreachCharacter = (() => {
     find('builder-stats').hidden = grounded;
     const nameInput = find('hero-input');
     nameInput.labels[0].textContent = grounded ? 'Character name' : 'Hero name';
-    if (!draft) nameInput.value = name ?? setup?.name ?? '';
-    find('builder-mode-note').textContent = setup?.mode === mode ? 'Suggested for your premise. You can switch at any time.' : '';
+    if (!draft) nameInput.value = setup?.name ?? '';
     if (!dialog.open) dialog.showModal();
-    if (focusName) {
-      nameInput.focus();
-      nameInput.select();
-    }
+    nameInput.focus();
+    nameInput.select();
     if (draft) return;
     const generation = previewGeneration;
     try {
@@ -625,18 +626,16 @@ window.BrackenreachCharacter = (() => {
         catalog = await loadInProgress;
       }
       if (draft || !dialog.open || builderMode !== mode || previewGeneration !== generation) return;
-      const suggestion = setup?.choices || {};
-      const selected = choices || suggestion;
+      const selected = setup?.choices || {};
       const defaults = structuredClone(catalog.defaults);
       const race = itemById(catalog.races, selected.race) || catalog.races[0];
       const role = itemById(catalog.classes, selected.class) || catalog.classes[0];
       const appearance = { ...(grounded ? defaults.appearance : race.starting_appearance), ...selected.appearance };
       const profile = structuredClone(selected.profile || setup?.defaults || {});
-      const gender = Object.hasOwn(selected, 'gender') ? selected.gender : suggestion.gender ?? null;
+      const gender = selected.gender ?? null;
       draft = { gender, appearance, profile };
       find('builder-look-description').maxLength = catalog.appearance_description_limit ?? 320;
-      find('builder-look-description').value = lookEditor?.text ?? profile.appearance ?? '';
-      lookUndo = lookEditor?.undo || null;
+      find('builder-look-description').value = profile.appearance || '';
       if (!grounded) {
         Object.assign(draft, { race: race.id, class: role.id,
           subclass: itemById(role.subclasses, selected.subclass)?.id || role.default_subclass,
@@ -656,6 +655,5 @@ window.BrackenreachCharacter = (() => {
   }
 
   return { init, open, reset, setBusy, renderSheet, renderPortrait: paintPortrait, openAppearance, applyLook,
-    choices: () => draft && structuredClone(draft),
-    lookEditor: () => ({ text: find('builder-look-description').value, undo: structuredClone(lookUndo) }) };
+    choices: () => draft && structuredClone(draft) };
 })();

@@ -36,7 +36,10 @@ const groundedPresentations = {
     action: 'What happens next?', button: 'Continue', placeholder: 'Describe what your character says or does…', icon: '✦' },
 };
 const openStoryPresentation = { ...groundedPresentations.general, action: 'What do you do?', button: 'Act', placeholder: '' };
-const tabletopStoryPresentation = { ...openStoryPresentation, log: 'Adventure log', journal: 'Quest journal', icon: '◇' };
+const tabletopStoryPresentation = { ...openStoryPresentation, log: 'Adventure log', journal: 'Quest journal',
+  narrator: 'Game Master', placeholder: 'Describe what your hero tries…', icon: '◇' };
+const lifePresentation = { ...openStoryPresentation, log: 'Life journal', journal: 'Your path', theme: 'life_paths',
+  action: 'How will you spend your time?', button: 'Choose', placeholder: 'Make a choice or ask about your life…', icon: '☀' };
 const focusPresentations = {
   family: { log: 'Story log', journal: 'Life journal', theme: 'relationship' },
   craft: { log: 'Story log', journal: 'Work and ambitions', theme: 'business' },
@@ -45,6 +48,8 @@ const focusPresentations = {
 };
 
 function storyPresentation(campaign) {
+  if (campaign.play_mode === 'life_paths') return lifePresentation;
+  if (campaign.play_mode === 'tabletop') return tabletopStoryPresentation;
   if (campaign.story?.style === 'open') {
     if (!campaign.hero.grounded) return tabletopStoryPresentation;
     const focus = focusPresentations[campaign.story.character_focus];
@@ -104,13 +109,14 @@ function campaignPath(campaignId) {
 
 function setBusy(busy, message = '') {
   session.busy = busy;
-  for (const id of ['close-hero', 'return-to-title', 'new-after-end', 'send-action', 'action']) {
+  for (const id of ['close-hero', 'return-to-title', 'new-after-end', 'send-action', 'action',
+    'roam-edit-key', 'roam-edit-value', 'roam-edit-save']) {
     byId(id).disabled = busy;
   }
   window.BrackenreachCharacter.setBusy(busy);
   window.BrackenreachMenu.setBusy(busy);
   window.BrackenreachStorySetup.setBusy(busy);
-  for (const button of document.querySelectorAll('#suggestions button, #clarification-choices button')) {
+  for (const button of document.querySelectorAll('#suggestions button, #life-choices button, #clarification-choices button')) {
     button.disabled = busy;
   }
   for (const button of document.querySelectorAll('#hero-magic button, #hero-check-actions button')) {
@@ -220,6 +226,13 @@ function renderStoryFrame(campaign, presentation) {
 
   byId('character-panel').hidden = !showSheet;
   byId('story-profile').hidden = showSheet;
+  const editor = byId('roam-edits');
+  editor.hidden = campaign.play_mode !== 'free_roam' || campaign.status !== 'active';
+  if (editor.dataset.campaign !== campaign.id) {
+    editor.open = false;
+    editor.dataset.campaign = campaign.id;
+    byId('roam-edit-key').selectedIndex = 0;
+  }
   byId('coach-mount').hidden = grounded || !campaign.coach;
   if (showSheet) {
     renderCharacter(campaign.hero, campaign.magic, campaign.story?.style === 'open', campaign.status === 'active');
@@ -352,15 +365,34 @@ function renderJournal(campaign, presentation, { preserveScroll, revealLatest, t
 function renderSuggestions(suggestions, active, encounter) {
   const battleActions = new Set(encounter?.moves?.map(({ action }) => action));
   const actions = active ? (suggestions || []).filter((action) => !battleActions.has(action)) : [];
-  byId('suggestions').replaceChildren(...actions.map((action) => {
-    const button = element('button', 'button', action);
-    button.type = 'button';
-    button.disabled = session.busy;
-    button.addEventListener('click', () => {
-      byId('action').value = action;
-      sendAction(action);
-    });
-    return button;
+  byId('suggestions').replaceChildren(...actions.map(actionButton));
+}
+
+function actionButton(action) {
+  const button = element('button', 'button', action);
+  button.type = 'button';
+  button.disabled = session.busy;
+  button.addEventListener('click', () => {
+    byId('action').value = action;
+    sendAction(action);
+  });
+  return button;
+}
+
+function renderLifeChoices(campaign, active) {
+  const list = byId('life-choices');
+  const groups = active && campaign.play_mode === 'life_paths' ? campaign.life_choices || [] : [];
+  const expanded = new Set(list.dataset.campaign === campaign.id
+    ? Array.from(list.querySelectorAll('details[open] summary'), (heading) => heading.textContent) : []);
+  list.dataset.campaign = campaign.id;
+  list.hidden = !groups.length;
+  list.replaceChildren(...groups.map(({ label, actions }) => {
+    const group = element('details');
+    group.open = expanded.has(label);
+    const buttons = element('div', 'suggestions');
+    buttons.append(...actions.map(actionButton));
+    group.append(element('summary', '', label), buttons);
+    return group;
   }));
 }
 
@@ -373,7 +405,8 @@ function renderCampaign(campaign, journalOptions = {}) {
   const presentation = storyPresentation(campaign);
   const grounded = presentation !== adventurePresentation;
   lastCampaign(campaign.id);
-  byId('game-slot').textContent = campaign.slot ? `Slot ${campaign.slot}` : '';
+  byId('game-slot').textContent = [window.BrackenreachStorySetup.modeName(campaign.play_mode),
+    campaign.slot && `Slot ${campaign.slot}`].filter(Boolean).join(' · ');
   const active = campaign.status === 'active';
   const limitedNarration = active && campaign.story?.style === 'open' && campaign.ai?.enabled === false;
   byId('composer').hidden = false;
@@ -393,6 +426,9 @@ function renderCampaign(campaign, journalOptions = {}) {
   description.hidden = !campaign.description;
   byId('objective').textContent = campaign.objective;
   const clues = campaign.clues || [];
+  const clueLabel = campaign.play_mode === 'life_paths' ? 'Milestones' : 'Clues';
+  byId('clue-title').textContent = clueLabel;
+  byId('clue-section').setAttribute('aria-label', clueLabel);
   byId('clue-section').hidden = !clues.length;
   fillList('clues', clues);
   renderStoryFrame(campaign, presentation);
@@ -401,6 +437,7 @@ function renderCampaign(campaign, journalOptions = {}) {
     sendAction(action, { encounterMove: true });
   });
   renderSuggestions(campaign.suggestions, active, campaign.encounter);
+  renderLifeChoices(campaign, active);
 
   renderJournal(campaign, presentation, journalOptions);
 
@@ -643,6 +680,28 @@ for (const button of document.querySelectorAll('[data-close]')) {
 byId('return-to-title').addEventListener('click', () => returnToTitle());
 byId('new-after-end').addEventListener('click', () => returnToTitle(true));
 byId('recover-focus').addEventListener('click', () => sendAction('Recover spell focus'));
+
+function loadRoamDetail() {
+  const detail = byId('roam-edit-key').value;
+  const field = detail === 'family' ? 'ties' : detail;
+  byId('roam-edit-value').value = session.campaign?.hero.profile?.[field] || '';
+}
+
+byId('roam-edits').addEventListener('toggle', () => {
+  if (byId('roam-edits').open) loadRoamDetail();
+});
+byId('roam-edit-key').addEventListener('change', loadRoamDetail);
+byId('roam-edit-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const campaign = session.campaign;
+  const value = byId('roam-edit-value').value.trim().replace(/\s+/g, ' ');
+  if (session.busy || campaign?.play_mode !== 'free_roam' || !value) return;
+  const detail = byId('roam-edit-key').value;
+  await sendAction(`Set my ${detail} to ${value}`);
+  const field = detail === 'family' ? 'ties' : detail;
+  if (session.campaign?.id === campaign.id && session.campaign.version > campaign.version
+      && session.campaign.hero.profile?.[field] === value) byId('roam-edits').open = false;
+});
 
 byId('action-form').addEventListener('submit', (event) => {
   event.preventDefault();

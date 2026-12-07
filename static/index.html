@@ -37,9 +37,9 @@
           <button id="menu-continue" class="title-command" type="button" aria-label="Continue" aria-describedby="menu-continue-save" disabled>
             <span>Continue</span><small id="menu-continue-save" hidden></small>
           </button>
-          <button id="menu-new" class="title-command" type="button"><span>New Game</span></button>
-          <button id="menu-load" class="title-command" type="button"><span>Load Game</span></button>
-          <button id="menu-credits" class="title-command" type="button"><span>About</span></button>
+          <button id="menu-new" class="title-command" type="button" disabled><span>New Game</span></button>
+          <button id="menu-load" class="title-command" type="button" disabled><span>Load Game</span></button>
+          <button id="menu-credits" class="title-command" type="button" disabled><span>About</span></button>
         </nav>
         <p id="menu-narration" class="title-narration" role="status"></p>
         <p id="menu-error" class="title-error" role="alert" hidden></p>
@@ -113,6 +113,7 @@
               <div id="clarification-choices" class="clarification-choices"></div>
             </section>
             <div id="suggestions" class="suggestions" aria-label="Suggested actions"></div>
+            <div id="life-choices" class="life-choices" role="group" aria-label="Life choices" hidden></div>
           </form>
         </div>
       </section>
@@ -126,7 +127,7 @@
           <header class="detail-heading"><span class="detail-icon" aria-hidden="true">◇</span><h2 id="quest-title">Quest journal</h2></header>
           <p id="objective" class="objective"></p>
           <section id="clue-section" class="clue-section" aria-label="Clues" hidden>
-            <h3>Clues</h3>
+            <h3 id="clue-title">Clues</h3>
             <ul id="clues" class="clues"></ul>
           </section>
         </section>
@@ -139,6 +140,20 @@
           <p id="story-profile-gender" class="hero-class"></p>
           <div id="story-profile-portrait" class="campaign-portrait" hidden></div>
           <dl id="story-profile-details" class="character-profile-details" hidden></dl>
+          <details id="roam-edits" class="roam-edits" hidden>
+            <summary>Edit story details</summary>
+            <form id="roam-edit-form">
+              <label for="roam-edit-key">Detail to change</label>
+              <select id="roam-edit-key">
+                <option value="goal">Personal goal</option>
+                <option value="family">Family and important people</option>
+                <option value="preferences">Personal preferences</option>
+              </select>
+              <label for="roam-edit-value">New description</label>
+              <textarea id="roam-edit-value" rows="2" maxlength="160" required></textarea>
+              <button id="roam-edit-save" class="button button-outline" type="submit">Save as a turn</button>
+            </form>
+          </details>
         </section>
 
         <section id="character-panel" class="panel detail" aria-labelledby="hero-title" hidden>
@@ -232,6 +247,10 @@
       <section class="credits-sources" aria-labelledby="references-heading">
         <h3 id="references-heading">Design and development references</h3>
         <div class="credits-source">
+          <h4><a href="https://apps.apple.com/us/app/bitlife-life-simulator/id1374403536" target="_blank" rel="noopener noreferrer">Candywriter</a></h4>
+          <p>BitLife was a design reference for the year-by-year choices in Life Paths.</p>
+        </div>
+        <div class="credits-source">
           <h4><a href="https://godotengine.org/license/" target="_blank" rel="noopener noreferrer">Godot Engine contributors</a></h4>
           <p>Godot provided the original 3D graphics lab for the character rig, equipment, and lighting.</p>
         </div>
@@ -311,16 +330,44 @@
     </div>
   </dialog>
 
+  <dialog id="play-mode-dialog" class="menu-dialog play-mode-dialog" aria-labelledby="play-mode-title">
+    <section class="dialog-frame mode-frame">
+      <header class="dialog-heading menu-dialog-heading">
+        <div><p id="play-mode-slot" class="eyebrow"></p><h2 id="play-mode-title" tabindex="-1">How will you play?</h2></div>
+        <button class="button close" type="button" data-close="play-mode-dialog" aria-label="Close play modes">×</button>
+      </header>
+      <div class="mode-options">
+        <button class="mode-option" type="button" data-play-mode="tabletop" aria-labelledby="mode-tabletop" aria-describedby="about-tabletop">
+          <span class="mode-art art-tabletop" aria-hidden="true"><i></i></span>
+          <strong id="mode-tabletop">Tabletop Adventure</strong>
+          <span id="about-tabletop">Build a hero and declare your move. The game master and the dice decide how it turns out.</span>
+        </button>
+        <button class="mode-option" type="button" data-play-mode="life_paths" aria-labelledby="mode-life_paths" aria-describedby="about-life_paths">
+          <span class="mode-art art-life" aria-hidden="true"><i></i></span>
+          <strong id="mode-life_paths">Life Paths</strong>
+          <span id="about-life_paths">Choose how to spend each year. Follow your relationships, education and finances as you grow older.</span>
+        </button>
+        <button class="mode-option" type="button" data-play-mode="free_roam" aria-labelledby="mode-free_roam" aria-describedby="about-free_roam">
+          <span class="mode-art art-roam" aria-hidden="true"><i></i></span>
+          <strong id="mode-free_roam">Free Roam</strong>
+          <span id="about-free_roam">Describe your world and the person you want to be. Set a goal or find one along the way.</span>
+        </button>
+      </div>
+      <div class="mode-back"><button id="back-to-slots" class="button button-quiet" type="button">Back to save slots</button></div>
+    </section>
+  </dialog>
+
   <dialog id="story-setup-dialog" class="story-setup-dialog" aria-labelledby="story-setup-title">
     <form id="story-setup-form" class="dialog-frame story-setup-frame">
       <header class="dialog-heading">
-        <h2 id="story-setup-title">Set the scene</h2>
+        <div><p id="story-setup-mode" class="eyebrow"></p><h2 id="story-setup-title">Set the scene</h2></div>
         <button id="close-story-setup" class="button close" type="button" data-close="story-setup-dialog" aria-label="Close story setup">×</button>
       </header>
-      <label for="story-premise">What kind of story do you want to play?</label>
+      <label id="story-premise-label" for="story-premise">What kind of story do you want to play?</label>
       <textarea id="story-premise" name="premise" rows="4" maxlength="800" required></textarea>
       <p id="story-setup-error" class="form-error" role="alert" hidden></p>
       <div class="story-setup-actions">
+        <button id="back-to-modes" class="button button-quiet" type="button">Change play mode</button>
         <button id="story-setup-continue" class="button button-primary" type="submit">Create my character</button>
       </div>
     </form>
@@ -329,7 +376,7 @@
   <dialog id="hero-dialog" class="character-dialog" aria-labelledby="hero-dialog-title">
     <form id="hero-form" class="builder-form">
       <header class="dialog-heading builder-top">
-        <h2 id="hero-dialog-title">Create a character</h2>
+        <div><p id="builder-play-mode" class="eyebrow"></p><h2 id="hero-dialog-title">Create a character</h2></div>
         <button id="close-hero" class="button close" type="button" data-close="hero-dialog" aria-label="Close hero form">×</button>
       </header>
       <div class="builder-layout">
@@ -346,14 +393,6 @@
           <div class="builder-field builder-name-field">
             <label for="hero-input">Character name</label>
             <input id="hero-input" name="hero" type="text" value="Rowan Vale" maxlength="40" autocomplete="off" required>
-          </div>
-          <div class="builder-field builder-customization-field">
-            <label for="character-customization">Customization</label>
-            <select id="character-customization">
-              <option value="general">Story character</option>
-              <option value="adventure">Tabletop character</option>
-            </select>
-            <p id="builder-mode-note" class="builder-choice-description"></p>
           </div>
           <p id="builder-status" class="muted" role="status" hidden></p>
           <fieldset id="builder-fields" class="builder-fields" disabled hidden>
@@ -398,7 +437,7 @@
   <dialog id="story-review-dialog" class="story-setup-dialog" aria-labelledby="story-review-title">
     <form id="story-review-form" class="dialog-frame story-setup-frame">
       <header class="dialog-heading">
-        <h2 id="story-review-title">Review your character</h2>
+        <div><p id="story-review-mode" class="eyebrow"></p><h2 id="story-review-title">Review your character</h2></div>
         <button id="close-story-review" class="button close" type="button" data-close="story-review-dialog" aria-label="Close character review">×</button>
       </header>
       <div class="story-review-summary">

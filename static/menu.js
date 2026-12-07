@@ -138,7 +138,8 @@ window.BrackenreachMenu = (() => {
     content.append(node('p', 'save-slot-label', `Slot ${slot}`));
     if (entry) {
       content.append(node('h3', 'save-slot-name', heroName(entry)));
-      const status = [entry.chapter, entry.location, progressNames[entry.status]].filter(Boolean).join(' · ');
+      const status = [window.BrackenreachStorySetup.modeName(entry.play_mode), entry.chapter,
+        entry.location, progressNames[entry.status]].filter(Boolean).join(' · ');
       if (status) content.append(node('p', 'save-slot-status', status));
       const savedAt = new Date(entry.updated_at);
       if (entry.updated_at && Number.isFinite(savedAt.valueOf())) {

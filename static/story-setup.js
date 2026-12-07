@@ -7,6 +7,13 @@ window.BrackenreachStorySetup = (() => {
   let character;
   let busy = false;
 
+  const modePrompts = {
+    tabletop: 'Where does the adventure begin? Leave it blank for the game master.',
+    life_paths: 'What is your starting situation? Leave it blank to start with a fresh life.',
+    free_roam: 'Where do you want to begin, and what would you like to do?',
+  };
+  const modeName = (mode) => Object.hasOwn(modePrompts, mode) ? byId(`mode-${mode}`).textContent : '';
+  const modeDialog = () => byId('play-mode-dialog');
   const storyDialog = () => byId('story-setup-dialog');
   const characterDialog = () => byId('hero-dialog');
   const reviewDialog = () => byId('story-review-dialog');
@@ -14,18 +21,36 @@ window.BrackenreachStorySetup = (() => {
 
   function setBusy(value) {
     busy = value;
-    for (const id of ['close-story-setup', 'story-premise', 'story-setup-continue', 'character-customization',
+    for (const id of ['close-story-setup', 'story-premise', 'story-setup-continue', 'back-to-modes', 'back-to-slots',
       'back-to-premise', 'close-story-review', 'story-change-character', 'story-review-begin']) {
       byId(id).disabled = value;
     }
   }
 
   function open(slot) {
-    draft = { slot, premise: '', characterMode: 'general', characterDrafts: {} };
+    draft = { slot, playMode: null };
     character = null;
     input().value = '';
     hooks.reportError('', 'story-setup-error');
     window.BrackenreachCharacter.reset();
+    byId('play-mode-slot').textContent = `New Game · Slot ${slot}`;
+    modeDialog().showModal();
+    byId('play-mode-title').focus();
+  }
+
+  function pickMode(mode) {
+    if (!draft || busy || !Object.hasOwn(modePrompts, mode)) return;
+    if (mode !== draft.playMode) {
+      draft = { slot: draft.slot, playMode: mode };
+      character = null;
+      input().value = '';
+      window.BrackenreachCharacter.reset();
+    }
+    modeDialog().close();
+    hooks.reportError('', 'story-setup-error');
+    byId('story-setup-mode').textContent = modeName(mode);
+    byId('story-premise-label').textContent = modePrompts[mode];
+    input().required = mode === 'free_roam';
     storyDialog().showModal();
     input().focus();
   }
@@ -34,36 +59,15 @@ window.BrackenreachStorySetup = (() => {
     storyDialog().close();
     reviewDialog().close();
     hooks.reportError('', 'hero-error');
-    byId('character-customization').value = draft.characterMode;
-    window.BrackenreachCharacter.open({ mode: draft.characterMode, characterSetup: draft.setup });
-  }
-
-  function changeCustomization(event) {
-    const mode = event.currentTarget.value;
-    if (!draft?.premise || busy || mode === draft.characterMode) return;
-    const name = byId('hero-input').value.trim();
-    const builder = window.BrackenreachCharacter;
-    const choices = builder.choices();
-    if (choices) draft.characterDrafts[draft.characterMode] = choices;
-    draft.characterMode = mode;
-    character = null;
-    const visibleProfile = new Set(['age', 'life_stage', 'appearance', ...draft.setup.fields.map(({ id }) => id)]);
-    const profile = Object.fromEntries(Object.entries(choices?.profile ?? draft.setup.defaults)
-      .filter(([key]) => visibleProfile.has(key)));
-    hooks.reportError('', 'hero-error');
-    builder.open({
-      mode, name, focusName: false, characterSetup: draft.setup, lookEditor: choices ? builder.lookEditor() : undefined,
-      choices: { ...draft.setup.choices, ...draft.characterDrafts[mode],
-        appearance: choices?.appearance ?? draft.setup.choices.appearance,
-        gender: choices ? choices.gender : (draft.setup.choices.gender ?? null), profile },
-    });
+    byId('builder-play-mode').textContent = modeName(draft.playMode);
+    window.BrackenreachCharacter.open({ mode: draft.setup.mode, characterSetup: draft.setup, playMode: draft.playMode });
   }
 
   async function submitPremise(event) {
     event.preventDefault();
     if (!draft || busy) return;
     const premise = input().value.trim();
-    if (!premise) {
+    if (!premise && draft.playMode === 'free_roam') {
       hooks.reportError('Enter a premise for your story.', 'story-setup-error');
       return;
     }
@@ -72,11 +76,11 @@ window.BrackenreachStorySetup = (() => {
     const continueButton = byId('story-setup-continue');
     continueButton.textContent = 'Matching your character setup…';
     try {
-      const preview = await hooks.request('/api/story/preview', { premise });
-      if (draft.premise !== premise) {
+      if (draft.inputPremise !== premise) {
+        const preview = await hooks.request('/api/story/preview', { premise, play_mode: draft.playMode });
         draft.setup = preview.character_setup;
-        draft.characterMode = draft.setup.mode;
-        draft.characterDrafts = {};
+        draft.premise = preview.premise;
+        draft.inputPremise = premise;
         window.BrackenreachCharacter.reset();
       }
     } catch (error) {
@@ -86,7 +90,6 @@ window.BrackenreachStorySetup = (() => {
       continueButton.textContent = 'Create my character';
       hooks.setBusy(false);
     }
-    draft.premise = premise;
     character = null;
     showBuilder();
   }
@@ -98,7 +101,7 @@ window.BrackenreachStorySetup = (() => {
   function profileRows(profile, fields = [], focus) {
     if (!profile) return [];
     const labels = { role: 'Role', goal: 'Goal', ties: focus === 'family' ? 'Family and caregivers' : 'Important people',
-      appearance: 'Distinctive details', starting_resources: 'Starting resources' };
+      sex: 'Sex', preferences: 'Personal preferences', appearance: 'Distinctive details', starting_resources: 'Starting resources' };
     for (const { id, label } of fields) if (Object.hasOwn(labels, id)) labels[id] = label;
     const stage = { child: 'Child', teen: 'Teen', adult: 'Adult', elder: 'Elder' }[profile.life_stage];
     return [['Life stage', stage], ['Age', profile.age ?? ''],
@@ -107,12 +110,13 @@ window.BrackenreachStorySetup = (() => {
   }
 
   function renderReview(hero) {
+    byId('story-review-mode').textContent = modeName(draft.playMode);
     byId('story-review-premise').textContent = draft.premise;
     const portrait = byId('story-review-portrait');
     portrait.hidden = !window.BrackenreachCharacter.renderPortrait?.(portrait, hero);
     const rows = [['Name', hero.name], ['Gender', hero.gender || presentGender(hero.gender_id || character.character.gender)]];
     rows.push(...profileRows(hero.profile, draft.setup.fields, draft.setup.focus));
-    if (draft.characterMode === 'adventure') {
+    if (draft.setup.mode === 'adventure') {
       rows.push(['Ancestry', hero.race], ['Class', hero.class], ['Specialization', hero.subclass]);
       const gear = Object.values(hero.equipment || {}).map((item) => item.name).filter(Boolean);
       if (gear.length) rows.push(['Starting gear', gear.join(', ')]);
@@ -147,8 +151,9 @@ window.BrackenreachStorySetup = (() => {
       await builder.applyLook({ pendingOnly: true });
       applying = false;
       const choices = builder.choices();
-      const preview = await hooks.request('/api/characters/preview', { hero: name, character: choices, mode: draft.characterMode });
-      character = { hero: name, character: choices, character_mode: draft.characterMode, character_focus: draft.setup.focus };
+      const preview = await hooks.request('/api/characters/preview',
+        { hero: name, character: choices, mode: draft.setup.mode, play_mode: draft.playMode });
+      character = { hero: name, character: choices, character_mode: draft.setup.mode, character_focus: draft.setup.focus };
       renderReview(preview.hero);
       characterDialog().close();
       hooks.reportError('', 'story-review-error');
@@ -165,7 +170,7 @@ window.BrackenreachStorySetup = (() => {
   function begin(event) {
     event.preventDefault();
     if (!draft || !character || busy) return;
-    hooks.startCampaign({ ...character, slot: draft.slot, premise: draft.premise });
+    hooks.startCampaign({ ...character, slot: draft.slot, premise: draft.premise, play_mode: draft.playMode });
   }
 
   function complete() {
@@ -178,9 +183,20 @@ window.BrackenreachStorySetup = (() => {
 
   function init(options) {
     hooks = options;
+    for (const button of modeDialog().querySelectorAll('[data-play-mode]')) {
+      button.addEventListener('click', () => pickMode(button.dataset.playMode));
+    }
+    byId('back-to-slots').addEventListener('click', () => {
+      modeDialog().close();
+      window.BrackenreachMenu.openSaves('new');
+    });
+    byId('back-to-modes').addEventListener('click', () => {
+      storyDialog().close();
+      modeDialog().showModal();
+      modeDialog().querySelector(`[data-play-mode="${draft.playMode}"]`).focus();
+    });
     byId('story-setup-form').addEventListener('submit', submitPremise);
     byId('hero-form').addEventListener('submit', submitCharacter);
-    byId('character-customization').addEventListener('change', changeCustomization);
     byId('story-review-form').addEventListener('submit', begin);
     byId('story-change-character').addEventListener('click', showBuilder);
     byId('back-to-premise').addEventListener('click', () => {
@@ -193,5 +209,5 @@ window.BrackenreachStorySetup = (() => {
     }
   }
 
-  return { init, open, complete, setBusy, presentGender, profileRows };
+  return { init, open, complete, setBusy, presentGender, profileRows, modeName };
 })();
