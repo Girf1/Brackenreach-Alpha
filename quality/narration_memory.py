@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 from brackenreach import story
 from brackenreach.story_memory import ARCHIVE_BYTES, ARCHIVE_TURNS
 from brackenreach.app import Campaigns, JOURNAL_PAGE_TURNS, STORY_HISTORY_TURNS, saved_story_context
-from brackenreach.narrator import Narrator
+from brackenreach.narrator import DIRECT_RESPONSE, RECALL_PROMPT, Narrator
 
 
 class StoryMemoryTests(unittest.TestCase):
@@ -60,13 +60,60 @@ class StoryMemoryTests(unittest.TestCase):
     def test_natural_recall_questions_leave_new_questions_in_the_scene(self):
         for question in ("What did I promise to bring?", "Who was the first person we met?",
                          "Where are we supposed to meet again?", "What was our condition?",
-                         "Do you remember what I chose?"):
+                         "Do you remember what I chose?", "What did Mira promise me?",
+                         "What did Mira say she would bring?", "Who promised to bring the bell?",
+                         "Where did Captain Sáenz tell us to meet", "Which route did Mira choose?",
+                         "What did Mira say? Who agreed to meet her?", "When did Noor say we could leave?",
+                         "What did Mira say she’d bring?"):
             with self.subTest(question=question):
                 self.assertTrue(story.is_recall(question))
         for action in ("I ask the guard what we should do next.", "What if I go up again?",
-                       "I ask Mira what we discussed earlier."):
+                       "I ask Mira what we discussed earlier.", "What should Mira promise?",
+                       "Who built the citadel?", "Why did the vault collapse?", "What did the historian say about tides?",
+                       "I ask Mira, ‘What did Leo promise you?’", "Mira, what did Leo promise you?",
+                       "What did you promise me, Mira?",
+                       "What did Mira promise? Then I open the case.", "What would Mira say she would bring?"):
             with self.subTest(action=action):
                 self.assertFalse(story.is_recall(action))
+
+    def test_plain_past_questions_read_the_reopened_journal_and_its_revision(self):
+        service = Campaigns(self.database, Narrator())
+        view = service.create({"hero": "Sable", "premise": "A theater is preparing a lantern ceremony."})
+        promise = "I note that Mira promised to lend us the bronze bell on Tuesday."
+        revision = "Actually, Thursday works for Mira to lend us the bronze bell."
+        view = self.act(service, view, promise)
+        for index in range(JOURNAL_PAGE_TURNS + 4):
+            view = self.act(service, view, f"I number placard {index}.")
+            if index == 15:
+                view = self.act(service, view, revision)
+
+        reopened = Campaigns(self.database, self.narrator)
+        for question in ("What did Mira promise me?", "What did Mira say she would bring?",
+                         "Who promised to bring the bell?"):
+            with self.subTest(question=question):
+                with patch.object(Narrator, "complete", return_value="Mira promised the bronze bell for Thursday.") as complete:
+                    view = self.act(reopened, reopened.get(view["id"]), question)
+                prompt, context = complete.call_args.args
+                self.assertIn(RECALL_PROMPT, prompt)
+                evidence = [turn["action"] for turn in context["campaign_record"]]
+                self.assertIn(promise, evidence)
+                self.assertIn(revision, evidence)
+                self.assertEqual(view["turns"][-1]["source"], "model")
+                self.assertIsNone(view["turns"][-1]["roll"])
+
+        with patch.object(Narrator, "complete", return_value="The caretaker says the vault floor began to sag.") as complete:
+            self.act(reopened, view, "Why did the vault collapse?")
+        first_response = complete.call_args_list[0]
+        self.assertIn(DIRECT_RESPONSE, first_response.args[0])
+        self.assertEqual(first_response.kwargs["limit"], 84)
+
+        other = service.create({"hero": "Selwyn", "slot": 2, "premise": "Selwyn prepares a dance."})
+        self.act(service, other, "Selwyn promises a flute to the dancers.")
+        with patch.object(Narrator, "complete") as complete:
+            missing = self.act(reopened, reopened.get(view["id"]), "What did Selwyn promise me?")
+            missing = self.act(reopened, missing, "What did Selwyn promise me?")
+        complete.assert_not_called()
+        self.assertEqual(missing["turns"][-1]["narration"], "I can’t verify that in this campaign’s journal.")
 
     def test_token_limit_keeps_complete_prose_without_open_dialogue(self):
         state = story.new_story({"name": "Alex"}, "Become a millionaire")
