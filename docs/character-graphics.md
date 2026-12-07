@@ -36,6 +36,8 @@ In a studio session, expand **Unreal camera** beneath a game portrait to see the
 
 In Unreal Editor, open the **Brackenreach** menu to switch between **Portrait** and **Full body**. Choose **Side view** to check the nose, jaw, and weapon grip. Choose **Back view** to check the hair under a hat, cloak, and quiver. **Three-quarter view** restores the original angle.
 
+The studio redraws a stationary character when you move the camera or change the look. If the asset drawer covers the figure after an import, press **Ctrl+Space** to tuck it away. To give Qwen more graphics memory, close the **Unreal Editor window** and keep the launcher open. You can take the next turn in the same browser tab. The game switches back to its interactive character view and keeps your storyteller and save open. Close the launcher when you have finished playing.
+
 For the installed Windows game, select **Add the Unreal Studio shortcut** during setup. Close the regular game, then start **Brackenreach (Unreal Studio)**. This edition uses the installed game’s six slots and existing storyteller. Install UE5 and Node.js separately to use the shortcut.
 
 The exchange contains posed geometry, normals, materials, attachment locations, and camera framing. Shape and pose changes are evaluated by the game before export. The result is a pair of static meshes. Character names, free-text descriptions, journals, and model files stay out of them. The player installer runs independently of the editor.
