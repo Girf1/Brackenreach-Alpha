@@ -118,16 +118,30 @@ def clean_story_text(value, label, maximum, *, allow_pause=False):
     return cleaned
 
 
+def selected_mode(body):
+    if "play_mode" not in body:
+        return None  # Earlier clients still create and reopen their original campaign formats.
+    value = body["play_mode"]
+    if not isinstance(value, str) or value not in story.PLAY_MODES:
+        raise RequestError(400, "Choose a play mode.")
+    return value
+
+
 def character_preview(body, *, mode="adventure"):
     name = clean_story_text(body.get("hero", "Rowan Vale"), "Hero name", 40)
+    if play_mode := selected_mode(body):
+        mode = "adventure" if play_mode == "tabletop" else "general"
     try:
         return character.build(name, body.get("character"), mode=mode)
     except ValueError as error:
         raise RequestError(400, str(error)) from error
 
 
-def story_premise(body):
-    return clean_story_text(body.get("premise"), "Story premise", 800)
+def story_premise(body, play_mode=None):
+    premise = body.get("premise")
+    if play_mode in story.DEFAULT_PREMISES and (premise is None or (isinstance(premise, str) and not premise.strip())):
+        return story.DEFAULT_PREMISES[play_mode]
+    return clean_story_text(premise, "Story premise", 800)
 
 
 def engine_for(state):
@@ -279,16 +293,18 @@ class Campaigns:
                     "id": row["id"], "hero": visible_story_text(view["hero"]["name"]), "location": view["location"],
                     "status": view["status"], "updated_at": row["updated_at"], "slot": row["slot"],
                     "version": row["version"], "chapter": view["chapter"],
+                    **({"play_mode": view["play_mode"]} if view.get("play_mode") else {}),
                 })
         return {"campaigns": campaigns, "intents": game.INTENTS, "ai": self.narrator.status(),
                 "slot_count": slot_count, "project": self.project}
 
     def preview_story(self, body):
-        premise = story_premise(body)
+        play_mode = selected_mode(body)
+        premise = story_premise(body, play_mode)
         options = character.catalog()
-        advice = self.narrator.suggest_character(premise, options)
-        return {**story.plan(premise, open_story=True),
-                "character_setup": character_profile.setup(premise, options, advice)}
+        advice = None if premise == story.DEFAULT_PREMISES.get(play_mode) else self.narrator.suggest_character(premise, options)
+        return {**story.plan(premise, open_story=True, play_mode=play_mode), "premise": premise,
+                "character_setup": character_profile.setup(premise, options, advice, play_mode=play_mode)}
 
     def preview_appearance(self, body):
         description = clean_story_text(body.get("description"), "Appearance description", portrait_description.DESCRIPTION_LIMIT)
@@ -307,18 +323,29 @@ class Campaigns:
         return preview
 
     def create(self, body):
-        premise = story_premise(body) if body.get("premise") is not None else None
+        play_mode = selected_mode(body)
+        premise = story_premise(body, play_mode) if play_mode or body.get("premise") is not None else None
         mode = body.get("character_mode", "general") if premise else "adventure"
         if mode not in ("general", "adventure"):
             raise RequestError(400, "Choose a valid character editor.")
         focus = body.get("character_focus") if premise else None
         if focus is not None and (not isinstance(focus, str) or focus not in character_profile.FOCUSES):
             raise RequestError(400, "Choose a valid character setup focus.")
+        if play_mode == "tabletop":
+            focus = "tabletop"
+        elif play_mode == "life_paths":
+            focus = "family"
+        elif play_mode == "free_roam" and focus in (None, "tabletop"):
+            focus = "character"
         hero = character_preview(body, mode=mode)
         campaign_id = uuid4().hex
         if premise:
-            state = story.new_story(hero, premise, open_story=True, character_focus=focus)
-            opening, source = self.narrator.improvise(story.describe(state), None, story.opening(state))
+            state = story.new_story(hero, premise, open_story=True, character_focus=focus, play_mode=play_mode)
+            opening = story.opening(state)
+            if play_mode == "life_paths":
+                source = "local"
+            else:
+                opening, source = self.narrator.improvise(story.describe(state), None, opening)
         else:
             state = game.new_game(hero["name"], hero)
             opening, source = game.opening(state), "local"
@@ -351,7 +378,9 @@ class Campaigns:
         if view.get("story"):
             premise = visible_story_text(view["story"]["premise"])
             view["story"] = {**view["story"], "premise": premise}
-            if view["story"].get("style") == "open":
+            if view.get("play_mode"):
+                view["objective"] = visible_story_text(view["objective"])
+            elif view["story"].get("style") == "open":
                 view["objective"] = premise
         turns = journal["turns"]
         return {
@@ -421,7 +450,12 @@ class Campaigns:
                 confirmed = predicted
         outcome = engine.resolve(state, action, intent)
         view = engine.describe(state)
-        if engine is story:
+        if outcome.get("referee"):
+            prose, source = self.narrator.improvise(view, action, outcome["narration"], recent, outcome["facts"],
+                                                   opening=opening, earlier=earlier, referee=True)
+        elif outcome.get("authoritative"):
+            prose, source = outcome["narration"], "local"
+        elif engine is story:
             prose, source = self.narrator.improvise(view, action, outcome["narration"], recent, outcome.get("facts", []),
                                                   opening=opening, earlier=earlier)
         else:

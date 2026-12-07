@@ -8,7 +8,7 @@ from . import portrait_description, story_safety
 MAX_AGE = 9999
 STAGES = {"child": "Child", "teen": "Teen", "adult": "Adult", "elder": "Elder"}
 TEXT_LIMITS = {"role": 96, "goal": 160, "ties": 160, "appearance": portrait_description.DESCRIPTION_LIMIT,
-               "starting_resources": 120}
+               "starting_resources": 120, "sex": 48, "preferences": 160}
 FOCUSES = {
     "character": "The character's identity and their goal",
     "family": "A household, close relationships, or a story spanning life stages",
@@ -20,6 +20,7 @@ FOCUSES = {
 FIELD_LABELS = {
     "role": "Role or background", "goal": "What they want", "ties": "People or connections",
     "starting_resources": "Starting resources", "appearance": "Appearance notes",
+    "sex": "Sex (optional)", "preferences": "Interests and personal preferences",
 }
 FOCUS_LABELS = {
     "family": {"role": "Place in the household", "ties": "Family or caregivers"},
@@ -136,7 +137,7 @@ def _age_from_role(text):
     return {}
 
 
-def setup(premise, catalog, model=None):
+def setup(premise, catalog, model=None, *, play_mode=None):
     """Map premise evidence and a bounded model recommendation to known game fields."""
     model = model if isinstance(model, dict) else {}
     role = ROLE_CLAUSE.search(premise)
@@ -159,7 +160,9 @@ def setup(premise, catalog, model=None):
         if choice:
             choices[key] = choice
 
-    if NO_TABLETOP.search(premise):
+    if play_mode:
+        mode = "adventure" if play_mode == "tabletop" else "general"
+    elif NO_TABLETOP.search(premise):
         mode = "general"
     elif TABLETOP.search(premise) or choices.keys() >= {"race", "class"} and choices["race"] != "human":
         mode = "adventure"
@@ -167,7 +170,11 @@ def setup(premise, catalog, model=None):
         mode = "adventure" if model.get("mode") == "adventure" else "general"
 
     focus = model.get("focus")
-    if details.get("life_stage") in ("child", "teen") or ("age" in details and details["age"] < 18) or RELATION_WORDS.search(premise):
+    if play_mode == "tabletop":
+        focus = "tabletop"
+    elif play_mode == "life_paths":
+        focus = "family"
+    elif details.get("life_stage") in ("child", "teen") or ("age" in details and details["age"] < 18) or RELATION_WORDS.search(premise):
         focus = "family"
     elif mode == "adventure":
         focus = "tabletop"
@@ -219,10 +226,16 @@ def setup(premise, catalog, model=None):
         choices["appearance"] = appearance
 
     labels = {**FIELD_LABELS, **FOCUS_LABELS.get(focus, {})}
+    if play_mode in ("life_paths", "free_roam"):
+        labels.update(ties="Family and important people", goal="Personal goal")
+    if play_mode == "life_paths":
+        labels["role"] = "Background or occupation"
     resources_relevant = (focus in RESOURCE_FOCUSES or mode == "adventure" or "starting_resources" in details
                           or (focus == "family" and FOCUS_PATTERNS["craft"].search(premise)))
     fields = [{"id": key, "label": labels[key], "max_length": maximum}
-              for key, maximum in TEXT_LIMITS.items() if key != "starting_resources" or resources_relevant]
+              for key, maximum in TEXT_LIMITS.items()
+              if (key != "starting_resources" or resources_relevant or play_mode in ("life_paths", "free_roam"))
+              and (key not in ("sex", "preferences") or play_mode in ("free_roam", "life_paths"))]
     response = {"mode": mode, "focus": focus, "source": "model" if model else "local", "defaults": details,
                 "choices": choices, "fields": fields}
     candidate = name[1] if name else model.get("name")
@@ -265,3 +278,25 @@ def age_up(hero, action):
         profile["life_stage"] = stage_for_age(age)
         hero["visual"]["life_stage"] = profile["life_stage"]
     return f"The player character is now {age} years old."
+
+
+FREE_ROAM_DETAILS = {
+    "goal": ("goal", "Goal"),
+    "family": ("ties", "Family"),
+    "preferences": ("preferences", "Personal preferences"),
+}
+EDIT_DETAIL = re.compile(r"^(?:set|change|update) my (goal|family|preferences) to\s+(.+)$", re.I)
+
+
+def edit_free_roam_detail(hero, action):
+    """Apply an explicit character-sheet edit as part of the same saved turn."""
+    match = EDIT_DETAIL.fullmatch(action)
+    if not match:
+        return None
+    key, label = FREE_ROAM_DETAILS[match[1].lower()]
+    try:
+        value = valid_text(match[2], TEXT_LIMITS[key])
+    except ValueError as error:
+        return str(error)
+    hero.setdefault("profile", {})[key] = value
+    return f"{label} updated on your character sheet: {value}"

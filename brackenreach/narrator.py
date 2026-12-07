@@ -538,7 +538,7 @@ class Narrator:
         completion = self.complete(GAME_ROLE + SYSTEM_PROMPT + STORY_BOUNDARIES, turn)
         return (completion, "model") if story_safety.is_safe_narration(completion) else (canonical, "fallback")
 
-    def improvise(self, view, action, canonical, recent=(), facts=(), *, opening=None, earlier=()):
+    def improvise(self, view, action, canonical, recent=(), facts=(), *, opening=None, earlier=(), referee=False):
         if not self.enabled:
             return canonical, "local"
         from .story import CURRENT_AGE, is_recall, named_recall_subject
@@ -647,6 +647,20 @@ class Narrator:
                 "scene": view["location"], "objective": view["objective"],
                 "engine_update": canonical, "facts": list(facts),
             }
+        play_mode = view.get("play_mode")
+        if play_mode:
+            turn["play_mode"] = view["story"]["mode_label"]
+        if play_mode == "life_paths" and not recall:
+            turn["life_now"] = {entry["label"]: entry["value"] for entry in view["dashboard"]["stats"]}
+            cue = (cue + " " if cue else "") + (
+                "Set this scene at the age and in the circumstances shown in life_now. "
+                "Leave age, money, work, health and relationship scores to the game's recorded choices."
+            )
+        elif play_mode == "tabletop" and not recall:
+            cue = (cue + " " if cue else "") + (
+                "Referee this adventure. Describe the surroundings, the other characters and what is at stake. "
+                "Leave the player's next move open. The game records dice, wounds and spell costs."
+            )
         portrait = hero.get("visual_summary") if freeform else None
         if freeform and hero.get("profile"):
             profile = dict(hero["profile"])
@@ -736,10 +750,15 @@ class Narrator:
                 "The reviewed_portrait records the player's current look after their edits. Prefer it for any listed trait "
                 "when an earlier portrait description disagrees. Keep unpictured details from character_profile."
             )
+        if referee:
+            prompt = ("Give one short sensory detail or NPC reaction anchored in the named target of the attempted move. "
+                      "The game will print the ruling separately. Describe the setting alone, leaving the outcome, "
+                      "damage, checks, player decisions and dialogue to the game." + STORY_BOUNDARIES)
+            limit, temperature = 40, 0.25
         open_move = freeform and action is not None and not recall
         hero_subject = player_subjects(hero_name, second_person=False)
         hearing_pattern = HEARD_DETAIL.format(player_subjects(hero_name)) if hearing_limit else None
-        for attempt in range(3 if requested else 2):
+        for attempt in range(1 if referee else 3 if requested else 2):
             turn_prompt = DIRECT_RECOVERY if requested and attempt == 2 else prompt
             # A named answer can be a complete line without closing punctuation.
             completion = self.complete(GAME_ROLE + turn_prompt, turn, limit=limit, cue=cue,
@@ -755,6 +774,9 @@ class Narrator:
             )
             player_changes_scene = (freeform and action is None and re.search(
                 OPENING_CHANGE.format(player_subjects(hero_name)), completion, re.I))
+            if referee and re.search(r"\b(?:you|yours?|hp|damage|check|dc|roll|success\w*|"
+                                     r"succeed\w*|fail\w*|defeat\w*|miss(?:ed|es)?|win|lose)\b|\d", completion, re.I):
+                break
             if speaks_in_silence:
                 correction = "Show the reply with gestures or writing. The scene has no spoken dialogue."
             elif allowed_sound and SOUND_BREAKS_RULE.search(completion):
@@ -790,8 +812,13 @@ class Narrator:
                 if group_size:
                     correction += " Use one distinct name and answer per line. Leave out any extra lines."
             else:
+                if referee:
+                    combined = f"{completion}\n\n{canonical}"
+                    return (combined, "model") if story_safety.is_safe_narration(combined) else (canonical, "fallback")
                 return completion, "model"
             cue = f"{cue} {correction}" if cue else correction
+        if referee:
+            return canonical, "fallback"
         if exclusion:
             return f"Only the remaining items are counted. The excluded item stays {unchanged or 'untouched'}.", "fallback"
         return canonical, "fallback"

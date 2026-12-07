@@ -167,6 +167,11 @@ def _reply(view, topic, suggestions):
         if topic == "character":
             return f"You’re playing {view['hero']['name']} in {view['chapter']}."
         if topic in {"rules", "combat", "stealth", "rest", "negotiation"}:
+            if view.get("play_mode") == "life_paths":
+                return "Pick how to spend your time this year. Advance one year when you’re ready to see what follows."
+            if view.get("play_mode") == "tabletop":
+                return ("The narrator sets the scene. Describe a risky attempt and the referee rolls against the "
+                        "challenge. Three advances clear it. Make camp to recover HP and ease the pressure.")
             if view["story"]["mode"] == "adventure":
                 return "Describe what you try. Risky actions may use a d20 and your character’s relevant ability."
             return "Describe what you say or do. The panel beside the story tracks the consequences of your choices."
@@ -180,6 +185,8 @@ def _reply(view, topic, suggestions):
     if topic == "hint":
         if suggestions:
             return f"A good next move here is “{suggestions[0]}.”"
+        if view.get("story") and view["status"] == "active":
+            return "Describe what you want to try, or ask someone in the scene a question."
         return "Your chapter has ended. Open another campaign to start a new adventure."
     if topic == "character":
         hero = view["hero"]
