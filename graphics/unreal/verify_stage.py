@@ -24,6 +24,11 @@ class EditorCheck:
                           for yaw, label in ((71, "side"), (161, "back")))
         self.fixture = None
         self.report = {"engine": ue.SystemLibrary.get_engine_version(), "captures": []}
+        variables = ("r.DynamicGlobalIlluminationMethod", "r.ReflectionMethod", "r.GenerateMeshDistanceFields",
+                     "r.Shadow.Virtual.Enable", "r.RayTracing", "r.Nanite.ProjectEnabled")
+        self.report["renderer"] = {key: ue.SystemLibrary.get_console_variable_int_value(key) for key in variables}
+        self.report["texture_pool_mb"] = ue.SystemLibrary.get_console_variable_int_value("r.Streaming.PoolSize")
+        self.report["render_target_retention_mb"] = ue.SystemLibrary.get_console_variable_int_value("r.RenderTargetPoolMin")
         self.samples = {}
         self.capture = None
         self.callback = None
@@ -63,6 +68,11 @@ class EditorCheck:
         self.busy = True
         try:
             if not self.queue:
+                self.report["max_fps"] = ue.SystemLibrary.get_console_variable_float_value("t.MaxFPS")
+                if self.report["max_fps"] != 12 or any(self.report["renderer"].values()):
+                    raise RuntimeError("The studio did not apply its shared-GPU settings.")
+                if self.report["texture_pool_mb"] != 192 or self.report["render_target_retention_mb"] != 64:
+                    raise RuntimeError("The studio did not apply its texture and render-target budgets.")
                 self.check_images()
                 self.finish("complete")
                 return
