@@ -50,6 +50,13 @@
   const shift = (point, x, y, z) => [point[0] + x, point[1] + y, point[2] + z];
   const between = (a, b, amount) => a.map((value, axis) => blend(value, b[axis], amount));
   const bounded = (value) => Math.min(1, Math.max(0, value));
+  // A compact sculpting brush with a smooth edge, measured in skull space.
+  function prominence(x, y, cx, cy, span, rise) {
+    const u = (x - cx) / span;
+    const v = (y - cy) / rise;
+    const radius = Math.max(0, 1 - u * u - v * v);
+    return radius * radius;
+  }
 
   function landmarks(visual) {
     const [faceWidth, chinWidth, faceHeight] = select(proportions, visual.face, 'oval');
@@ -69,16 +76,46 @@
       return between(lower, top, bounded((y - lower[0]) / (top[0] - lower[0])));
     }
 
-    // Eyes, nostrils, mouth and face paint are pinned to the current curved face surface.
+    const youth = visual.life_stage === 'child' ? 1 : visual.life_stage === 'teen' ? .50 : 0;
+    const aged = visual.life_stage === 'elder';
+    // Sculpt the cheek, muzzle bed, orbital hollow and chin into one surface.
+    // Use the same function for the underlying skin and all attached features.
+    function relief(x, y, forward) {
+      const u = Math.abs(x) / width;
+      const v = y / (height * (y < 0 ? chin : 1));
+      const cheek = prominence(u, v, .156, -.025 - youth * .026, .100, .084);
+      const hollow = prominence(u, v, .174, -.119, .090, .091);
+      const socket = prominence(u, v, .116, .048, .075, .042);
+      const brow = prominence(u, v, .113, .100, .100, .044);
+      const mouth = prominence(u, v, .012, -.145, .110, .082);
+      const mental = prominence(u, v, .016, -.235, .118, .057);
+      return bounded(forward * 2.8) * ((.027 + .013 * youth) * cheek
+        - (aged ? .043 : .024 * (1 - youth)) * hollow - .019 * socket
+        + .017 * brow + .015 * mouth + .021 * mental);
+    }
     function pin(x, y, rise = .005) {
       const pointX = x * width;
       const pointY = level(y);
       const [, w, front, back] = sectionAt(pointY);
-      const z = (front - back) * .5 + (front + back) * .5 * Math.sqrt(Math.max(0, 1 - (pointX / w) ** 2));
-      return [pointX, pointY, z + rise];
+      const forward = Math.sqrt(Math.max(0, 1 - (pointX / w) ** 2));
+      const z = (front - back) * .5 + (front + back) * .5 * forward;
+      return [pointX, pointY, z + relief(pointX, pointY, forward) + rise];
     }
 
-    return {rings, width, height, pin, sectionAt};
+    // Keep the original contour stations exactly, adding rows only in the face.
+    const sculpt = [];
+    for (let row = 0; row < rings.length; row++) {
+      const lower = rings[row], upper = rings[row + 1];
+      const sections = upper && lower[0] < level(.222) ? 4 : 1;
+      for (let i = 0; i < sections; i++) {
+        const [y, w, front, back] = upper ? between(lower, upper, i / sections) : lower;
+        sculpt.push(Array.from({length: 48}, (_, j) => {
+          const a = j * Math.PI / 24, c = Math.cos(a), x = w * Math.sin(a);
+          return [x, y, (front - back + (front + back) * c) * .5 + relief(x, y, c)];
+        }));
+      }
+    }
+    return {rings, sculpt, width, height, pin, sectionAt};
   }
 
   function ears(studio, parent, form, lineage, skin) {
@@ -96,8 +133,17 @@
         studio.panel(parent, [shift(center, 0, -.035, .029), shift(between(tip, center, .28), 0, 0, .023),
           shift(center, 0, .027, .031)], inset, .006);
       } else {
-        studio.ellipsoid(parent, center, [.065, .093, .050], outer, -side * .14);
-        studio.ellipsoid(parent, shift(center, side * .020, .001, .034), [.031, .054, .021], inset, -side * .14);
+        // The helix narrows toward the lobe. The inset opens towards the temple.
+        const ear = studio.group(parent, center, [-.11, side * .38, -side * .14]);
+        studio.shell(ear, [[-.087,.009,.008,.010],[-.076,.031,.027,.024],[-.051,.042,.037,.033],
+          [-.016,.052,.043,.043],[.034,.063,.048,.043],[.070,.054,.039,.038],
+          [.091,.028,.024,.025],[.094,.004,.004,.006]], outer, 20);
+        const earPin = (x,y,z) => [side*x,y,z];
+        const fold = [[-.018,.034,.045],[.009,.057,.045],[.033,.046,.039],
+          [.037,.021,.039],[.020,-.002,.044],[.006,-.026,.042],[-.014,-.023,.042]];
+        studio.panel(ear, fold.map(p => earPin(...p)), inset, .006);
+        studio.line(ear, [[-.009,-.032,.045],[.011,-.006,.050],[.014,.012,.049],[.026,.029,.046]]
+          .map(p => earPin(...p)), .004, outer);
       }
     }
   }
@@ -134,6 +180,10 @@
       stroke([[.084,-.055,.001], [.117,-.061,.012], [.158,-.048,.016],
         [.185,-.032,.009], [.203,-.023,.001]], side < 0 ? light : cheek);
       if (aged) {
+        const crease = studio.material(studio.mix(studio.darken(skin,.25),'#503548',.08));
+        stroke([[.057,.014,.001],[.087,-.006,.004],[.118,-.012,.007],[.149,-.005,.005],[.168,.002,.001]], crease);
+        stroke([[.169,.045,.001],[.185,.046,.005],[.201,.055,.002]], crease);
+        stroke([[.164,.021,.001],[.183,.009,.005],[.198,.006,.001]], crease);
         stroke([[.059,-.106,.001], [.077,-.122,.007], [.088,-.143,.006], [.094,-.164,.001]], shadow);
         stroke([[.155,.018,.001], [.174,.030,.004], [.197,.032,.001]], shadow);
       }
@@ -234,13 +284,18 @@
     const gleam = studio.material(studio.lighten(skin, .075));
     studio.panel(parent, [pin(offset - .013, tipY + .012, reach * growth * .86), shift(tip,0,.014,.004),
       pin(offset + .012, tipY + .010, reach * growth * .88)], gleam, .002);
-    const cornerL = pin(-.080, -.155, .007);
-    const cornerR = pin(.081, -.151, .007);
-    const seam = pin(0, -.164, .015);
-    const upperLip = studio.material(studio.mix(studio.darken(skin, .15), '#a76b6a', .09));
-    studio.panel(parent, [cornerL, pin(-.023, -.145, .010), pin(.024, -.145, .010), cornerR, seam], upperLip, .008);
-    studio.panel(parent, [cornerL, seam, cornerR, pin(.003, -.181, .010)], studio.material(studio.lighten(skin, .04)), .008);
-    studio.line(parent, [cornerL, seam, cornerR], .0045, dark);
+    const upperLip = studio.material(studio.mix(studio.darken(skin,.20), '#994757', .16));
+    const lowerLip = studio.material(studio.mix(skin, '#a05761', .18));
+    const lips = [[-.086,-.155,.001,.001],[-.053,-.158,.013,.011],[-.023,-.159,.020,.018],
+      [0,-.156,.011,.020],[.022,-.156,.019,.018],[.054,-.155,.012,.011],[.085,-.151,.001,.001]];
+    const seam = lips.map(([x,y]) => pin(x,y,.014));
+    const lipSurface = (upper) => [0,.52,1].map(v => lips.map(([x,y,peak,depth]) => {
+      const t = upper ? v : 1-v, volume = Math.max(0,1 - Math.abs(x)/.086);
+      return pin(x, y + (upper ? peak : -depth)*t, .005+.009*(1-t)+.010*volume*Math.sin(Math.PI*t));
+    }));
+    studio.patch(parent,lipSurface(true),upperLip);
+    studio.patch(parent,lipSurface(false),lowerLip);
+    studio.line(parent,seam,.0027,dark);
     if (visual.race === 'half-orc') {
       const ivory = studio.material('#e1d5b5');
       for (const side of sides) {
@@ -390,6 +445,7 @@
       gear.id === 'scarlet-cap' ? .225 : .262;
     const top = rings.at(-1)[0];
     const close = ['cropped','undercut','mohawk'].includes(style);
+    const partedLocks = ['swept','bob','long'].includes(style);
     const base = studio.material(color, 'matte', true);
     // Each longitude starts at its own hairline and follows the actual skull.
     // The parted front has a high notch and a longer bang on its sweeping side.
@@ -401,6 +457,12 @@
       const sweep = .5 + .5 * Math.tanh(delta * (part > 0 ? -3 : 3));
       let line = (.025 + .174 * c + (close ? .065 : 0)) * height;
       if (!close) line += (.050 * notch - .060 * sweep) * front * height;
+      if (partedLocks && !covered) {
+        // Divide the hairline into unequal locks and leave a visible part.
+        const wave = 4.5*delta + .75*Math.sin(2*delta);
+        line -= .022*(.3+.7*front)*Math.max(0,Math.sin(wave))**2;
+        if (visual.life_stage === 'elder') line += .027*front*(1-notch);
+      }
       let crown = top;
       let volume = close ? .021 : .041;
       if (covered) {
@@ -425,6 +487,7 @@
       const strokes = [-2.65,-1.92,-1.30,-.83,-.43,.34,.73,1.16,1.78,2.47];
       for (const [index, relative] of strokes.entries()) {
         const dyed = Boolean(streak) && (part <= 0 ? index === 6 : index === 3);
+        if (partedLocks && !covered) continue;
         const pigment = dyed ? streak : studio.lighten(color, index % 3 === 0 ? .12 : .064);
         const rows = Array.from({length: 13}, (_, i) => {
           const v = i / 12;
@@ -435,6 +498,28 @@
           return [surface(theta - brush,t,.006), surface(theta,t,.007), surface(theta + brush,t,.006)];
         });
         studio.patch(parent, rows, studio.material(pigment));
+      }
+      if (partedLocks && !covered) {
+        // Each lock is a curved ribbon with thickness across its center. The
+        // tips fan out from the part and taper at different points on the brow.
+        for (const [i, root] of [-2.55,-1.70,-1.05,-.59,-.29,.24,.57,1.06,1.68,2.48].entries()) {
+          const bend = Math.sign(root), span = .15+.035*(i%3);
+          const end = .002+.018*(i%3), tip = .018+.032*Math.max(0,Math.cos(part+root));
+          const rows = Array.from({length:16}, (_,row) => {
+            const v = row/15, t = end+(.91-end)*v;
+            const envelope = .04+.96*Math.sin(Math.PI*v)**.75;
+            const theta = part+root*(1-.65*v)+bend*.31*Math.sin(Math.PI*v);
+            return [-1,-.51,0,.51,1].map(u => {
+              const bulge = envelope*(1-u*u);
+              const point = surface(theta+span*envelope*u,t,.003+.022*bulge);
+              point[1] -= tip*(1-v)**4*(1-.35*Math.abs(u));
+              return point;
+            });
+          });
+          const dyed = streak && (part <= 0 ? i === 6 : i === 3);
+          const pigment = dyed ? streak : i%3 === 1 ? studio.darken(color,.065) : studio.lighten(color,.025*(i%3));
+          studio.patch(parent,rows,studio.material(pigment));
+        }
       }
     }
     if (!covered && style === 'mohawk') {
@@ -554,7 +639,7 @@
     const skin = select(skinColors, visual.skin, 'tawny');
     const hair = select(hairColors, visual.hair_color, 'chestnut');
     const parts = studio.group(head, [0, 0, 0], [0, 0, 0], [scale, scale, scale]);
-    studio.shell(parts, form.rings, studio.material(skin, 'matte', true));
+    studio.loft(parts, form.sculpt, studio.material(skin, 'matte', true));
     if (!['hood', 'helm'].includes(gear.look)) {
       ears(studio, parts, form, race, skin);
       horns(studio, parts, race);

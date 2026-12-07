@@ -1,10 +1,10 @@
 # Brackenreach character graphics
 
-The browser renders Godot-derived character geometry in WebGL. Portrait and Loadout use the same head, body, and equipment placements. Compare a fresh and a saved character in both views before changing the rig, then check the same angles after the change. A local Godot scene can be used for side-by-side art review. The browser game and the steps below work from this repository.
+The game builds one character rig for live WebGL play and Unreal Engine 5 art review. Both views use the character’s face, body, and equipment placements. Unreal Editor uses its native materials, lights, and orthographic cameras to inspect the exported pose. The illustrated Canvas view is available in the browser.
 
 ## Where to make a change
 
-| Area | Browser source | Godot prototype equivalent |
+| Area | Game source | What to preserve in the Unreal stage |
 | --- | --- | --- |
 | Skull, face, hair, and headwear | [Character head](../static/character-mesh-head.js) | A skull shell with shaped rings and features attached to its surface. The same head node carries ears, horns, hair, and headwear. |
 | Body, clothing, and equipment | [Character body](../static/character-mesh-body.js) | A body built around joints and attachment points. The head, props, and back-mounted equipment move with the body. |
@@ -15,12 +15,40 @@ The browser renders Godot-derived character geometry in WebGL. Portrait and Load
 
 ### Match geometry before matching color
 
-- In the head and body recipes, X is horizontal, Y is up, and the face points toward positive Z. A Godot camera at positive Z looks toward the character. The head rotates with its body parent. Keep coordinates local to their attachment point until the renderer applies the parent transform. [Godot’s 3D coordinate system](https://docs.godotengine.org/en/4.7/tutorials/3d/introduction_to_3d.html)
+- The game uses metres, Y up, and a face looking toward positive Z. The binary glTF carries that right-handed space. The studio checks the imported mesh bounds and places the camera using Unreal’s centimetres and Z-up coordinates. Inspect an asymmetric hair part or a shield before changing the conversion. [Unreal coordinate system](https://dev.epicgames.com/documentation/en-us/unreal-engine/coordinate-system-and-spaces-in-unreal-engine) · [glTF coordinate system](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units)
 - Skull shell rings are `[height, halfWidth, frontDepth, backDepth]`, in height order. The face uses `pin()` to put the eyebrows, eyes, and mouth on that curved surface. When a face shape changes, update the contour and inspect its pins together. Check the front and side, where lifted features are easier to see. [Blender shape keys](https://docs.blender.org/manual/en/5.0/animation/shape_keys/introduction.html) · [Disney’s facial rigging paper](https://media.disneyanimation.com/uploads/production/publication_asset/97/asset/facial.pdf)
-- The iron helm’s dome follows the upper skull. Review the clearance where it meets the visor and above the brow in Godot and the browser. Start with a plum Half-Orc in an iron helm so any visible skin against the steel is easy to spot. Check both sides and the back, where the upper sections of long hair, braids, and locs should tuck under the rim. [Godot indexed meshes](https://docs.godotengine.org/en/4.7/tutorials/3d/procedural_geometry/arraymesh.html)
-- The Wayfarer’s hood joins the cloth around the back of the head to the face opening. Review the rim from the default angle, both sides, and the back. Start with a round, moss-scaled Dragonborn with the hood equipped. Confirm the eyes and snout are visible from the front and that the cloth covers the scalp as the character turns. [Godot indexed meshes](https://docs.godotengine.org/en/4.7/tutorials/3d/procedural_geometry/arraymesh.html)
+- Review the iron helm in both the studio and the game. Start with a plum Half-Orc so any skin showing through the visor or dome is easy to spot. Check both sides and the back, where braids and locs tuck under the rim.
+- The Wayfarer’s hood joins the cloth at the back to the face opening. Turn a round, moss-scaled Dragonborn from the front to the back. The opening should preserve the eyes and snout, and the cloth should cover the scalp.
 - Braids follow a guide curve from the head and narrow toward the ends. Review the roots at the temple or under the headwear and the silhouette beside the cheek and shoulder. Check the dark and light hair colors at portrait size to see whether individual strands remain readable. [Art Directing Asha’s Braids in Disney’s Wish](https://disneyanimation.com/publications/art-directing-asha-s-braids-in-disney-s-wish/)
-- The Godot prototype used toon diffuse and specular shading for matte, metal, and gem materials. The browser uses a shader approximation of the warm key and cool rim, an unlit finish for small details, and a silhouette pass for selected meshes. CSS supplies the background. Compare the large light and dark planes first. Compare exact colors on the same renderer and device with matching lighting and exposure. [Godot spatial shaders](https://docs.godotengine.org/en/4.7/tutorials/shaders/shader_reference/spatial_shader.html) · [Khronos WebGL 2](https://registry.khronos.org/webgl/specs/2.0.0/)
+- Both stages use an orthographic camera. The native Unreal material reads the original pigments and surface normals to paint cheek and nose planes, cloth, metal, and gems under the selected lighting preset. A short camera depth range keeps the fine layers of the eyes distinct. Compare silhouette, shading planes, and gear placement in both views. [Unreal orthographic cameras](https://dev.epicgames.com/documentation/en-us/unreal-engine/orthographic-camera-in-unreal-engine) · [Khronos WebGL 2](https://registry.khronos.org/webgl/specs/latest/2.0/)
+
+## Open the Unreal character studio
+
+Install Unreal Engine 5 with Epic Games Launcher. The studio was tested on Windows with Unreal Editor 5.8.4 using Epic’s Python Editor Script and Interchange plugins. Install Node.js 18.3 or later for the mesh exporter. Run the following from the source checkout. [Epic installation guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/install-unreal-engine) · [Scripting the Unreal Editor](https://dev.epicgames.com/documentation/en-us/unreal-engine/scripting-the-unreal-editor-using-python)
+
+```powershell
+python -B -m graphics.studio
+```
+
+On Windows you can also double-click [Open Unreal Studio](../graphics/Open%20Unreal%20Studio.cmd). The launcher opens the game in your browser and a private working project in Unreal Editor. Change your appearance or gear, start a story, advance a Life Paths birthday, or load a slot. Each completed edit produces two native mesh imports, one for the portrait and one for the full body. The game stays responsive during import. Source-checkout studio campaigns persist under `.runtime/unreal-session/`. Closing the studio removes the temporary meshes. Supply `--editor` for a custom engine location. For the local model use an existing installation or pass `--runtime` with its storyteller directory. Use `--built-in` for built-in narration.
+
+In a studio session, expand **Unreal camera** beneath a game portrait to see the editor’s square capture. Switch to **Full body** or **Loadout** for the second camera. Each image belongs to one appearance and revision. When an edit is waiting for Unreal, the panel shows its status and the interactive game portrait stays available.
+
+In Unreal Editor, open the **Brackenreach** menu to switch between **Portrait** and **Full body**. Choose **Side view** to check the nose, jaw, and weapon grip. Choose **Back view** to check the hair under a hat, cloak, and quiver. **Three-quarter view** restores the original angle.
+
+The studio redraws a stationary character when you move the camera or change the look. If the asset drawer covers the figure after an import, press **Ctrl+Space** to tuck it away. To give Qwen more graphics memory, close the **Unreal Editor window** and keep the launcher open. You can take the next turn in the same browser tab. The game switches back to its interactive character view and keeps your storyteller and save open. Close the launcher when you have finished playing.
+
+For the installed Windows game, select **Add the Unreal Studio shortcut** during setup. Close the regular game, then start **Brackenreach (Unreal Studio)**. This edition uses the installed game’s six slots and existing storyteller. Install UE5 and Node.js separately to use the shortcut.
+
+The exchange contains posed geometry, normals, materials, attachment locations, and camera framing. Shape and pose changes are evaluated by the game before export. The result is a pair of static meshes. Character names, free-text descriptions, journals, and model files stay out of them. The player installer runs independently of the editor.
+
+For repeatable art review, export a fictional character and open the [studio project](../graphics/unreal/BrackenreachStudio.uproject).
+
+```powershell
+node graphics/exchange/export-character.js --fixture keeper --pair .runtime/unreal-exchange/keeper
+```
+
+In the editor’s Output Log run `py import portrait_studio as studio; studio.build()`. Switch cameras with `py studio.view('loadout')`. Take a native square with `py studio.capture('loadout', 1024)`, or use size 152 to compare at journal scale. Captures go beneath the project’s Saved/Screenshots directory. The other fixtures are `vanguard` and `wayfinder`. To inspect the exchange without the editor, use `python -B -m graphics.studio --exchange-only --built-in` and open the printed directory during the session.
 
 ## Reproduce a comparison
 
@@ -44,7 +72,7 @@ Use the Appearance and Equipment controls for a quick visual pass. For scripted 
 
 1. Keep the character record, outfit, viewport crop, and renderer version with the captures. Take a PNG of the same square character stage in **Portrait** and **Loadout** or **Full body**. Check the builder and the campaign character card as well.
 2. Use **Reset angle** for the default **−19°** yaw. The rotation controls move in 30° increments. Use three right turns for **71°**, three left turns from reset for **−109°**, and six right turns from reset for **161°**. Inspect the full orbit when an attachment disappears or shows through another surface.
-3. For a Godot comparison scene, use a square `SubViewport` and an orthogonal `Camera3D` with height kept fixed. Apply the chosen yaw to the parent character node. Use `portrait_y` or `full_y` from the mesh’s framing values as the camera target. Put the camera five units in front of the target and raise it by `0.14` for the portrait or `0.48` for the loadout. Set `Camera3D.size` to the corresponding `portrait_size` or `full_size`, which describes the visible height at a square aspect. Match the warm key direction and cool rim, and write down the light and exposure settings. [Godot viewports](https://docs.godotengine.org/en/4.7/tutorials/rendering/viewports.html) · [Camera3D](https://docs.godotengine.org/en/4.7/classes/class_camera3d.html) · [Godot environments and post-processing](https://docs.godotengine.org/en/4.7/tutorials/3d/environment_and_post_processing.html)
+3. In Unreal, compare the same exported portrait and loadout in the studio cameras. Their widths and look targets come from the mesh snapshot. Use the same outfit, light, pose, and square image size for before-and-after captures. Check the lit cheek and the hair part to confirm the camera side.
 
 ## Visual priorities
 

@@ -21,7 +21,24 @@ class ReleaseCheckTests(unittest.TestCase):
         expected = ["CREDITS.md", "LICENSE"]
         for folder in ("brackenreach", "static"):
             expected.extend(path.relative_to(root).as_posix() for path in (root / folder).iterdir() if path.is_file())
+        expected.extend((
+            "graphics/studio.py", "graphics/unreal-preview.css", "graphics/unreal-preview.js",
+            "graphics/exchange/glb.js", "graphics/exchange/export-character.js",
+            "graphics/unreal/BrackenreachStudio.uproject", "graphics/unreal/Config/DefaultEngine.ini",
+            "graphics/unreal/Content/Python/init_unreal.py", "graphics/unreal/Content/Python/portrait_studio.py",
+            "graphics/unreal/Content/Python/studio_backdrop.py", "graphics/unreal/Content/Python/studio_frame.py",
+            "graphics/unreal/Content/Python/studio_illustration.py",
+        ))
         self.assertCountEqual(manifest, expected)
+
+    def test_unreal_shortcut_is_opt_in_and_uses_the_installed_game(self):
+        setup = (check_release.ROOT / "installer/Brackenreach.iss").read_text(encoding="utf-8")
+        task, = (line for line in setup.splitlines() if line.startswith('Name: "unrealstudio"'))
+        self.assertIn("Flags: unchecked", task)
+        icon, = (line for line in setup.splitlines() if "Tasks: unrealstudio" in line)
+        self.assertIn(r'Filename: "{app}\python\python.exe"', icon)
+        self.assertIn('Parameters: "-B -m graphics.studio --installed"', icon)
+        self.assertIn(r'WorkingDir: "{app}\game"', icon)
 
     def test_packaged_web_assets_have_local_routes(self):
         paths = {path.name for path in (check_release.ROOT / "static").iterdir() if path.is_file()}

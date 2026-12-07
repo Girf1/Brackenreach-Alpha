@@ -11,7 +11,7 @@ from zipfile import BadZipFile
 
 from . import app
 from .model_process import open_isolated_model, run_isolated_model
-from .model_setup import ENGINE_EXECUTABLE, MODEL_ASSETS, setup_engine, setup_models, worker_libraries
+from .model_setup import ENGINE_EXECUTABLE, MODEL_ASSETS, engine_directory, setup_engine, setup_models, worker_libraries
 from .narrator import Narrator, configured_timeout
 
 
@@ -145,14 +145,20 @@ class LocalStoryteller:
             self.lock.release()
 
 
+def cached_engines(runtime):
+    layouts = (("vulkan", True), ("cpu", True), ("vulkan", False))
+    return [(backend, managed) for backend, managed in layouts
+            if (engine_directory(runtime, backend, managed=managed) / ENGINE_EXECUTABLE).is_file()]
+
+
 def get_local_model(runtime, *, install):
-    backends = ("vulkan", "cpu") if install else ("vulkan",)
-    for backend in backends:
+    layouts = (("vulkan", True), ("cpu", True)) if install else cached_engines(runtime)
+    for backend, managed in layouts:
         try:
-            executable = setup_engine(runtime, backend, install=install)
+            executable = setup_engine(runtime, backend, install=install, managed_cache=managed)
             print(f"Starting the local storyteller (Qwen2.5 7B, {backend})…", flush=True)
-            completion = LocalStoryteller(runtime, executable, cpu=backend == "cpu", recover_resident=install)
-            if (install and completion.start_resident()) or completion(
+            completion = LocalStoryteller(runtime, executable, cpu=backend == "cpu", recover_resident=True)
+            if completion.start_resident() or completion(
                 "Reply with the requested word.", "Reply with ready.", 8, 0.0,
             ):
                 return completion
@@ -170,8 +176,9 @@ def local_narrator(runtime=RUNTIME, *, install=False):
     if os.name != "nt":
         yield Narrator()
         return
-    if not install and not ((runtime / "engine" / ENGINE_EXECUTABLE).is_file() and
-                            all((runtime / "models" / asset.name).is_file() for asset in MODEL_ASSETS)):
+    if not install and (not cached_engines(runtime) or
+                        not all((runtime / "models" / asset.name).is_file() for asset in MODEL_ASSETS)):
+        print("No complete local storyteller cache found. Using built-in narration.", flush=True)
         yield Narrator()
         return
 

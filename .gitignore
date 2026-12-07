@@ -19,3 +19,8 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .DS_Store
+/graphics/unreal/Binaries/
+/graphics/unreal/DerivedDataCache/
+/graphics/unreal/Intermediate/
+/graphics/unreal/Saved/
+/graphics/unreal/Content/BrackenreachStudio/

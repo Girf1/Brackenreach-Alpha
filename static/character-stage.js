@@ -60,7 +60,10 @@ window.BrackenreachCharacterStage = (() => {
       vec3 key = normalize(vec3(-.50, .74, .48));
       vec3 rim = normalize(vec3(.68, .38, -.62));
       float sunlight = max(dot(normal, key), 0.0);
-      float facet = smoothstep(.06, .19, sunlight) * .66 + sunlight * .34;
+      // Separate shadow, turning planes and direct light. A single early step
+      // flattened the cheek and brow into the same value as the forehead.
+      float facet = .48 * smoothstep(-.13, .24, dot(normal, key))
+                  + .34 * smoothstep(.27, .70, sunlight) + .18 * sunlight;
       vec3 fillTint = vec3(.59, .61, .73);
       vec3 keyTint = vec3(1.18, 1.13, 1.03);
       vec3 rimTint = vec3(.15, .21, .40);

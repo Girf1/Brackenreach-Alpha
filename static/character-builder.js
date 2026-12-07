@@ -145,6 +145,7 @@ window.BrackenreachCharacter = (() => {
     }
     const picture = display.querySelector('.character-art');
     picture.dataset.grounded = String(Boolean(hero.grounded));
+    if (hero.studio_look) picture.dataset.studioLook = hero.studio_look; else delete picture.dataset.studioLook;
     picture.dataset.lifeStage = hero.visual.life_stage || hero.profile?.life_stage || 'adult';
     const identity = [hero.name, hero.race, hero.class, hero.subclass, hero.gender].filter(Boolean).join(', ');
     const features = Array.isArray(hero.visual_summary) ? hero.visual_summary.join(', ') : '';
