@@ -112,7 +112,8 @@ class ModelSetupTests(unittest.TestCase):
     def test_offline_studio_starts_a_verified_managed_cache_with_the_bundled_worker(self):
         from graphics import studio
 
-        runtime = self.destination.parent
+        # Hosted Windows runners may spell TEMP with an 8.3 alias. Model sys.executable's canonical path.
+        runtime = self.destination.parent.resolve()
         asset = self.engine_asset(ENGINE_EXECUTABLE, "llama.dll", "llama-server.exe")
         weights = runtime / "models" / self.asset.name
         weights.parent.mkdir()
