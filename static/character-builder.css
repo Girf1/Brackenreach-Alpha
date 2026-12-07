@@ -66,7 +66,7 @@
 .builder-controls { min-width: 0; }
 .builder-fields { min-width: 0; border: 0; margin: 1.15rem 0 0; padding: 0; }
 .builder-field { display: grid; align-content: start; gap: .36rem; min-width: 0; }
-.builder-gender-field, .builder-customization-field { margin-top: .85rem; }
+.builder-gender-field { margin-top: .85rem; }
 .character-dialog[data-character-mode='grounded']:not([data-portrait-chosen='true']) .builder-preview { display: none; }
 .builder-field label { color: var(--text); font-weight: 650; font-size: .875rem; }
 .builder-field select, .builder-field input { width: 100%; min-width: 0; }

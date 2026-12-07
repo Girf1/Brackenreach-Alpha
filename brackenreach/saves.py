@@ -120,7 +120,7 @@ def restart(db, slot, expected_id, expected_version):
     premise = route.get("premise")
     if premise:
         state = story.new_story(hero, premise, open_story=route.get("style") == "open",
-                                character_focus=route.get("character_focus"))
+                                character_focus=route.get("character_focus"), play_mode=route.get("play_mode"))
     else:
         state = game.new_game(hero["name"], hero)
     new_id = uuid4().hex

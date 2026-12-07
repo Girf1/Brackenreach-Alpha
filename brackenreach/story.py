@@ -5,7 +5,7 @@ import math
 import random
 import re
 
-from . import character_profile, spellbook
+from . import character_profile, life_paths, spellbook, tabletop
 from .story_safety import is_sfw
 
 
@@ -14,6 +14,11 @@ LABELS = {
     "business": "Business simulation",
     "adventure": "Tabletop adventure",
     "general": "Open story",
+}
+PLAY_MODES = {"tabletop": "Tabletop Adventure", "life_paths": "Life Paths", "free_roam": "Free Roam"}
+DEFAULT_PREMISES = {
+    "tabletop": "At dusk, a bell rings beneath a sealed mountain pass. A courier has vanished on the far side.",
+    "life_paths": "An ordinary life begins. The people you spend time with and the choices you make shape the years ahead.",
 }
 FINISHED_SCENES = {"complete", "defeated"}
 MILLION_DOLLAR_MILESTONE = "Your business reached a fictional valuation of one million dollars."
@@ -224,7 +229,12 @@ def _scene(text, mode):
     return "An Unwritten Scene", "The Opening Scene", "There's room to decide what happens first. Introduce someone, set a place, or put your character into motion."
 
 
-def plan(premise, *, open_story=False):
+def plan(premise, *, open_story=False, play_mode=None):
+    if play_mode:
+        return {"mode": "adventure" if play_mode == "tabletop" else "general", "mode_label": PLAY_MODES[play_mode],
+                "play_mode": play_mode, "style": "open", "title": PLAY_MODES[play_mode],
+                "location": {"tabletop": "At the table", "life_paths": "Life journal", "free_roam": "Your world"}[play_mode],
+                "description": ""}
     if open_story:
         return {"mode": "general", "mode_label": LABELS["general"], "style": "open",
                 "title": "Your Story", "location": "Open story", "description": ""}
@@ -239,13 +249,17 @@ def plan(premise, *, open_story=False):
     return route
 
 
-def new_story(hero, premise, *, open_story=False, character_focus=None):
-    route = plan(premise, open_story=open_story)
+def new_story(hero, premise, *, open_story=False, character_focus=None, play_mode=None):
+    route = plan(premise, open_story=open_story, play_mode=play_mode)
     state = {"hero": hero, "status": "active", "story": {**route, "premise": premise},
              "clues": [], "outcome": None, "turn": 0}
-    if open_story:
+    if route.get("style") == "open":
         if character_focus:
             state["story"]["character_focus"] = character_focus
+        if play_mode == "life_paths":
+            life_paths.start(state)
+        elif play_mode == "tabletop":
+            tabletop.start(state)
         if magic := spellbook.start(hero):
             state["magic"] = magic
         return state
@@ -257,6 +271,12 @@ def new_story(hero, premise, *, open_story=False, character_focus=None):
 def opening(state):
     route = state["story"]
     hero = state["hero"]["name"]
+    if route.get("play_mode") == "life_paths":
+        return life_paths.opening(state)
+    if route.get("play_mode") == "tabletop":
+        return f"{route['premise']}\n\nWhat does {hero} try first?"
+    if route.get("play_mode") == "free_roam":
+        return f"{route['premise']}\n\nWhere does {hero} begin?"
     if route.get("style") == "open":
         return f"Your story starts with the premise you wrote. What does {hero} do first?"
     if route["mode"] == "general" and route["title"] == "An Unwritten Scene":
@@ -336,9 +356,11 @@ def _open_dashboard(state):
         elif "life_stage" in profile:
             stats.append(_stat("Life stage", character_profile.STAGES[profile["life_stage"]]))
     if profile.get("goal"):
-        stats.append(_stat("Starting goal", profile["goal"]))
+        stats.append(_stat("Personal goal" if state["story"].get("play_mode") == "free_roam" else "Starting goal",
+                           profile["goal"]))
     if profile.get("ties"):
-        stats.append(_stat("Starting connections", profile["ties"]))
+        stats.append(_stat("Family and connections" if state["story"].get("play_mode") == "free_roam" else "Starting connections",
+                           profile["ties"]))
     if profile.get("starting_resources"):
         stats.append(_stat("Starting resources", profile["starting_resources"]))
     return {"heading": heading, "stats": stats} if stats else None
@@ -346,11 +368,21 @@ def _open_dashboard(state):
 
 def describe(state):
     route = state["story"]
+    play_mode = route.get("play_mode")
+    if play_mode == "life_paths":
+        return {**life_paths.describe(state), "play_mode": play_mode}
     if route.get("style") == "open":
-        return {"chapter": route["title"], "location": route["location"], "description": route["description"],
+        view = {"chapter": route["title"], "location": route["location"], "description": route["description"],
                 "objective": route["premise"], "status": state["status"], "hero": state["hero"],
                 "clues": state["clues"], "outcome": state["outcome"], "suggestions": [],
                 "encounter": None, "story": route, "dashboard": _open_dashboard(state), "magic": state.get("magic")}
+        if play_mode:
+            view["play_mode"] = play_mode
+            if goal := state["hero"].get("profile", {}).get("goal"):
+                view["objective"] = goal
+        if play_mode == "tabletop":
+            view.update(tabletop.describe(state))
+        return view
     partner = route.get("partner", "Mira")
     objectives = {"relationship": f"Get to know {partner} at a pace that works for both of you.",
                   "business": "Find customers and build a sustainable business.",
@@ -595,14 +627,22 @@ def resolve(state, action, intent):
         return _result("This scene has come to a close.")
     state["turn"] += 1
     if state["story"].get("style") == "open":
+        play_mode = state["story"].get("play_mode")
+        if play_mode == "life_paths":
+            if result := life_paths.resolve(state, action):
+                return {**result, "authoritative": True}
+        elif play_mode == "free_roam" and (detail := character_profile.edit_free_roam_detail(state["hero"], action)):
+            return {**_result(detail, [detail]), "authoritative": True}
         if result := spellbook.resolve(state, action) or spellbook.resolve_check(state, action):
-            return result
+            return {**result, "authoritative": True} if play_mode == "tabletop" else result
         if is_recall(action):
             age = state["hero"].get("profile", {}).get("age")
             if age is not None and CURRENT_AGE.fullmatch(action):
                 return _result(f"You are {age} years old.")
             return _result("You can look back through your story journal.")
-        if age_update := character_profile.age_up(state["hero"], action):
+        if play_mode == "tabletop" and (result := tabletop.resolve(state, action)):
+            return {**result, "authoritative": True}
+        if play_mode != "life_paths" and (age_update := character_profile.age_up(state["hero"], action)):
             _remember(state, age_update)
             return _result(age_update, [age_update])
         return _result("Your move is recorded. Describe what happens next to continue.")

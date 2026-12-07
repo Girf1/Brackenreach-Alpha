@@ -1,3 +1,67 @@
+.play-mode-dialog { width: min(59rem, calc(100% - 2rem)); }
+.mode-frame { gap: 1.1rem; }
+.mode-frame .eyebrow, .story-setup-frame .eyebrow, .builder-top .eyebrow { margin-bottom: .3rem; font: 650 .75rem/1.35 'Segoe UI', sans-serif; letter-spacing: .12em; }
+.mode-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.mode-option {
+  --accent: #edc68f;
+  display: grid; align-content: start; grid-template-rows: auto auto 1fr; gap: .55rem;
+  padding: 0 0 1rem; overflow: hidden; text-align: left;
+  border: 1px solid #687066; border-radius: .45rem; background: #17221f; color: #f4ebd9;
+}
+.mode-option[data-play-mode='life_paths'] { --accent: #a1d5b7; }
+.mode-option[data-play-mode='free_roam'] { --accent: #c8bfef; }
+.mode-option:hover, .mode-option:focus-visible { border-color: var(--accent); background: #24312a; }
+.mode-option strong { padding-inline: .95rem; font: 500 clamp(1.2rem, 2.3vw, 1.55rem)/1.18 var(--serif); color: var(--accent); }
+.mode-option > span:last-child { padding-inline: .95rem; color: #e2e2d5; font-size: .91rem; line-height: 1.46; }
+.mode-art { display: grid; place-items: center; position: relative; height: 7.4rem; overflow: hidden; isolation: isolate; border-bottom: 1px solid #77836a5c; }
+.mode-art::before, .mode-art::after, .mode-art i::before, .mode-art i::after { content: ''; position: absolute; }
+.art-tabletop { background: radial-gradient(circle at 69% 24%, #ffdd91 0 5%, transparent 5.6%), linear-gradient(172deg, #654968, #d4947f 68%, #dfae86); }
+.art-tabletop::before { inset: 18% 0 0; background: #654f65; clip-path: polygon(0 80%, 19% 42%, 31% 55%, 56% 4%, 81% 65%, 92% 47%, 100% 55%, 100% 100%, 0 100%); }
+.art-tabletop::after { inset: 46% 0 0; background: #333e47; clip-path: polygon(0 56%, 17% 42%, 34% 50%, 55% 83%, 71% 67%, 83% 33%, 100% 53%, 100% 100%, 0 100%); }
+.art-tabletop i { position: absolute; left: 18%; bottom: 25%; width: 9%; height: 30%; background: #353744; }
+.art-tabletop i::before { inset: -15% -17% 88%; background: #353744; clip-path: polygon(0 0, 21% 0, 21% 50%, 40% 50%, 40% 0, 61% 0, 61% 50%, 80% 50%, 80% 0, 100% 0, 100% 100%, 0 100%); }
+.art-tabletop i::after { inset: 14% 38% 65%; border-radius: 50% 50% 0 0; background: #f1c490; }
+.art-life { background: radial-gradient(ellipse at 74% 20%, #decb91, transparent 26%), linear-gradient(160deg, #87b698, #e4cc8a); }
+.art-life::before, .art-life::after { width: 125%; height: 77%; bottom: -39%; border-radius: 50%; background: #567863; transform: rotate(-9deg); }
+.art-life::after { bottom: -50%; transform: rotate(10deg); background: #2f5547; }
+.art-life i { position: absolute; top: 13%; width: 58%; height: 72%; }
+.art-life i::before { inset: 0; background: radial-gradient(ellipse at 25% 47%, #387560 0 20%, transparent 21%), radial-gradient(ellipse at 48% 36%, #477c5f 0 30%, transparent 31%), radial-gradient(ellipse at 71% 50%, #537f56 0 24%, transparent 25%); }
+.art-life i::after { inset: 30% 15% 0; background: #344b38; clip-path: polygon(47% 57%, 20% 27%, 44% 46%, 41% 8%, 53% 47%, 77% 24%, 56% 58%, 57% 86%, 64% 100%, 39% 100%, 46% 87%); }
+.art-roam { background: radial-gradient(circle at 18% 25%, #e3d8ee 0 1px, transparent 2px), radial-gradient(circle at 82% 42%, #f2d5bc 0 1px, transparent 2px), linear-gradient(154deg, #38465e, #665a83 54%, #997d93); }
+.art-roam::before { width: 5.4rem; aspect-ratio: 1; border: 1px solid #e8d3b9b3; border-radius: 50%; box-shadow: 0 0 0 .32rem #d8ccea22, 0 0 0 .4rem #e8d3b966; }
+.art-roam i { width: 4.9rem; aspect-ratio: 1; transform: rotate(20deg); background: conic-gradient(#f3debc 0 45deg, #a6b4d0 45deg 90deg, #eee0d1 90deg 135deg, #aa8dac 135deg 180deg, #f3debc 180deg 225deg, #ad95b6 225deg 270deg, #f3debc 270deg 315deg, #a6b4d0 315deg); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.mode-back { display: flex; justify-content: flex-start; }
+
+.shell[data-story-mode='life_paths'] {
+  --panel: #1c2c28; --panel-deep: #172722; --line: #49655a; --gold: #b1d5a2;
+  --gold-pale: #d7eac2; --sage: #a7d7c2; --muted: #b9cfc1;
+}
+[data-story-mode='life_paths'] .chapter {
+  border-color: #627966;
+  background: radial-gradient(ellipse at 82% 12%, #9bb17255, transparent 55%), linear-gradient(130deg, #203e36, #415c48);
+}
+[data-story-mode='life_paths'] .player-line { background: var(--panel-deep); border-left-color: var(--sage); }
+[data-story-mode='life_paths'] .suggestions button { background: var(--panel); border-color: var(--line); color: var(--text); }
+[data-story-mode='life_paths'] .suggestions button:hover { border-color: var(--sage); }
+.life-choices { display: grid; gap: .4rem; margin-top: .75rem; }
+.life-choices details { border-top: 1px solid var(--line); }
+.life-choices summary { padding: .55rem .12rem; color: var(--gold-pale); font-size: .9rem; font-weight: 650; cursor: pointer; }
+.life-choices summary:focus-visible { outline: 2px solid var(--sage); outline-offset: 1px; }
+.life-choices .suggestions { margin: 0 0 .55rem; }
+.roam-edits { margin-top: .75rem; border-top: 1px solid var(--line); padding-top: .55rem; }
+.roam-edits summary { color: var(--gold-pale); font-weight: 650; cursor: pointer; }
+.roam-edits form { display: grid; gap: .45rem; margin-top: .65rem; }
+.roam-edits label { color: var(--muted); font-size: .85rem; }
+.roam-edits select, .roam-edits textarea { width: 100%; color: var(--text); background: var(--panel-deep); border: 1px solid var(--line); padding: .5rem; }
+@media (max-width: 680px) {
+  .mode-options { grid-template-columns: minmax(0, 1fr); }
+  .mode-option { grid-template-columns: 5.6rem minmax(0, 1fr); grid-template-rows: auto 1fr; gap: .24rem .7rem; padding: 0 .75rem 0 0; }
+  .mode-art { height: 100%; min-height: 5.5rem; grid-row: 1 / span 2; border-bottom: 0; }
+  .mode-option strong { padding: .55rem 0 0; }
+  .mode-option > span:last-child { padding: 0 0 .55rem; font-size: .85rem; }
+  .art-roam::before { width: 3.7rem; } .art-roam i { width: 3.5rem; }
+}
+
 .story-setup-dialog { width: min(40rem, calc(100% - 1.5rem)); }
 .story-setup-frame { gap: .92rem; padding: clamp(1rem, 4vw, 1.7rem); }
 .story-setup-frame textarea { font-size: 1rem; line-height: 1.45; }

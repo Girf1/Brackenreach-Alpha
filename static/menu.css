@@ -133,3 +133,9 @@
   .masthead .button { min-height: 2.25rem; padding-inline: .55rem; }
   .save-slot-actions { flex-direction: column; align-items: flex-end; }
 }
+
+@media (max-width: 500px) {
+  .masthead-inner { flex-wrap: wrap; padding-block: .5rem; gap: .25rem .75rem; }
+  .masthead-actions { margin-left: auto; }
+  .game-slot { white-space: normal; line-height: 1.2; text-align: right; }
+}
