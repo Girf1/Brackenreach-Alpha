@@ -31,5 +31,7 @@ jobs:
         run: python -B -m unittest discover -s quality -p '*.py'
       - name: Verify campaign flow
         run: python -B -m quality.scenarios --dry-run
+      - name: Verify Unreal mesh exchange
+        run: node --test graphics/exchange/exchange-check.js
       - name: Verify release source
         run: python -B installer/check_release.py
