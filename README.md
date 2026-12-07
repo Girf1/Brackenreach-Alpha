@@ -4,7 +4,7 @@ My favorite moment in a roleplaying game is the pause after someone asks, “Wai
 
 > **Still in Alpha.** I’m one person making this, and the character art is still finding its feet. If you come away with one story you can’t wait to tell somebody, that’s the part I care about most.
 
-[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.4.0-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.4.1-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
 ## Choose how to play
 
@@ -50,6 +50,8 @@ If a turn misunderstands what you meant, **Give feedback** saves a note on your 
 With Python 3.10 or later, run **Play Brackenreach.cmd** or `python -B -m brackenreach --open` from the project folder. The rules, storyteller, and campaign storage are in `brackenreach/`, and the browser interface is in `static/`. Run `installer/Build-Installer.ps1` in PowerShell with Python on `PATH` to build the Windows setup under `.runtime/installer/`.
 
 ### Character graphics
+
+Give someone a crooked nose, hooded eyes, and one permanently skeptical brow. In **Appearance**, write the look in your own words or pick each feature yourself. Choose where the hair parts, add a colored streak, and compare the portrait in studio, amber, or overcast light. Your character keeps those features when they age or change outfits.
 
 The portrait and full-body view use the same 3D character. The shoulders, elbows, wrists, hips, knees, ankles, and head attach to a shared rig. A change to your character’s build, life stage, or ancestry carries into both views. The close-up and full-body views use separate camera framing, and held gear appears in the full-body view.
 

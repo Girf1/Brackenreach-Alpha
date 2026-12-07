@@ -26,6 +26,8 @@ This work includes material taken from the System Reference Document 5.1 (“SRD
 
 ## Design and development references
 
+Fenlatch Games created the facial profiles, hair variations, portrait lighting presets, and four-character comparison for this update. The painterly rendering references below informed how the game groups light and shadow at small portrait sizes.
+
 - **Candywriter, LLC.** The description of *BitLife* was a design reference for how education, work, and relationships can unfold year by year. Brackenreach’s Life Paths rules, events, and interface were written for this game. [BitLife product listing](https://apps.apple.com/us/app/bitlife-life-simulator/id1374403536)
 - **Wizards of the Coast.** The description of play in the Basic Rules informed the sequence of player action, uncertain outcome, and narration in Tabletop Adventure. [Playing the Game](https://www.dndbeyond.com/sources/dnd/br-2024/playing-the-game)
 
