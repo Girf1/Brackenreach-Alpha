@@ -131,6 +131,12 @@ ASK_CHOICES = re.compile(
     r"^(?:what (?:can|could|should) (?:i|we) do(?: here| next)?|what are (?:my|our|the) (?:options|choices))"
     r"[?.!]*$", re.I,
 )
+PLAYER_LOOK_TOPIC = re.compile(
+    r"\b(?:do i (?:look|resemble)|i (?:look like|am wearing|was wearing)|describe (?:me|myself)|"
+    r"recogni[sz]e me|(?:take|snap) a selfie|(?:look|peer|glance|gaze) (?:at|in|into) (?:a|the) mirror|"
+    r"my (?:\w+ ){0,2}(?:face|nose|eyes?|eyelids?|brows?|eyebrows?|hair|skin|features|outfit|"
+    r"portrait|reflection|appearance))\b", re.I,
+)
 SCENE_JUMP = re.compile(
     r"\b(?:fast[- ]forward|time skip|skip (?:ahead|to)|jump ahead|cut to|take the scene to|"
     r"pick up (?:again )?(?:after|at|on))\b",
@@ -505,7 +511,10 @@ class Narrator:
             "comparisons when their intended meaning is clear. Return only a JSON object. A key is a field in presets, "
             "and its value is [preset ID, zero-based phrase index]. For example, for phrase 0 'hair like fresh snow' "
             "with white among the hair_color presets, return {\"hair_color\":[\"white\",0]}. Choose only traits "
-            "described for the player. Skip denied traits, ambiguous alternatives, props, and unsupported features."
+            "described for the player. Keep nose and eye shape distinct from face shape, and eyelid shape distinct "
+            "from iris color. A colored streak changes hair_streak only. A part changes hair_part only. "
+            "Use lighting only for the portrait illumination. Skip denied traits, ambiguous alternatives, props, "
+            "and unsupported features."
         )
         output = self.complete(prompt, {"phrases": phrases, "presets": choices}, limit=128, temperature=0.0, raw=True)
         if not output:
@@ -662,12 +671,17 @@ class Narrator:
                 "Leave the player's next move open. The game records dice, wounds and spell costs."
             )
         portrait = hero.get("visual_summary") if freeform else None
+        # The NPC reacting to an ordinary move does not need the player's facial measurements.
+        share_portrait = portrait and (action is None or PLAYER_LOOK_TOPIC.search(action) or
+                                      (hero_name and hero_name.casefold() in action.casefold()))
         if freeform and hero.get("profile"):
             profile = dict(hero["profile"])
             if portrait and profile.get("appearance"):
-                details = portrait_description.interpret(profile.pop("appearance"), character.APPEARANCE)["unresolved"]
-                if details:
-                    profile["appearance"] = "; ".join(details)
+                description = profile.pop("appearance")
+                if share_portrait:
+                    details = portrait_description.interpret(description, character.APPEARANCE)["unresolved"]
+                    if details:
+                        profile["appearance"] = "; ".join(details)
             if profile:
                 turn["character_profile"] = profile
             cue = (cue + " " if cue else "") + (
@@ -744,11 +758,12 @@ class Narrator:
                             "the group's name, a colon, then only its first priority. No lead-in or extra speakers.")
                 elif MULTIPLE_ANSWERS.search(requested):
                     cue += " Cover every person or question, one concise answer each. Omit all description."
-        if portrait:
-            turn["reviewed_portrait"] = portrait
+        if share_portrait:
+            turn["player_portrait"] = {"owner": hero_name, "features": portrait}
             cue = (cue + " " if cue else "") + (
-                "The reviewed_portrait records the player's current look after their edits. Prefer it for any listed trait "
-                "when an earlier portrait description disagrees. Keep unpictured details from character_profile."
+                "The traits in player_portrait belong exclusively to its named owner, the player. "
+                "Use the reviewed features for that person and give other people their own appearance. "
+                "Keep additional player details from character_profile."
             )
         if referee:
             prompt = ("Give one short sensory detail or NPC reaction anchored in the named target of the attempted move. "

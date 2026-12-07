@@ -12,6 +12,14 @@ CONTEXT = {
     "skin": r"skin(?: tone)?|complexion|scales",
     "eyes": r"eyes?|irises?|iris",
     "face": r"face|jaw(?:line)?|cheeks?|chin",
+    "nose_shape": r"nose|nasal bridge|nose bridge|bridge of (?:my|the) nose",
+    "eye_shape": r"eyes?|eyelids?|lids?|upper lids?",
+    "brow_shape": r"(?:eye)?brows?",
+    "hair_part": r"(?:hair )?part(?:ing)?",
+    "hair_streak": (r"(?:hair |fringe )?streaks?(?!\s+(?:on|in|down|across|through|along)\s+"
+                    r"(?:(?:my|the|his|her|their|one)\s+)?(?:cheeks?|face|skin|jacket|coat|shirt|cloak|sky)\b)"
+                    r"|hair highlights?"),
+    "lighting": r"(?:portrait |key |studio |booth )?light(?:ing)?|daylight",
     "face_detail": r"face|cheeks?|skin|nose|forehead|brow|chin|markings?",
     "adornment": r"face|ears?|cheeks?|nose|accessor(?:y|ies)",
     "style": r"clothes|clothing|outfit|jackets?|coats?|cloaks?|capes?|garb|shirts?|blouses?|robes?|tunics?|wrap|wears?|wearing",
@@ -22,7 +30,7 @@ CONTEXT = {
 ALIASES = {
     "hair": {
         "cropped": "short|cropped|close cropped|close cut|buzz cut|buzzed",
-        "swept": "swept|side swept|parted|combed back",
+        "swept": "swept|side swept|combed back",
         "long": "long|flowing|shoulder length|waist length",
         "braids": "braided",
         "bald": "shaved|bald",
@@ -78,6 +86,31 @@ ALIASES = {
         "round": "round|rounded|soft round",
         "long": "long|elongated|long narrow",
     },
+    "nose_shape": {
+        "straight": "straight|even", "aquiline": "aquiline|hooked|high bridged|roman",
+        "button": "button|snub|upturned", "broad": "broad|wide",
+        "crooked": "crooked|bent|off center",
+    },
+    "eye_shape": {
+        "almond": "almond|almond shaped", "hooded": "hooded|heavy lidded|heavy|tired|sleepy",
+        "round": "round|wide open|round shaped", "upturned": "upturned|upswept",
+    },
+    "brow_shape": {
+        "natural": "natural|soft", "straight": "straight|level|flat", "arched": "arched|high arched",
+        "skeptical": "skeptical|sceptical|asymmetric|asymmetrical|quizzical",
+    },
+    "hair_part": {
+        "natural": "natural|original", "left": "left|left side",
+        "center": "center|centre|middle", "right": "right|right side",
+    },
+    "hair_streak": {
+        "crimson": "red|crimson|scarlet|ruby", "silver": "silver|gray|grey|white",
+        "gold": "gold|golden|blond|blonde", "teal": "teal|turquoise|blue green",
+    },
+    "lighting": {
+        "studio": "studio|neutral|balanced", "amber": "amber|warm amber|golden|warm",
+        "overcast": "overcast|cloudy|cool|cold",
+    },
     "style": {
         "simple": "simple|plain|basic",
         "workwear": "practical|work|utility|canvas",
@@ -100,6 +133,7 @@ ALIASES = {
 DISTINCT = {
     "hair": {
         "cropped": "buzz cut|buzzed head|crew cut|pixie cut",
+        "swept": "parted hair|parted haircut|parted hairstyle|hair is parted",
         "bald": "bald|shaved head|clean shaven scalp|no hair",
         "curly": "curls|ringlets|afro",
         "braids": "braids|braided|plaits|cornrows|pigtail braids",
@@ -109,6 +143,13 @@ DISTINCT = {
         "locs": "locs|dreadlocks|microlocs",
         "undercut": "undercut|sidecut",
     },
+    "brow_shape": {"skeptical": "one raised brow|one raised eyebrow|one brow raised|one eyebrow raised|one eyebrow lifted"},
+    "hair_part": {
+        "left": "parted on the left|parted to the left|left parted",
+        "center": "parted in the middle|parted down the middle|center parted|centre parted|middle parted",
+        "right": "parted on the right|parted to the right|right parted",
+    },
+    "hair_streak": {"none": "no hair streak|no hair streaks|no streak|no streaks|no hair highlights|remove the streak"},
     "build": {
         "broad": "broad shouldered|wide shouldered|muscular",
         "slender": "slender|lanky|willowy",
@@ -158,11 +199,13 @@ GLUE = frozenset("i my me mine a an the they their its is are have has wear wear
 TONE_MODIFIERS = (
     "deep|bright|light|dark|dull|pale|warm|cold|cool|icy|soft|muted|glowing|vivid|rich|silver|white|black|gray|grey|"
     "brown|green|blue|golden|red|rose|purple|curly|swept|cropped|braided|long|straight|short|linen|wool|silk|leather|"
-    "canvas|woodland|formal|tailored|workwear|utility|casual|layered|blunt|messy|chin length|chin-length"
+    "canvas|woodland|formal|tailored|workwear|utility|casual|layered|blunt|messy|chin length|chin-length|"
+    "almond|hooded|heavy-lidded|upturned|round|amber|hazel|violet"
 )
 GAP = rf"(?:[- ]+(?:{TONE_MODIFIERS})){{0,3}}"
 AFTER = r"(?:\s*[:=]\s*|\s+(?:are|is|look|looks|colored|coloured|shaped|like|of)\s+(?:(?:now|currently)\s+)?)"
-AUXILIARY = {"face_detail": "none", "adornment": "none", "style": "simple", "clothing_color": "auto"}
+AUXILIARY = {"face_detail": "none", "adornment": "none", "style": "simple", "clothing_color": "auto",
+             "hair_streak": "none"}
 
 
 class Match(NamedTuple):
@@ -181,12 +224,17 @@ def _alternation(aliases):
 def _compile_rules():
     for field, options in ALIASES.items():
         noun = CONTEXT[field]
+        if field == "hair_color":
+            noun = rf"(?:{noun})(?![- ]+(?:streak|highlight)s?\b)"
+        location = (r"(?:\s+(?:in|through|across)\s+(?:(?:my|the|his|her|their)\s+)?(?:hair|fringe|braids|curls))?"
+                    if field == "hair_streak" else "")
         for option, aliases in options.items():
             term = rf"(?:{_alternation(aliases)})"
-            yield field, option, re.compile(rf"\b(?:{term}{GAP}[- ]+(?:{noun})|(?:{noun}){AFTER}{term})\b", re.I)
+            yield field, option, re.compile(rf"\b(?:{term}{GAP}[- ]+(?:{noun})|(?:{noun}){AFTER}{term})\b{location}", re.I)
     for field, options in DISTINCT.items():
         for option, aliases in options.items():
-            yield field, option, re.compile(rf"\b(?:{_alternation(aliases)})\b", re.I)
+            lead = r"(?:hair (?:is )?)?" if field == "hair_part" else ""
+            yield field, option, re.compile(rf"\b{lead}(?:{_alternation(aliases)})\b", re.I)
 
 
 RULES = tuple(_compile_rules())
@@ -233,6 +281,9 @@ def _local_matches(fragments):
                 if field not in best or rank > best[field][0]:
                     best[field] = (rank, Match(field, value, text, True, index), start, hit.end())
         for field, (_, match, start, end) in best.items():
+            if field == "hair" and match.option == "swept" and "hair_part" in best and "parted" in match.evidence.lower():
+                covered.setdefault(index, []).append((start, end))
+                continue
             if field == "eyes" and EYE_PAIR.search(fragment):
                 paired.append((match, start, end))
             found[field] = match
