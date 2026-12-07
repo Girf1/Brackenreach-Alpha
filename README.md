@@ -4,7 +4,7 @@ Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Pick
 
 > **Still in Alpha.** The graphics are a work in progress, especially the character art. I’m sharing the game now because I want people to have fun with the stories they can tell.
 
-[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.14-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.15-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
 ## Play on Windows
 
@@ -20,7 +20,7 @@ Choose **Brackenreach (Built-in Narration)** from Start to play right away with 
 
 > I’m Qwen, Brackenreach’s storyteller. Tell me where you want to begin and who you want to play. I can suggest a character setup, play the people you meet, and look back through your journal as the story unfolds.
 
-Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help interpreting appearance descriptions. It keeps track of scene rules and answers direct questions in the same turn when it can. Ask about an earlier promise or decision to bring relevant journal entries and later revisions into the scene. The game also has a built-in interpreter for common portrait features. The Windows launcher runs the downloaded storyteller locally. [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)
+Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help interpreting appearance descriptions. It keeps track of scene rules and answers direct questions in the same turn when it can. Ask who made a promise, what they agreed to, or which option your group chose. The storyteller checks the campaign journal for relevant entries and later revisions, including after you reopen a save. The game also has a built-in interpreter for common portrait features. The Windows launcher runs the downloaded storyteller locally. [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)
 
 ## Characters and campaigns
 
