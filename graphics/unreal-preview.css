@@ -1,0 +1,25 @@
+.unreal-camera {
+  min-width: 0;
+  color: var(--text, #eee5ce);
+  border-block: 1px solid var(--line, #465248);
+}
+.unreal-camera > summary {
+  padding: .5rem .15rem;
+  color: var(--gold-pale, #efdaa7);
+  font: 600 .875rem/1.35 system-ui, sans-serif;
+  cursor: pointer;
+}
+.unreal-camera > summary:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.unreal-camera > p {
+  margin: .25rem 0 .65rem;
+  font: .8rem/1.45 system-ui, sans-serif;
+}
+.unreal-camera > p:empty { display: none; }
+.unreal-camera > img {
+  display: block;
+  width: 100%;
+  max-width: 512px;
+  height: auto;
+  margin: 0 auto .6rem;
+  border-radius: .3rem;
+}
