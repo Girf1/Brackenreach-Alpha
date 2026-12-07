@@ -108,6 +108,75 @@ class ModelSetupTests(unittest.TestCase):
         self.assertSetEqual({path.name for path in binary.parent.iterdir()},
                             {ENGINE_EXECUTABLE, "llama-completion-impl.dll", "ggml-cpu-x64.dll"})
 
+    @unittest.skipUnless(os.name == "nt", "The installed storyteller runs in Windows AppContainer.")
+    def test_offline_studio_starts_a_verified_managed_cache_with_the_bundled_worker(self):
+        from graphics import studio
+
+        runtime = self.destination.parent
+        asset = self.engine_asset(ENGINE_EXECUTABLE, "llama.dll", "llama-server.exe")
+        weights = runtime / "models" / self.asset.name
+        weights.parent.mkdir()
+        weights.write_bytes(self.weights)
+        python_home = runtime / "bundle" / "python"
+        python_home.mkdir(parents=True)
+        for name in BUNDLED_PYTHON_FILES:
+            (python_home / name).touch()
+        (python_home / "python314._pth").write_text("python314.zip\n.\n..\\game\n", encoding="ascii")
+        script = runtime / "bundle" / "game" / "brackenreach" / "model_worker.py"
+        script.parent.mkdir(parents=True)
+        script.touch()
+        worker = Mock()
+        worker.receive.return_value = {"ready": True}
+        worker.request.return_value = {"text": "The balcony light glows."}
+        class ServerReached(Exception):
+            pass
+
+        def check_narrator(port, database, narrator):
+            self.assertTrue(narrator.enabled)
+            self.assertEqual(narrator.complete("Describe the stage.", {}), "The balcony light glows.")
+            self.assertIs(narrator.local_completion.worker, worker)
+            raise ServerReached
+
+        arguments = ["studio", "--installed", "--runtime", str(runtime), "--exchange-only", "--no-browser"]
+        with (patch.dict(os.environ, {"DND_AI_URL": "", "BRACKENREACH_DATA_DIR": str(runtime / "player")}),
+              patch.object(studio.sys, "argv", arguments), patch.object(studio.shutil, "which", return_value="node"),
+              patch.object(studio.app, "make_server", side_effect=check_narrator),
+              patch.dict("brackenreach.model_setup.ENGINES", {"vulkan": asset, "cpu": asset}),
+              patch("brackenreach.model_setup.MODEL_ASSETS", (self.asset,)),
+              patch("brackenreach.launch.MODEL_ASSETS", (self.asset,)),
+              patch("brackenreach.launch.sys.executable", str(python_home / "python.exe")),
+              patch("brackenreach.launch.WORKER_SCRIPT", script),
+              patch("brackenreach.launch.open_isolated_model") as isolated,
+              patch("brackenreach.launch.run_isolated_model", side_effect=AssertionError("Unexpected cold start")),
+              patch("brackenreach.model_setup.fetch", side_effect=AssertionError("Unexpected download"))):
+            isolated.return_value.__enter__.return_value = worker
+            for backend in ("vulkan", "cpu"):
+                with self.subTest(backend=backend):
+                    binary = setup_engine(runtime, backend)
+                    self.assertEqual(binary.parent.name, f"completion-engine-{LLAMA_VERSION}-{backend}")
+                    self.assertFalse((runtime / "engine").exists())
+                    with self.assertRaises(ServerReached):
+                        studio.main()
+                    args, kwargs = isolated.call_args
+                    self.assertEqual(kwargs["cwd"], binary.parent)
+                    self.assertEqual(args[0][-1], backend)
+                    self.assertIn(weights, kwargs["readable"])
+                    self.assertFalse(kwargs["scratch"].exists())
+                    binary.write_bytes(b"wrong")
+                    with studio.local_narrator(runtime, install=False) as unavailable:
+                        self.assertFalse(unavailable.enabled)
+                    self.assertEqual(binary.read_bytes(), b"wrong")
+                    binary.unlink()
+            manual = runtime / "engine"
+            manual.mkdir()
+            with ZipFile(runtime / "downloads" / asset.name) as package:
+                for name in (ENGINE_EXECUTABLE, "llama.dll"):
+                    (manual / name).write_bytes(package.read(name))
+            with self.assertRaises(ServerReached):
+                studio.main()
+            self.assertEqual(isolated.call_args.kwargs["cwd"], manual)
+            self.assertEqual(isolated.call_count, 3)
+
     def test_installed_engine_repairs_missing_or_modified_files_from_the_verified_archive(self):
         runtime = self.destination.parent
         asset = self.engine_asset(ENGINE_EXECUTABLE, "llama.dll", "llama-server.exe")
