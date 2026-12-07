@@ -1,10 +1,20 @@
 # Brackenreach
 
-Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Pick a premise, make a character, and decide what they do next. If the plan falls apart, at least your character gets a good story out of it.
+Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Take your chances at the tabletop, play a life one year at a time, or make a character with a goal only you could come up with. Each save gets its own rules and campaign journal.
 
 > **Still in Alpha.** The graphics are a work in progress, especially the character art. I’m sharing the game now because I want people to have fun with the stories they can tell.
 
-[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.3.15-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.4.0-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+
+## Choose how to play
+
+| Mode | What you do |
+| --- | --- |
+| **Tabletop Adventure** | Build an adventurer with ancestry, class, and gear. Say what you try. The narrator describes the outcome, and uncertain actions can come down to a d20 roll. |
+| **Life Paths** | Spend your time on school, work, wellbeing, or the people close to you. A paid shift can help with rent or tuition. Over the years you can earn a promotion, form a household, buy a home, or retire. You decide when to advance a year. |
+| **Free Roam** | Describe the situation you want to play. Choose your character’s age, family or other close ties, optional sex, interests, and goal. Use **Edit story details** during play if their plans or relationships change. |
+
+[See the mode picker and a turn from each mode](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.4.0-alpha)
 
 ## Play on Windows
 
@@ -12,7 +22,7 @@ Download **Brackenreach-Setup.exe** for 64-bit Windows. Setup downloads the offi
 
 Choose **Brackenreach (Built-in Narration)** from Start to play right away with the campaign rules and journal. Open stories have limited narration in this mode. Both shortcuts use the same save slots. Keep the launcher window open while you play in your browser, and close it before switching shortcuts.
 
-1. Choose **New Game**, pick a save slot, and describe your story.
+1. Choose **New Game**, pick an empty slot, and select a mode before creating your character. Use separate slots to try different ways to play. Choose **Load Game** to return to an existing campaign.
 2. Open **Appearance** to describe your character or change features one at a time. Try a different haircut, change the palette, and review the look before you begin. Switch between **Portrait** and **Full body**, or **Loadout** for tabletop characters. Drag the figure or use the rotation buttons to look around it.
 3. Write what your character says or does. The journal stores the conversation and your choices. Use **Continue** to resume or **Load Game** to pick a different slot.
 
@@ -24,7 +34,7 @@ Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help i
 
 ## Characters and campaigns
 
-- **Story characters** can start at a chosen age or life stage, with family, work, goals, or contacts. Player-declared time skips can advance their age or life stage.
+- **Story characters** can start at a chosen age or life stage. Free Roam supports time skips you describe yourself. In Life Paths, **Advance one year** updates your age and settles that year’s income and expenses.
 - **Tabletop characters** have ancestry, class, subclass, and equipment. They use Brackenreach’s d20 checks and can prepare spells where their class supports them. The full-body loadout adjusts the pose to your character’s proportions and shows how they carry their weapons and equipment. Ring mail, mantle trim, and clothing details carry between the portrait and loadout.
 - **3D character previews** use the head, body, and gear rig from the Godot graphics lab. Skin, scales, cloth, leather, and metal respond to the light as you turn the figure. Braids taper as they fall from the head and meet the edge of hats, helms, and hoods. The game uses the illustrated view when WebGL 2 is unavailable.
 - **Campaign journals** record decisions and conversations. Choose **Load earlier turns** to read older pages. Open pages stay available as you play, and saving feedback returns you to the turn you reviewed. **Continue** resumes the last selected campaign. **Load Game** opens a slot, and **Restart** returns that slot to its original character and premise.

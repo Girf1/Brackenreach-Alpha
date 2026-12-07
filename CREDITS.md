@@ -26,6 +26,9 @@ This work includes material taken from the System Reference Document 5.1 (“SRD
 
 ## Design and development references
 
+- **Candywriter, LLC.** The description of *BitLife* was a design reference for how education, work, and relationships can unfold year by year. Brackenreach’s Life Paths rules, events, and interface were written for this game. [BitLife product listing](https://apps.apple.com/us/app/bitlife-life-simulator/id1374403536)
+- **Wizards of the Coast.** The description of play in the Basic Rules informed the sequence of player action, uncertain outcome, and narration in Tabletop Adventure. [Playing the Game](https://www.dndbeyond.com/sources/dnd/br-2024/playing-the-game)
+
 - **Godot Engine contributors.** The 3D graphics lab uses Godot’s mesh, transform, light, and orthographic camera APIs. Godot’s indexed surface workflow informed the iron helm fit and the continuous cloth inside the Wayfarer’s hood. The browser renderer uses the same geometry. [Godot license](https://godotengine.org/license/) · [ArrayMesh](https://docs.godotengine.org/en/4.7/tutorials/3d/procedural_geometry/arraymesh.html) · [3D transforms](https://docs.godotengine.org/en/4.7/tutorials/3d/using_transforms.html)
 - **Khronos Group and WebGL Working Group.** The WebGL 2 specification informed the browser mesh renderer. [WebGL 2.0 specification](https://registry.khronos.org/webgl/specs/latest/2.0/)
 - **Liberated Pixel Cup contributors.** The Universal LPC Spritesheet Character Generator informed the layering of characters and equipment. Upstream contributors include Gaurav0, sanderfrenken, jrconway3, and bluecarrot16. [Project and contributor credits](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator)
