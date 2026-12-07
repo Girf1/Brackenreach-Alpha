@@ -3,9 +3,13 @@
 // Loaded only by the local Unreal studio launcher.
 (() => {
   const panels = new Map();
-  const selector = '.character-art[data-studio-look]';
+  const selector = '.character-art';
   const watched = '.character-display,' + selector;
   const waiting = 'Waiting for Unreal to render this look…';
+  const browserView = 'Unreal is closed. You can keep playing and rotating your character here.';
+  const missingLook = new WeakSet();
+  let closed = false;
+  let checkState = false;
   let timer = null;
   let request = null;
 
@@ -62,7 +66,8 @@
   async function poll() {
     timer = null;
     const active = [...panels.values()].filter(panel => panel.active).map(panel => [panel, panel.epoch]);
-    if (!active.length) return;
+    if (closed || (!active.length && !checkState)) return;
+    checkState = false;
     const controller = new AbortController();
     request = controller;
     const timeout = setTimeout(() => controller.abort(), 5000);
@@ -71,7 +76,12 @@
         mode: 'same-origin', redirect: 'error', cache: 'no-store', signal: controller.signal });
       if (!reply.ok) throw new Error('Camera unavailable');
       const frame = await reply.json();
-      for (const [panel, epoch] of active) show(panel, frame, epoch);
+      if (frame.closed === true) {
+        closed = true;
+        sync();
+      } else {
+        for (const [panel, epoch] of active) show(panel, frame, epoch);
+      }
     } catch {
       for (const [panel, epoch] of active) {
         if (panel.active && panel.epoch === epoch) reset(panel, 'The Unreal camera is unavailable. Retrying…');
@@ -84,10 +94,10 @@
   }
 
   function schedule(delay) {
-    if (![...panels.values()].some(panel => panel.active)) {
+    if (closed || document.hidden || (!checkState && ![...panels.values()].some(panel => panel.active))) {
       clearTimeout(timer);
       timer = null;
-      request?.abort();
+      if (closed || document.hidden) request?.abort();
     } else if (timer === null && !request) {
       timer = setTimeout(poll, delay);
     }
@@ -98,10 +108,26 @@
     for (const picture of document.querySelectorAll(selector)) {
       const look = picture.dataset.studioLook;
       const display = picture.closest('.character-display');
-      if (!display || !/^[0-9a-f]{64}$/.test(look)) continue;
+      if (!display) continue;
+      if (!closed && !/^[0-9a-f]{64}$/.test(look)) {
+        if (!missingLook.has(picture)) {
+          missingLook.add(picture);
+          checkState = true;
+        }
+        continue;
+      }
+      missingLook.delete(picture);
       present.add(display);
       const panel = panels.get(display) || attach(display);
       panels.set(display, panel);
+      if (closed) {
+        panel.active = false;
+        panel.epoch++;
+        const summary = panel.details.firstElementChild;
+        if (summary.textContent !== 'Browser view · Unreal closed') summary.textContent = 'Browser view · Unreal closed';
+        reset(panel, browserView);
+        continue;
+      }
       const view = display.dataset.view === 'loadout' ? 'loadout' : 'portrait';
       const active = panel.details.open && !document.hidden && panel.details.getClientRects().length > 0;
       if (panel.look !== look || panel.view !== view || panel.active !== active) {
@@ -138,6 +164,8 @@
     observer.disconnect();
     document.removeEventListener('visibilitychange', sync);
     for (const panel of panels.values()) { panel.active = false; panel.epoch++; reset(panel, ''); }
+    checkState = false;
+    request?.abort();
     schedule(0);
   });
   window.addEventListener('pageshow', event => { if (event.persisted) start(); });

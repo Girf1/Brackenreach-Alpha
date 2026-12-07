@@ -83,19 +83,24 @@ class LiveStage:
         self.visible_revision = 0
         self.visible_look = ""
         self.pending = self.last_written = None
+        self.exporting = None
         self.closed = False
         self.thread = Thread(target=self.run, name="portrait-export")
         self.thread.start()
 
     def ticket(self):
         with self.condition:
+            if self.closed:
+                return None
             self.sequence += 1
             return self.sequence
 
     def submit(self, ticket, hero):
-        recipe = visual_recipe(hero)
-        look = sha256(json.dumps(recipe, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         with self.condition:
+            if self.closed or ticket is None:
+                return None
+            recipe = visual_recipe(hero)
+            look = sha256(json.dumps(recipe, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
             if ticket > self.latest:
                 self.latest = ticket
                 self.pending = (recipe, look)
@@ -103,8 +108,10 @@ class LiveStage:
         return look
 
     def frame_info(self):
-        status = read_json(self.folder / "studio-status.json")
         with self.condition:
+            if self.closed:
+                return {"revision": 0, "look": "", "frames": False, "closed": True}
+            status = read_json(self.folder / "studio-status.json")
             acknowledged = self.visible_revision > 0 and status.get("revision") == self.visible_revision
             ready = acknowledged and status.get("state") == "ready" and status.get("frames") is True
             unavailable = acknowledged and not ready and status.get("state") in ("ready", "error", "closed")
@@ -144,12 +151,25 @@ class LiveStage:
                 revision, (recipe, look) = self.latest, self.pending
                 self.pending = None
             target = self.folder / str(revision)
-            target.mkdir()
             try:
+                target.mkdir()
                 source = target / "cosmetics.json"
                 source.write_text(json.dumps(recipe), encoding="utf-8")
-                subprocess.run([self.node, EXPORTER, "--input", source, "--pair", target],
-                               check=True, timeout=90, stdout=subprocess.DEVNULL)
+                with self.condition:
+                    if self.closed:
+                        return
+                    self.exporting = process = subprocess.Popen(
+                        [self.node, EXPORTER, "--input", source, "--pair", target], stdout=subprocess.DEVNULL)
+                try:
+                    if process.wait(timeout=90):
+                        raise ValueError("Character exporter exited early")
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+                    raise
+                finally:
+                    with self.condition:
+                        self.exporting = None
                 if not all((target / name).is_file() for name in ("portrait.glb", "loadout.glb")):
                     raise ValueError("Incomplete export")
                 with self.condition:
@@ -164,6 +184,8 @@ class LiveStage:
                     self.visible_revision, self.visible_look = revision, look
             except (OSError, ValueError, subprocess.SubprocessError):
                 shutil.rmtree(target, ignore_errors=True)
+                if self.closed:
+                    return
                 print("Unreal character export failed. The previous stage is still available.", file=sys.stderr)
                 continue
             if visible:
@@ -172,7 +194,13 @@ class LiveStage:
 
     def close(self):
         with self.condition:
+            if self.closed:
+                return
             self.closed = True
+            self.pending = self.last_written = None
+            self.visible_revision, self.visible_look = 0, ""
+            if self.exporting is not None:
+                self.exporting.kill()
             self.condition.notify()
         self.thread.join()
         atomic_json(self.folder / "current.json", {"closed": True})
@@ -202,9 +230,9 @@ class StudioHandler(app.Handler):
                 return 200, stage.frame(*image.groups())
         ticket = stage.ticket()
         status, payload = super().route(method, path)
-        if isinstance(payload.get("hero"), dict):
+        if ticket is not None and isinstance(payload.get("hero"), dict):
             look = stage.submit(ticket, payload["hero"])
-            if stage.wait_for_editor:
+            if stage.wait_for_editor and look is not None:
                 payload = {**payload, "hero": {**payload["hero"], "studio_look": look}}
         return status, payload
 
@@ -238,6 +266,18 @@ def session_project(directory):
     return studio / PROJECT_NAME
 
 
+def run_editor(editor, folder):
+    env = {**os.environ, "BRACKENREACH_LIVE_STAGE": str(folder / "current.json"),
+           "BRACKENREACH_CAPTURE_FRAMES": "1"}
+    with subprocess.Popen([editor, session_project(folder)], env=env) as process:
+        try:
+            return process.wait()
+        except KeyboardInterrupt:
+            process.terminate()
+            process.wait()
+            raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--editor", type=Path, help="Path to a UE5 UnrealEditor executable.")
@@ -266,7 +306,8 @@ def main():
     with ExitStack() as stack:
         if args.installed and not stack.enter_context(installed_session(profile)):
             return 1
-        folder = Path(stack.enter_context(TemporaryDirectory(dir=storage, prefix="stage-")))
+        session_files = TemporaryDirectory(dir=storage, prefix="stage-")
+        folder = Path(stack.enter_context(session_files))
         narrator = stack.enter_context(context)
         stage = LiveStage(folder, node, wait_for_editor=bool(editor))
         stack.callback(stage.close)
@@ -284,17 +325,18 @@ def main():
             webbrowser.open(url)
         try:
             if editor:
-                env = {**os.environ, "BRACKENREACH_LIVE_STAGE": str(folder / "current.json"),
-                       "BRACKENREACH_CAPTURE_FRAMES": "1"}
-                with subprocess.Popen([editor, session_project(folder)], env=env) as process:
-                    try:
-                        return process.wait()
-                    except KeyboardInterrupt:
-                        process.terminate()
-                        process.wait()
-            else:
-                while thread.is_alive():
-                    thread.join(.5)
+                exit_code = run_editor(editor, folder)
+                stage.close()
+                try:
+                    session_files.cleanup()
+                except OSError:
+                    print("A studio file is still in use. Cleanup will run again when the launcher closes.",
+                          file=sys.stderr)
+                if exit_code:
+                    print(f"Unreal exited with code {exit_code}.", file=sys.stderr)
+                print(f"Unreal is closed. Continue your campaign at {url}. Press Ctrl+C here to quit.", flush=True)
+            while thread.is_alive():
+                thread.join(.5)
         except KeyboardInterrupt:
             pass
     return 0
