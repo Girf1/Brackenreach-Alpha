@@ -4,6 +4,10 @@ Brackenreach is an independent solo storytelling game from **Fenlatch Games**. �
 
 ## Software and distribution
 
+Brackenreach Studio uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+
+Unreal® Engine, Copyright 1998–2026, Epic Games, Inc. All rights reserved. [Epic attribution terms](https://www.unrealengine.com/eula/unreal)
+
 | Contributor | Use in Brackenreach | License and source |
 | --- | --- | --- |
 | Qwen Team | The local storyteller uses the original Qwen2.5 7B Instruct GGUF model shards. The launcher downloads the pinned model files from the Qwen Team’s Hugging Face repository. | [Pinned model revision](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/tree/bb5d59e06d9551d752d08b292a50eb208b07ab1f) · [Apache License 2.0](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/blob/bb5d59e06d9551d752d08b292a50eb208b07ab1f/LICENSE) |
@@ -31,7 +35,10 @@ Fenlatch Games created the facial profiles, hair variations, portrait lighting p
 - **Candywriter, LLC.** The description of *BitLife* was a design reference for how education, work, and relationships can unfold year by year. Brackenreach’s Life Paths rules, events, and interface were written for this game. [BitLife product listing](https://apps.apple.com/us/app/bitlife-life-simulator/id1374403536)
 - **Wizards of the Coast.** The description of play in the Basic Rules informed the sequence of player action, uncertain outcome, and narration in Tabletop Adventure. [Playing the Game](https://www.dndbeyond.com/sources/dnd/br-2024/playing-the-game)
 
-- **Godot Engine contributors.** The 3D graphics lab uses Godot’s mesh, transform, light, and orthographic camera APIs. Godot’s indexed surface workflow informed the iron helm fit and the continuous cloth inside the Wayfarer’s hood. The browser renderer uses the same geometry. [Godot license](https://godotengine.org/license/) · [ArrayMesh](https://docs.godotengine.org/en/4.7/tutorials/3d/procedural_geometry/arraymesh.html) · [3D transforms](https://docs.godotengine.org/en/4.7/tutorials/3d/using_transforms.html)
+- **Epic Games.** The optional art studio uses Unreal Editor, its Python scripting tools, Interchange glTF import, and orthographic cameras. Install Unreal Engine through Epic. Fenlatch Games supplies the character geometry, original materials, and studio scripts. [Unreal Engine](https://www.unrealengine.com/) · [Epic installation guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/install-unreal-engine) · [Interchange import reference](https://dev.epicgames.com/documentation/en-us/unreal-engine/interchange-import-reference-in-unreal-engine)
+- **Khronos Group and glTF contributors.** The character exchange uses the glTF 2.0 binary format for mesh geometry, surface normals, materials, and attachment points. [glTF 2.0 specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)
+- **Node.js contributors.** The optional studio uses a separately installed Node.js runtime to run the same character geometry code as the browser and write the mesh exchange. [Node.js](https://nodejs.org/)
+- **Godot Engine contributors.** The earlier graphics lab used Godot’s mesh, transform, light, and orthographic camera APIs. That work informed the iron helm fit, the continuous cloth inside the Wayfarer’s hood, and the rig now shared with the Unreal studio. [Godot license](https://godotengine.org/license/) · [ArrayMesh](https://docs.godotengine.org/en/4.7/tutorials/3d/procedural_geometry/arraymesh.html)
 - **Khronos Group and WebGL Working Group.** The WebGL 2 specification informed the browser mesh renderer. [WebGL 2.0 specification](https://registry.khronos.org/webgl/specs/latest/2.0/)
 - **Liberated Pixel Cup contributors.** The Universal LPC Spritesheet Character Generator informed the layering of characters and equipment. Upstream contributors include Gaurav0, sanderfrenken, jrconway3, and bluecarrot16. [Project and contributor credits](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator)
 - **Jason Mitchell, Moby Francke, and Dhabih Eng at Valve.** Their research on silhouette, colored shadows, and edge highlights informed the illustrated portraits, including reflected light tuned to the skin color. [Illustrative Rendering in Team Fortress 2](https://cdn.steamstatic.com/apps/valve/2007/NPAR07_IllustrativeRenderingInTeamFortress2.pdf)
