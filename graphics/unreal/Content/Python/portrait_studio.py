@@ -219,7 +219,15 @@ def view(name="portrait"):
     camera = _actors().get("Camera " + name)
     if camera is None:
         raise RuntimeError("Open a generated studio level before choosing a camera.")
-    _sub(ue.LevelEditorSubsystem).pilot_level_actor(camera)
+    level = _sub(ue.LevelEditorSubsystem)
+    level.pilot_level_actor(camera)
+    # The editor can reset t.MaxFPS after processing the project's startup CVars.
+    # Apply the limit to its actual world once it opens a studio camera.
+    fps = ue.SystemLibrary.get_console_variable_float_value("t.MaxFPS")
+    if fps <= 0 or fps > 12:
+        ue.SystemLibrary.execute_console_command(_sub(ue.UnrealEditorSubsystem).get_editor_world(), "t.MaxFPS 12")
+    if _live is not None and _live.capture is None:
+        level.editor_invalidate_viewports()
     _current_view = name
     return camera
 
@@ -239,6 +247,8 @@ def turn(degrees):
     rotation = ue.Rotator(yaw=-(yaw + 19.0))
     for actor in subjects:
         actor.set_actor_rotation(rotation, False)
+    if _live is not None:
+        _sub(ue.LevelEditorSubsystem).editor_invalidate_viewports()
     _current_yaw = yaw
     return yaw
 
@@ -288,6 +298,8 @@ class LiveCapture:
         name = VIEWS[len(self.frames)]
         if self.task is None:
             camera = _actors()["Camera " + name]
+            if _live is not None and not self.frames:
+                _sub(ue.LevelEditorSubsystem).editor_set_viewport_realtime(True)
             self.image = self.folder / f"capture-{time.time_ns()}.png"
             self.task = ue.AutomationLibrary.take_high_res_screenshot(512, 512, str(self.image),
                                                                       camera=camera, delay=.5)
@@ -351,6 +363,17 @@ class LiveStage:
         self.pending_status = {"state": state, "revision": revision, "detail": detail, "frames": frames}
         self.flush()
 
+    def idle_viewport(self):
+        # The active viewport can outlive either of its cameras, or disappear with its editor.
+        if _live is self:
+            try:
+                level = _sub(ue.LevelEditorSubsystem)
+                if level is not None:
+                    level.editor_set_viewport_realtime(False)
+                    level.editor_invalidate_viewports()
+            except (RuntimeError, ReferenceError) as error:
+                ue.log_warning(f"Brackenreach viewport cleanup: {error}")
+
     def capture_tick(self):
         try:
             if not self.capture.advance():
@@ -365,6 +388,8 @@ class LiveStage:
             view(_current_view)
         except RuntimeError as error:
             ue.log_warning(f"Brackenreach viewport: {error}")
+        finally:
+            self.idle_viewport()
 
     def update(self, data):
         pair = live_revision(self.directory, data)
@@ -422,8 +447,10 @@ class LiveStage:
                 self.capture = LiveCapture(self.directory / str(revision))
                 self.capture_tick()
             else:
+                self.idle_viewport()
                 self.status("ready", revision)
         except Exception as error:
+            self.idle_viewport()
             self.failures += 1
             if self.failures <= 3:
                 ue.log_error(f"Brackenreach live stage: {error}")
@@ -433,10 +460,14 @@ class LiveStage:
             self.busy = False
 
     def stop(self):
-        if self.tick_handle is not None:
-            ue.unregister_slate_post_tick_callback(self.tick_handle)
+        try:
+            if self.tick_handle is not None:
+                ue.unregister_slate_post_tick_callback(self.tick_handle)
+        finally:
             self.tick_handle = None
-        self.status("closed", self.applied)
+            self.capture = None
+            self.idle_viewport()
+            self.status("closed", self.applied)
 
 
 def start_live():
