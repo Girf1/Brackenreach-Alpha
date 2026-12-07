@@ -203,6 +203,7 @@ def _set_stage(pair, imports):
         light = _actor(existing, name + " light", ue.DirectionalLight, pos, direction)
         component = light.get_component_by_class(ue.DirectionalLightComponent)
         component.set_mobility(ue.ComponentMobility.MOVABLE)
+        component.set_forward_shading_priority(1 if name == "Key" else 0)
         component.set_light_color(ue.LinearColor(*colors[i], 1))
         component.set_intensity(intensity)
         component.set_cast_shadows(i == 0)
