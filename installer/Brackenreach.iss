@@ -19,6 +19,9 @@ CloseApplications=yes
 RestartApplications=no
 ArchiveExtraction=basic
 
+[Tasks]
+Name: "unrealstudio"; Description: "Add the Unreal Studio shortcut (requires Unreal Editor 5 and Node.js)"; Flags: unchecked
+
 [Files]
 ; The build script supplies only the reviewed files in release-files.txt here.
 Source: "{#GameRoot}\*"; DestDir: "{app}\game"; Excludes: "LICENSE"; Flags: ignoreversion recursesubdirs
@@ -29,6 +32,7 @@ Source: "{tmp}\python-runtime\*"; DestDir: "{app}\python"; Excludes: "pythonw.ex
 [Icons]
 Name: "{autoprograms}\Brackenreach"; Filename: "{app}\python\python.exe"; Parameters: "-B -m brackenreach --installed --open"; WorkingDir: "{app}\game"
 Name: "{autoprograms}\Brackenreach (Built-in Narration)"; Filename: "{app}\python\python.exe"; Parameters: "-B -m brackenreach --installed --built-in --open"; WorkingDir: "{app}\game"
+Name: "{autoprograms}\Brackenreach (Unreal Studio)"; Filename: "{app}\python\python.exe"; Parameters: "-B -m graphics.studio --installed"; WorkingDir: "{app}\game"; Tasks: unrealstudio
 
 [Run]
 Filename: "{app}\python\python.exe"; Parameters: "-B -m brackenreach --installed --open"; WorkingDir: "{app}\game"; Description: "Play Brackenreach with local Qwen"; Flags: nowait postinstall skipifsilent

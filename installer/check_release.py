@@ -18,6 +18,8 @@ TEXT_EXTENSIONS = {
     ".toml", ".txt", ".yaml", ".yml",
 }
 TEXT_NAMES = {".gitattributes", ".gitignore", "license", "notice"}
+STUDIO_SOURCE = {"graphics/unreal/BrackenreachStudio.uproject", "graphics/unreal/Config/DefaultEngine.ini"}
+STUDIO_GENERATED = {"binaries", "content/brackenreachstudio", "deriveddatacache", "intermediate", "saved"}
 PRIVATE_EXTENSIONS = {
     ".db", ".db-shm", ".db-wal", ".gguf", ".key", ".log", ".pem", ".pfx",
     ".pyc", ".sqlite", ".sqlite3", ".sqlite3-shm", ".sqlite3-wal",
@@ -118,10 +120,11 @@ def check_tree(root, machine, strict):
         folder = Path(directory)
         for name in subdirs[:]:
             path = folder / name
+            studio_dir = path.relative_to(root).as_posix().lower()
             if is_link(path):
                 subdirs.remove(name)
                 findings.append((path, "linked directory"))
-            elif name.lower() in LOCAL_DIRS:
+            elif name.lower() in LOCAL_DIRS or any(studio_dir == "graphics/unreal/" + d for d in STUDIO_GENERATED):
                 subdirs.remove(name)
                 if strict:
                     findings.append((path, "local-only directory"))
@@ -138,7 +141,8 @@ def check_tree(root, machine, strict):
                 problems = ["private or generated file"]
             elif path.suffix.lower() == ".png":
                 problems = png_findings(path.read_bytes(), machine)
-            elif path.suffix.lower() in TEXT_EXTENSIONS or name.lower() in TEXT_NAMES:
+            elif (path.suffix.lower() in TEXT_EXTENSIONS or name.lower() in TEXT_NAMES
+                  or path.relative_to(root).as_posix() in STUDIO_SOURCE):
                 try:
                     problems = list(text_findings(path.read_text(encoding="utf-8-sig"), machine))
                 except UnicodeError:

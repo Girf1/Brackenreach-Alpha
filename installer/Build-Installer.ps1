@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')]
-    [string]$Version = '0.4.1'
+    [string]$Version = '0.5.0'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -54,13 +54,14 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Source failed release checks.' }
 
     $gameRoot = Join-Path $buildDirectory 'game'
-    New-Item -ItemType Directory -Path (Join-Path $gameRoot 'brackenreach'), (Join-Path $gameRoot 'static') | Out-Null
     $fileList = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'release-files.txt')
     foreach ($file in $fileList) {
-        if ($file -notmatch '^(?:(?:brackenreach|static)/)?[a-zA-Z0-9_][a-zA-Z0-9._-]*$') {
+        if ($file -cnotmatch '^(?:(?:brackenreach|static|graphics(?:/exchange|/unreal(?:/Config|/Content/Python)?)?)/)?[a-zA-Z0-9_][a-zA-Z0-9._-]*$') {
             throw 'Invalid release file path.'
         }
-        Copy-Item -LiteralPath (Join-Path $repoRoot $file) -Destination (Join-Path $gameRoot $file)
+        $target = Join-Path $gameRoot $file
+        [IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
+        Copy-Item -LiteralPath (Join-Path $repoRoot $file) -Destination $target
     }
 
     & $python -B $releaseCheck --strict-tree --tree $gameRoot
