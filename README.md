@@ -1,8 +1,8 @@
 # Brackenreach
 
-Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Take your chances at the tabletop, play a life one year at a time, or make a character with a goal only you could come up with. Each save gets its own rules and campaign journal.
+My favorite moment in a roleplaying game is the pause after someone asks, “Wait. Can I try something?” I’m making **Brackenreach** as **Fenlatch Games** for that moment. Take a chance on a die roll, spend years getting to know somebody, or give the storyteller a world only you would dream up. Each save keeps its own rules and campaign journal.
 
-> **Still in Alpha.** The graphics are a work in progress, especially the character art. I’m sharing the game now because I want people to have fun with the stories they can tell.
+> **Still in Alpha.** I’m one person making this, and the character art is still finding its feet. If you come away with one story you can’t wait to tell somebody, that’s the part I care about most.
 
 [Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.4.0-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
@@ -10,9 +10,9 @@ Brackenreach is a solo storytelling RPG I’m making as **Fenlatch Games**. Take
 
 | Mode | What you do |
 | --- | --- |
-| **Tabletop Adventure** | Build an adventurer with ancestry, class, and gear. Say what you try. The narrator describes the outcome, and uncertain actions can come down to a d20 roll. |
-| **Life Paths** | Spend your time on school, work, wellbeing, or the people close to you. A paid shift can help with rent or tuition. Over the years you can earn a promotion, form a household, buy a home, or retire. You decide when to advance a year. |
-| **Free Roam** | Describe the situation you want to play. Choose your character’s age, family or other close ties, optional sex, interests, and goal. Use **Edit story details** during play if their plans or relationships change. |
+| **Tabletop Adventure** | Build your adventurer, pack your gear, and tell the game master your brilliant plan. When the outcome is uncertain, roll a d20. A bad roll gives you a wonderfully inconvenient problem to deal with next. |
+| **Life Paths** | A year can hold a first paycheck, a new friend, or the moment you can finally afford your own place. Spend your time on school, work, wellbeing, or the people you love. You choose when to turn the page on the year. |
+| **Free Roam** | Bring the story idea you’ve been saving in your notes app. Pick your character’s age, family, optional sex, interests, and goal. If the person you meant to play becomes somebody else along the way, **Edit story details** lets their plans and relationships change with them. |
 
 [See the mode picker and a turn from each mode](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.4.0-alpha)
 
