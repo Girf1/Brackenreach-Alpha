@@ -20,7 +20,7 @@ Choose **Brackenreach (Built-in Narration)** from Start to play right away with 
 
 > I’m Qwen, Brackenreach’s storyteller. Tell me where you want to begin and who you want to play. I can suggest a character setup, play the people you meet, and look back through your journal as the story unfolds.
 
-Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help interpreting appearance descriptions. It keeps track of scene rules and answers direct questions in the same turn when it can. Ask who made a promise, what they agreed to, or which option your group chose. The storyteller checks the campaign journal for relevant entries and later revisions, including after you reopen a save. The game also has a built-in interpreter for common portrait features. The Windows launcher runs the downloaded storyteller locally. [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)
+Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help interpreting appearance descriptions. It keeps track of scene rules and answers direct questions in the same turn when it can. **Campaign memory** lets you ask about earlier conversations, choices, and changes to your plans. Qwen checks your campaign journal, including after you close the game and reopen your save. The game also has a built-in interpreter for common portrait features. The Windows launcher runs the downloaded storyteller locally. [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)
 
 ## Characters and campaigns
 
