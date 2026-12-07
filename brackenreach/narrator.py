@@ -6,6 +6,7 @@ from http.client import HTTPException
 import json
 import os
 import re
+import unicodedata
 from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -540,7 +541,7 @@ class Narrator:
     def improvise(self, view, action, canonical, recent=(), facts=(), *, opening=None, earlier=()):
         if not self.enabled:
             return canonical, "local"
-        from .story import CURRENT_AGE, is_recall
+        from .story import CURRENT_AGE, is_recall, named_recall_subject
 
         premise = story_safety.display_text(view["story"]["premise"])
         hero = view["hero"]
@@ -594,7 +595,8 @@ class Narrator:
             }
         elif recall:
             prompt = RECALL_PROMPT
-            cue = "Use only the saved evidence. Include every requested detail you can verify."
+            cue = ("Answer only the specific details requested. If a requested fact is missing, say so and stop. "
+                   "Do not speculate, substitute a different person's answer, or add a scene or follow-up question.")
             temperature = 0.0
             if known_age is not None:
                 cue = "Answer in one sentence using the current age in character_profile. Address the player as you."
@@ -604,6 +606,14 @@ class Narrator:
                 "opening": opening, "campaign_record": list(earlier), "recent_story": list(recent),
                 "established_clues": view.get("clues", [])[-12:], "player_action": action,
             }
+            if subject := named_recall_subject(action):
+                name = r"\s+".join(re.escape(unicodedata.normalize("NFKC", word).casefold()) for word in subject)
+                journal = (premise, opening or "", *turn["established_clues"],
+                           *(entry[key] for entry in (*turn["campaign_record"], *turn["recent_story"])
+                             if not is_recall(entry["action"]) for key in ("action", "narration")))
+                if not any(re.search(rf"(?<!\w){name}(?!\w)", unicodedata.normalize("NFKC", entry).casefold())
+                           for entry in journal):
+                    return "I can’t verify that in this campaign’s journal.", "local"
         elif destination:
             prompt = ("The scene has already cut to the specified destination. In two short sentences, open with "
                       "what is happening there now. Leave skipped events open." + STORY_BOUNDARIES)
