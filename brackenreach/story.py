@@ -76,10 +76,37 @@ RECALL = re.compile(
     r"(?:first|original|promise|agreement|conditions?|limits?|rules?|decision)\b",
     re.I,
 )
+PAST_RECALL = re.compile(
+    r"(?:what|which|who|whom|when|where|why|how)\b[^.!?;\n]{0,50}?\bdid\s+"
+    r"(?P<subject>(?!you\b)[^,.!?;\n]{1,64}?)\s+"
+    r"(?:promise|pledge|swear|vow|agree|decide|choose|pick|commit|settle on|(?:tell|write to) (?:me|us)|"
+    r"say(?:\s+(?:i|we|she|he|they|you)(?:['’]d|\s+(?:had|would|was|were|could))|(?=\s*[?!.]?$)))\b"
+    r"[^.!?;\n]*[?!.]?|"
+    r"(?:who|which (?:character|person|one of (?:them|us)))\s+"
+    r"(?:promised|pledged|swore|vowed|agreed|decided|chose|picked|committed|settled on|told (?:me|us))\b"
+    r"[^.!?;\n]*[?!.]?",
+    re.I,
+)
 
 
 def is_recall(action):
-    return bool(action and (RECALL.search(action) or CURRENT_AGE.fullmatch(action)))
+    if not action:
+        return False
+    if RECALL.search(action) or CURRENT_AGE.fullmatch(action):
+        return True
+    # A follow-up move after a question still needs the normal scene response.
+    return all(PAST_RECALL.fullmatch(part) for part in re.split(r"\?\s*(?=\S)", action.strip()))
+
+
+def named_recall_subject(action):
+    question = PAST_RECALL.fullmatch(action.strip())
+    subject = question.group("subject") if question else None
+    if not subject or subject.casefold() == "i":
+        return None
+    names = subject.split()
+    if all(name[0].isupper() and re.fullmatch(r"[^\W\d_]+(?:[’'-][^\W\d_]+)*", name) for name in names):
+        return names
+    return None
 
 
 def _words(text):
