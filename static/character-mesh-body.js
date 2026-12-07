@@ -41,6 +41,32 @@ window.BrackenreachMeshBody = (() => {
     return [x + (tx - x) * amount, y + (ty - y) * amount, z + (tz - z) * amount];
   }
 
+  function sleeve(studio, actor, shoulder, elbow, wrist, width, fabric) {
+    // Cross sections follow the bent arm continuously through its elbow.
+    const path = [
+      [[shoulder[0]*.77,shoulder[1]+.021*width,shoulder[2]], .062],
+      [[shoulder[0]*.91,shoulder[1]+.012*width,shoulder[2]], .099],
+      [shoulder, .116], [between(shoulder, elbow, .23), .115],
+      [between(shoulder, elbow, .54), .098], [between(shoulder, elbow, .86), .083],
+      [elbow, .079], [between(elbow, wrist, .22), .080],
+      [between(elbow, wrist, .50), .069], [between(elbow, wrist, .76), .059], [wrist, .048],
+    ];
+    const loops = path.map(([center,radius], i) => {
+      const a = path[Math.max(0,i-1)][0], b = path[Math.min(path.length-1,i+1)][0];
+      const tangent = b.map((v,k) => v-a[k]);
+      const [x,y,z] = stretch(tangent,1/Math.hypot(...tangent));
+      const yz = Math.hypot(y,z);
+      const side = [yz,-x*y/yz,-x*z/yz], across = [0,z/yz,-y/yz];
+      return Array.from({length:16}, (_, j) => {
+        const angle = j * Math.PI/8;
+        const fold = (i === 6 || i === 7) ? .06*Math.cos(3*angle+.45*i) : 0;
+        const r = radius*width*(1+fold);
+        return center.map((v,k) => v+r*(side[k]*Math.cos(angle)+.91*across[k]*Math.sin(angle)));
+      });
+    });
+    studio.loft(actor, loops, fabric);
+  }
+
   function build(studio, actor, hero) {
     const visual = hero.visual || {};
     const inventory = hero.equipment || {};
@@ -70,7 +96,7 @@ window.BrackenreachMeshBody = (() => {
     const metal = material(metalColor, 'metal', true);
     if (cloak.look && cloak.look !== 'bare') drape(studio, actor, cloak, shoulders, shoulderY, height);
 
-    const palms = [];
+    const sockets = {head: [0, headY, 0], belt: [0,beltY,0]};
     for (const side of SIDES) {
       const hip = [side * .121 * width, beltY - .024, .008];
       const knee = [side * .165 * width, height * .474, .042];
@@ -84,20 +110,29 @@ window.BrackenreachMeshBody = (() => {
       const socket = [side * shoulders * .91, shoulderY - .035 * height, 0];
       const elbow = [side * (shoulders + .126 * width), height * (near ? 1.213 : 1.131), .041];
       const wrist = [side * (shoulders + .164 * width), height * (near ? 1.185 : 1.038), near ? .247 : .166];
-      ellipsoid(actor, socket, stretch([.126, .111, .120], width), outfit);
-      rod(actor, socket, elbow, .111 * width, .076 * width, outfit);
-      ellipsoid(actor, elbow, stretch([.075, .075, .077], width), outfit);
-      rod(actor, elbow, wrist, .077 * width, .049 * width, outfit);
+      sleeve(studio, actor, socket, elbow, wrist, width, outfit);
       rod(actor, between(wrist, elbow, .37), wrist, .064 * width, .054 * width, armorLook === 'plate' ? metal : top);
       if (armorLook === 'plate') {
         ellipsoid(actor, offset(socket, side * .017, .030, .034), stretch([.168, .086, .148], width), metal, side * -.13);
       }
       const forearm = Math.hypot(wrist[0] - elbow[0], wrist[1] - elbow[1], wrist[2] - elbow[2]);
       const palm = between(elbow, wrist, 1 + .048 * width / forearm);
-      palms.push(palm);
-      ellipsoid(actor, palm, stretch([.052, .067, .049], width), skin, side * -.13);
-      if (['plate', 'mail', 'leather'].includes(armorLook)) {
-        ellipsoid(actor, offset(palm, 0, -.011, .016), stretch([.048, .045, .038], width), leather, side * -.15);
+      const hand = near ? 'main' : 'off';
+      sockets[hand+'Hand'] = palm;
+      sockets[hand+'Wrist'] = wrist;
+      sockets[hand+'Elbow'] = elbow;
+      sockets[hand+'Shoulder'] = socket;
+      sockets[hand+'Knee'] = knee;
+      const gloved = ['plate','mail','leather'].includes(armorLook);
+      const palmGroup = group(actor,palm,[0,-side*.22,-side*.13],stretch([1,1,1],width));
+      const hide = gloved ? leather : skin;
+      shell(palmGroup,[[-.054,.021,.014,.025],[-.044,.042,.033,.031],[-.016,.049,.041,.037],
+        [.018,.047,.035,.038],[.052,.035,.027,.031],[.060,.020,.022,.024]],hide,14);
+      const thumb = ellipsoid(palmGroup,[-side*.034,.006,.027],[.022,.043,.020],hide,side*.69);
+      thumb.rotation[0] = -.39;
+      for (let finger=0;finger<3;finger++) {
+        ellipsoid(palmGroup,[side*(.004+finger*.004),.018-finger*.024,.029-finger*.003],
+          [.038-finger*.003,.016,.018],hide,-side*.11);
       }
     }
     shell(actor, [
@@ -112,17 +147,18 @@ window.BrackenreachMeshBody = (() => {
       accessory, shoulders, beltY, shoulderY, neckY, fabric, accent, metal, metalColor,
     });
     const covering = inventory.head || {};
-    const headSocket = group(actor, [0, headY, 0]);
+    const headSocket = group(actor, sockets.head);
     head.build(studio, headSocket, {...visual, life_stage: stage}, covering, tone(covering, '#706a66'), headScale);
     if (!hero.grounded) {
-      equipWeapon(studio, actor, inventory.weapon || {}, palms[0], width, height);
-      equipOffhand(studio, actor, inventory.offhand || {}, palms[1], shoulders, shoulderY, width);
+      equipWeapon(studio, actor, inventory.weapon || {}, sockets.mainHand, width, height);
+      equipOffhand(studio, actor, inventory.offhand || {}, sockets.offHand, shoulders, shoulderY, width);
       if (accessory.look === 'ring') {
-        studio.ring(actor, offset(palms[1], .005, -.018, .028), .027 * width, .009,
+        studio.ring(actor, offset(sockets.offHand, .005, -.018, .028), .027 * width, .009,
           material(tone(accessory, '#b78b59'), 'metal'), false);
       }
     }
     return {
+      sockets,
       portrait_y: headY + .067 * headScale, portrait_size: 1.08 * headScale,
       full_y: (headY + .47 * headScale) * .49, full_size: (headY + .59 * headScale) * 1.14,
     };

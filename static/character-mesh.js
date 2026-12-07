@@ -237,7 +237,14 @@ window.BrackenreachMesh = (() => {
     for (let r = 0; r < rows.length; r++) {
       for (let c = 0; c < columns; c++) {
         const across = subtract(rows[r][Math.min(c + 1, columns - 1)], rows[r][Math.max(c - 1, 0)]);
-        const along = subtract(rows[Math.min(r + 1, rows.length - 1)][c], rows[Math.max(r - 1, 0)][c]);
+        const above = rows[Math.min(r + 1, rows.length - 1)], below = rows[Math.max(r - 1, 0)];
+        let along = subtract(above[c], below[c]);
+        // At an eyelid tip the two rows intentionally meet. The nearest open
+        // column supplies the tangent that the continuous surface approaches.
+        for (let radius = 1; radius < columns && dot(along,along) < 1e-18; radius++) {
+          const left = Math.max(0,c-radius), right = Math.min(columns-1,c+radius);
+          along = add(subtract(above[left], below[left]), subtract(above[right], below[right]));
+        }
         mesh.normals.push(normalized(cross(across, along)));
         if (r + 1 < rows.length && c + 1 < columns) {
           const i = r * columns + c;
