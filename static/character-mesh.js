@@ -229,6 +229,25 @@ window.BrackenreachMesh = (() => {
     return attach(parent, mesh, surface);
   }
 
+  // Open, curved surfaces attached to a face or scalp. Columns run along the
+  // surface and rows run upward; shared normals keep painted bands continuous.
+  function patch(parent, rows, surface) {
+    const columns = rows[0].length;
+    const mesh = { points: rows.flat(), normals: [], indices: [] };
+    for (let r = 0; r < rows.length; r++) {
+      for (let c = 0; c < columns; c++) {
+        const across = subtract(rows[r][Math.min(c + 1, columns - 1)], rows[r][Math.max(c - 1, 0)]);
+        const along = subtract(rows[Math.min(r + 1, rows.length - 1)][c], rows[Math.max(r - 1, 0)][c]);
+        mesh.normals.push(normalized(cross(across, along)));
+        if (r + 1 < rows.length && c + 1 < columns) {
+          const i = r * columns + c;
+          mesh.indices.push(i, i + 1, i + columns, i + 1, i + columns + 1, i + columns);
+        }
+      }
+    }
+    return attach(parent, mesh, surface);
+  }
+
   function box(parent, position, sides, surface) {
     const geometry = cached('box', () => {
       const mesh = { points: [], normals: [], indices: [] };
@@ -246,7 +265,7 @@ window.BrackenreachMesh = (() => {
     return attach(parent, geometry, surface, position, origin, sides);
   }
 
-  const studio = { group, material, color, mix, lighten, darken, ellipsoid, rod, line, ring, shell, loft, panel, box };
+  const studio = { group, material, color, mix, lighten, darken, ellipsoid, rod, line, ring, shell, loft, panel, patch, box };
 
   const transform = ([x, y, z], basis) => [
     x * basis[0][0] + y * basis[1][0] + z * basis[2][0],

@@ -43,6 +43,7 @@ window.BrackenreachCharacterStage = (() => {
     in vec3 pigment;
     in vec2 style;
     uniform bool outline;
+    uniform int lightPreset;
     out vec4 pixel;
 
     void main() {
@@ -60,9 +61,22 @@ window.BrackenreachCharacterStage = (() => {
       vec3 rim = normalize(vec3(.68, .38, -.62));
       float sunlight = max(dot(normal, key), 0.0);
       float facet = smoothstep(.06, .19, sunlight) * .66 + sunlight * .34;
-      vec3 shadow = pigment * vec3(.59, .61, .73);
-      vec3 light = pigment * vec3(1.18, 1.13, 1.03);
-      vec3 shaded = mix(shadow, light, facet) + pigment * vec3(.15, .21, .40) * max(dot(normal, rim), 0.0);
+      vec3 fillTint = vec3(.59, .61, .73);
+      vec3 keyTint = vec3(1.18, 1.13, 1.03);
+      vec3 rimTint = vec3(.15, .21, .40);
+      if (lightPreset == 1) {
+        // Amber lamplight across the face, violet reflected light on the far cheek.
+        fillTint = vec3(.61, .46, .72);
+        keyTint = vec3(1.29, 1.03, .80);
+        rimTint = vec3(.29, .18, .40);
+      } else if (lightPreset == 2) {
+        // A broad sky light fills the darkest planes and softens the edge light.
+        facet = .30 * smoothstep(.08, .32, sunlight) + .70 * sunlight;
+        fillTint = vec3(.68, .74, .83);
+        keyTint = vec3(1.02, 1.12, 1.20);
+        rimTint = vec3(.11, .15, .21);
+      }
+      vec3 shaded = pigment * (mix(fillTint, keyTint, facet) + rimTint * max(dot(normal, rim), 0.0));
       float highlight = max(dot(normal, normalize(key + vec3(0.0, .04, 1.0))), 0.0);
       if (style.x > 1.5) shaded += pigment * .33 + smoothstep(.83, .98, highlight) * .36;
       else if (style.x > .5) shaded += vec3(.22, .20, .16) * smoothstep(.84, .95, highlight);
@@ -116,7 +130,7 @@ window.BrackenreachCharacterStage = (() => {
     gl.clearColor(0, 0, 0, 0);
     gl.useProgram(shader);
     gl.viewport(0, 0, surface.width, surface.height);
-    const uniforms = Object.fromEntries(['turn', 'pitch', 'scaleToView', 'centerY', 'outline']
+    const uniforms = Object.fromEntries(['turn', 'pitch', 'scaleToView', 'centerY', 'outline', 'lightPreset']
       .map((name) => [name, gl.getUniformLocation(shader, name)]));
     let current;
 
@@ -131,7 +145,7 @@ window.BrackenreachCharacterStage = (() => {
       redrawAll();
     });
 
-    return function draw(canvas, model, full, turn) {
+    return function draw(canvas, model, full, turn, lightPreset) {
       const destination = canvas.getContext('2d');
       if (!destination || gl.isContextLost()) return false;
       const vertices = full ? model.loadout : model.portrait;
@@ -146,6 +160,7 @@ window.BrackenreachCharacterStage = (() => {
       gl.uniform2f(uniforms.turn, Math.cos(turn), Math.sin(turn));
       gl.uniform2f(uniforms.pitch, Math.cos(pitch), Math.sin(pitch));
       gl.uniform1f(uniforms.centerY, center);
+      gl.uniform1i(uniforms.lightPreset, lightPreset);
       gl.uniform2f(uniforms.scaleToView, 2 / zoom, 2 / zoom);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform1i(uniforms.outline, 0);
@@ -164,7 +179,7 @@ window.BrackenreachCharacterStage = (() => {
   function render(display, view) {
     const full = display.dataset.view === 'loadout';
     const canvas = display.querySelector(full ? '.loadout-illustration' : '.portrait-illustration');
-    return Boolean(renderer?.(canvas, view.model, full, view.angle));
+    return Boolean(renderer?.(canvas, view.model, full, view.angle, view.lightPreset));
   }
 
   function queue(display, view) {
@@ -210,7 +225,9 @@ window.BrackenreachCharacterStage = (() => {
         return false;
       }
       view ??= connect(display, refresh);
-      const key = JSON.stringify([Boolean(hero.grounded), hero.visual, hero.equipment]);
+      const { lighting, ...geometry } = hero.visual || {};
+      view.lightPreset = lighting === 'amber' ? 1 : lighting === 'overcast' ? 2 : 0;
+      const key = JSON.stringify([Boolean(hero.grounded), geometry, hero.equipment]);
       if (view.key !== key) {
         view.model = mesh.buildModel(hero);
         view.key = key;

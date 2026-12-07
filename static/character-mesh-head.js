@@ -14,6 +14,23 @@
     hazel: '#9c9657', amber: '#cc9e52', blue: '#78b6c9', green: '#7eae73',
     silver: '#b8c4ca', violet: '#b28ac7', red: '#dd756e', white: '#d8ddd6', mismatched: '#cda05c',
   };
+  const streakColors = {crimson: '#d34851', silver: '#d4d8e0', gold: '#d9a348', teal: '#44a6a5'};
+  const stages = {child: [.85,1.12,.78], teen: [.95,1.05,.91], adult: [1,1,1], elder: [1.04,.88,1.06]};
+  const partAngles = {left: .64, center: 0, right: -.64, natural: -.38};
+  // Profiles remain in skull-local space as the character grows or turns.
+  const noses = {
+    // ridge bend, tip offset, bridge height, tip height, tip projection, wingspan
+    straight: [0, 0, .023, -.055, .064, .051],
+    aquiline: [0, 0, .058, -.087, .097, .049],
+    button: [0, 0, .017, -.032, .053, .043],
+    broad: [0, 0, .023, -.055, .056, .080],
+    crooked: [-.021, .036, .049, -.068, .084, .056],
+  };
+  const lids = {
+    // half-width, upper and lower opening, outer-corner lift
+    almond: [.059, .028, .018, .010], hooded: [.065, .010, .018, .002],
+    round: [.054, .039, .030, .001], upturned: [.064, .026, .018, .029],
+  };
   const proportions = {
     heart: [1.05, .81, .94], oval: [1, .98, 1.03], square: [1.04, 1.23, .98],
     angular: [.96, .90, 1.06], round: [1.10, 1.08, .87], long: [.93, .97, 1.15],
@@ -39,7 +56,9 @@
     const width = faceWidth * (['dragonborn', 'half-orc'].includes(visual.race) ? 1.1 : 1);
     const jaw = chinWidth * (['dwarf', 'dragonborn', 'half-orc'].includes(visual.race) ? 1.09 : 1);
     const height = faceHeight * (['child', 'teen'].includes(visual.life_stage) ? .92 : 1);
-    const rings = skull.map(([y, w, front, back]) => [y * height, w * blend(width, jaw, bounded(-y / .25)), front, back]);
+    const [chin] = select(stages, visual.life_stage, 'adult');
+    const level = (y) => y * height * (y < 0 ? chin : 1);
+    const rings = skull.map(([y, w, front, back]) => [level(y), w * blend(width, jaw, bounded(-y / .25)), front, back]);
 
     function sectionAt(y) {
       const upper = rings.findIndex(([ringY]) => ringY >= y);
@@ -53,7 +72,7 @@
     // Eyes, nostrils, mouth and face paint are pinned to the current curved face surface.
     function pin(x, y, rise = .005) {
       const pointX = x * width;
-      const pointY = y * height;
+      const pointY = level(y);
       const [, w, front, back] = sectionAt(pointY);
       const z = (front - back) * .5 + (front + back) * .5 * Math.sqrt(Math.max(0, 1 - (pointX / w) ** 2));
       return [pointX, pointY, z + rise];
@@ -97,50 +116,124 @@
     }
   }
 
-  function eyes(studio, parent, pin, visual, hair, dark) {
-    const brow = studio.material(studio.darken(hair, .19));
-    const white = studio.material('#dedace');
-    const pupil = studio.material('#211c27');
-    const glint = studio.material('#f9e4bf', 'unlit');
+  function facePlanes(studio, parent, pin, visual, skin) {
+    const shadow = studio.material(studio.mix(studio.darken(skin, .10), '#845a72', .055));
+    const cheek = studio.material(studio.mix(skin, '#a96657', .11));
+    const light = studio.material(studio.lighten(skin, .065));
+    const aged = visual.life_stage === 'elder';
     for (const side of sides) {
-      const x = side * .114;
-      const slope = side * .008;
-      const left = pin(x - .051, .054 - slope, .014);
-      const right = pin(x + .053, .054 + slope, .014);
-      const upper = [left, pin(x - .032, .073 - slope * .5, .026), pin(x, .080, .032),
-        pin(x + .031, .073 + slope * .5, .025), right];
-      const lower = [left, pin(x - .030, .040 - slope * .5, .023), pin(x, .035, .030),
-        pin(x + .032, .041 + slope * .5, .023), right];
-      studio.panel(parent, [...upper, lower[3], lower[2], lower[1]], white, .014);
-      studio.line(parent, upper, .0055, dark);
-      studio.line(parent, lower, .0032, dark);
-      const irisColor = visual.eyes === 'mismatched' && side > 0 ? '#83beca' : select(eyeColors, visual.eyes, 'hazel');
-      const iris = pin(x + .006, .054, .031);
-      studio.ellipsoid(parent, iris, [.020, .022, .010], studio.material(irisColor));
-      studio.ellipsoid(parent, shift(iris, .001, 0, .009), [.008, .014, .003], pupil);
-      studio.ellipsoid(parent, shift(iris, -.006, .008, .011), [.0048, .0048, .0048], glint);
-      studio.panel(parent, [pin(x - side * .056, .105, .012), pin(x - side * .036, .120, .014),
-        pin(x + side * .018, .138, .016), pin(x + side * .068, .117, .008),
-        pin(x + side * .018, .122, .016), pin(x - side * .033, .107, .014)], brow, .010);
-      if (visual.life_stage === 'elder') {
-        studio.line(parent, [pin(x - side * .014, .022), pin(x + side * .029, .018),
-          pin(x + side * .055, .030)], .003, dark);
+      // Short patches follow the convex cheek. The narrow ends taper into the skin.
+      const stroke = (stations, pigment) => {
+        const rows = [0, 1].map((top) => stations.map(([x, y, thickness]) =>
+          pin(side * x, y + top * thickness, .0045)));
+        if (side < 0) rows.forEach((row) => row.reverse());
+        studio.patch(parent, rows, pigment);
+      };
+      stroke([[.056,-.010,.001], [.097,-.028,.011], [.147,-.033,.017],
+        [.180,-.014,.011], [.198,.007,.001]], shadow);
+      stroke([[.084,-.055,.001], [.117,-.061,.012], [.158,-.048,.016],
+        [.185,-.032,.009], [.203,-.023,.001]], side < 0 ? light : cheek);
+      if (aged) {
+        stroke([[.059,-.106,.001], [.077,-.122,.007], [.088,-.143,.006], [.094,-.164,.001]], shadow);
+        stroke([[.155,.018,.001], [.174,.030,.004], [.197,.032,.001]], shadow);
       }
     }
   }
 
-  function noseAndMouth(studio, parent, pin, skin, dark, hasTusks) {
-    const bridge = pin(0, .076, .010);
-    const tip = pin(0, -.055, .056);
-    const left = pin(-.049, -.064, .009);
-    const right = pin(.049, -.064, .009);
-    const base = pin(0, -.091, .026);
-    studio.panel(parent, [bridge, left, tip, base], studio.material(studio.lighten(skin, .025)), .012);
-    studio.panel(parent, [bridge, tip, base, right], studio.material(studio.darken(skin, .04)), .012);
-    studio.ellipsoid(parent, shift(tip, 0, 0, -.008), [.031, .020, .020], studio.material(skin));
-    for (const edge of [left, right]) {
-      studio.ellipsoid(parent, shift(between(edge, base, .44), 0, 0, .006), [.012, .005, .005], dark);
+  function eyes(studio, parent, pin, visual, hair, dark, skin) {
+    const [span, top, bottom, tilt] = select(lids, visual.eye_shape, 'almond');
+    const hooded = visual.eye_shape === 'hooded';
+    const [, aperture] = select(stages, visual.life_stage, 'adult');
+    const brow = studio.material(studio.mix(studio.darken(hair, .23), studio.darken(skin, .55), .15));
+    const fold = studio.material(studio.darken(skin, hooded ? .17 : .10));
+    const white = studio.material('#ece1d2');
+    for (const side of sides) {
+      const center = side * .115;
+      const middle = .053;
+      // Sclera, iris, pupil and lash share the same aperture and rounded surface.
+      const limits = (x) => {
+        const t = Math.max(-1, Math.min(1, (x - center) / span));
+        const curve = Math.cos(t * Math.PI / 2);
+        const line = middle + side * t * tilt;
+        return [line - bottom * aperture * curve, line + top * aperture * curve];
+      };
+      const socket = (x, y, layer = 0) => pin(x, y, .014 + layer +
+        .021 * Math.max(0, 1 - ((x - center) / span) ** 2 - ((y - middle) / .056) ** 2));
+      const strip = (left, right, edges, material, layer) => {
+        const rows = [0, .5, 1].map((v) => Array.from({length: 15}, (_, i) => {
+          const x = blend(left, right, i / 14);
+          const [low, high] = edges(x);
+          return socket(x, blend(low, high, v), layer);
+        }));
+        studio.patch(parent, rows, material);
+      };
+      strip(center - span, center + span, limits, white, 0);
+      const irisX = center + .003;
+      const irisY = middle + (hooded ? .003 : 0);
+      const disk = (rx, ry, color, layer) => strip(irisX - rx, irisX + rx, (x) => {
+        const [low, high] = limits(x);
+        const chord = ry * Math.sqrt(Math.max(.0001, 1 - ((x - irisX) / rx) ** 2));
+        return [Math.max(low, irisY - chord), Math.min(high, irisY + chord)];
+      }, studio.material(color), layer);
+      const iris = visual.eyes === 'mismatched' && side > 0 ? '#83beca' : select(eyeColors, visual.eyes, 'hazel');
+      disk(.026, .030, studio.darken(iris, .53), .0018);
+      disk(.021, .026, iris, .0034);
+      disk(.010, .020, '#211c27', .0050);
+      const catchY = Math.min(irisY + .008, limits(irisX - .006)[1] - .005);
+      studio.ellipsoid(parent, socket(irisX - .006, catchY, .007), [.005, .004, .002],
+        studio.material('#ffeecf', 'unlit'));
+      const border = (upper, thickness, layer, surface) => strip(center - span, center + span, (x) => {
+        const [low, high] = limits(x);
+        const u = (x - center) / span;
+        const width = thickness * (.20 + .80 * Math.cos(u * 1.14));
+        return upper ? [high - .001, high + width] : [low - width, low + .001];
+      }, surface, layer);
+      border(true, hooded ? .012 : .007, .008, dark);
+      border(false, .003, .006, dark);
+      strip(center - span * .90, center + span * .95, (x) => {
+        const high = limits(x)[1], t = Math.max(0, 1 - ((x - center) / span) ** 2);
+        const y = high + (hooded ? .012 : .010) + .005 * t;
+        return [y, y + (hooded ? .008 : .004) * t];
+      }, fold, -.004);
+
+      // Brow stations run from the nose toward the temple. Each side of the
+      // skeptical pair has its own arch, height and inclination.
+      const shape = visual.brow_shape;
+      const lifted = shape === 'skeptical' && side > 0;
+      const arch = shape === 'straight' ? .003 : shape === 'arched' || lifted ? .037 : .017;
+      const height = .104 + (lifted ? .026 : shape === 'skeptical' ? -.007 : 0);
+      const thick = shape === 'straight' ? .023 : lifted ? .013 : .018;
+      const stations = [[-.059, 0, .55], [-.039, .005, 1], [.005, arch * .72, .92],
+        [.030, arch, .68], [.067, .005, .09]];
+      const rows = [-.20, .80].map((v) => stations.map(([offset, rise, weight]) =>
+        pin(center + side * offset, height + rise + thick * v * weight, .014)));
+      if (side < 0) rows.forEach((row) => row.reverse());
+      studio.patch(parent, rows, brow);
     }
+  }
+
+  function noseAndMouth(studio, parent, pin, skin, dark, visual) {
+    const [bend, offset, ridge, tipY, reach, wing] = select(noses, visual.nose_shape, 'straight');
+    const [, , growth] = select(stages, visual.life_stage, 'adult');
+    const tip = pin(offset, tipY, reach * growth);
+    // A single continuous crest connects the bridge, tip and underside to the
+    // wings. The crooked profile moves the crest through the medial plane.
+    const stations = [[tipY - .027, offset * .62, wing * .59, reach * .20],
+      [tipY - .008, offset * .78, wing, reach * .65],
+      [tipY + .012, offset, wing * .81, reach], [.007, bend, wing * .59, ridge + .022],
+      [.058, bend * .69, wing * .53, ridge], [.094, bend * .12, wing * .55, .007]];
+    const grid = stations.map(([y, x, width, projection]) =>
+      [-1,-.55,0,.55,1].map((u) => pin(x + u * width, y, .002 + projection * growth * (1 - Math.abs(u) ** 1.45))));
+    studio.patch(parent, grid, studio.material(skin));
+    for (const side of sides) {
+      const wingX = offset * .74 + side * wing * .73;
+      const nostril = pin(wingX, tipY - .008, reach * .33 * growth);
+      studio.ellipsoid(parent, nostril, [wing * .27,.012,.011], studio.material(skin), side * .17);
+      studio.ellipsoid(parent, shift(nostril, 0,-.004,.008), [wing * .17,.0036,.004], dark, side * .14);
+    }
+    const gleam = studio.material(studio.lighten(skin, .075));
+    studio.panel(parent, [pin(offset - .013, tipY + .012, reach * growth * .86), shift(tip,0,.014,.004),
+      pin(offset + .012, tipY + .010, reach * growth * .88)], gleam, .002);
     const cornerL = pin(-.080, -.155, .007);
     const cornerR = pin(.081, -.151, .007);
     const seam = pin(0, -.164, .015);
@@ -148,7 +241,7 @@
     studio.panel(parent, [cornerL, pin(-.023, -.145, .010), pin(.024, -.145, .010), cornerR, seam], upperLip, .008);
     studio.panel(parent, [cornerL, seam, cornerR, pin(.003, -.181, .010)], studio.material(studio.lighten(skin, .04)), .008);
     studio.line(parent, [cornerL, seam, cornerR], .0045, dark);
-    if (hasTusks) {
+    if (visual.race === 'half-orc') {
       const ivory = studio.material('#e1d5b5');
       for (const side of sides) {
         studio.rod(parent, pin(side * .065, -.164, .013), pin(side * .077, -.101, .025), .017, .002, ivory);
@@ -156,16 +249,19 @@
     }
   }
 
-  function muzzle(studio, parent, pin, skin, dark) {
-    const snout = studio.ellipsoid(parent, [0, -.083, .216], [.194, .108, .167],
+  function muzzle(studio, parent, pin, skin, dark, visual) {
+    const [bend, offset, ridge, tipY, reach, wing] = select(noses, visual.nose_shape, 'straight');
+    const jaw = studio.group(parent, [offset * .44, (tipY + .055) * .34, .012],
+      [(ridge - .023) * .8, bend * 2, 0], [.86 + wing * 2.75, 1, .78 + reach * 2.98]);
+    const snout = studio.ellipsoid(jaw, [0, -.083, .216], [.194, .108, .167],
       studio.material(studio.lighten(skin, .034), 'matte', true));
     snout.rotation[0] = -.085;
-    studio.ellipsoid(parent, [0, -.154, .200], [.173, .076, .153], studio.material(studio.darken(skin, .09)));
-    studio.line(parent, [[-.158, -.137, .282], [-.078, -.152, .339], [0, -.150, .361],
+    studio.ellipsoid(jaw, [0, -.154, .200], [.173, .076, .153], studio.material(studio.darken(skin, .09)));
+    studio.line(jaw, [[-.158, -.137, .282], [-.078, -.152, .339], [0, -.150, .361],
       [.083, -.151, .334], [.159, -.132, .283]], .006, dark);
     const scale = studio.material(studio.darken(skin, .16));
     for (const side of sides) {
-      studio.ellipsoid(parent, [side * .066, -.060, .368], [.022, .009, .009], dark, side * .24);
+      studio.ellipsoid(jaw, [side * .066, -.060, .368], [.022, .009, .009], dark, side * .24);
       for (let i = 0; i < 3; i += 1) {
         studio.ellipsoid(parent, pin(side * (.199 + i * .009), -.078 + i * .030, .009),
           [.023, .012, .009], scale, -side * .22);
@@ -207,7 +303,7 @@
     }
   }
 
-  function hangingHair(studio, parent, width, style, color, underCover, rim = Infinity) {
+  function hangingHair(studio, parent, width, style, color, underCover, rim, streak, streakSide) {
     for (const side of sides) {
       if (style === 'long' || style === 'bob') {
         const length = style === 'bob' ? .211 : .321;
@@ -221,7 +317,8 @@
         const start = [side * (.222 + strand * .019) * width, Math.min(underCover ? .17 : .222, rim - .050),
           .025 - strand * .053];
         const finish = [side * (.279 + strand * .025) * width, -.351 + strand * .023, .016 - strand * .057];
-        const material = studio.material(studio.lighten(color, strand * .026), 'matte', true);
+        const strandColor = streak && side === streakSide && strand === 0 ? streak : color;
+        const material = studio.material(studio.lighten(strandColor, strand * .026), 'matte', true);
         for (let i = 0; i < 6; i += 1) {
           const point = between(start, finish, (i + .5) / 6);
           const tuft = shift(point, 0, 0, Math.sin(i * .48) * .024);
@@ -231,7 +328,7 @@
     }
   }
 
-  function braids(studio, parent, {width, height}, gear, color) {
+  function braids(studio, parent, {width, height}, gear, color, streak, streakSide) {
     const materials = [studio.material(studio.darken(color, .22), 'matte', true),
       studio.material(studio.darken(color, .13)), studio.material(color), studio.material(studio.lighten(color, .13))];
     const tie = studio.material('#bb9962', 'metal');
@@ -274,50 +371,109 @@
             return [x - radius * Math.sin(angle), point[1], z + radius * Math.cos(angle)];
           });
         });
-        studio.loft(parent, loops, materials[strand]);
+        const dyed = streak && side === streakSide && strand === 2;
+        studio.loft(parent, loops, dyed ? studio.material(streak) : materials[strand]);
       }
       studio.ring(parent, center(.9), .040 * taper(.9) + .004, .010, tie, false);
     }
   }
 
-  function hairstyle(studio, parent, form, style, color, underHat) {
+  function hairstyle(studio, parent, form, visual, color, gear) {
+    const style = visual.hair || 'swept';
     if (style === 'bald') return;
-    const {width, height} = form;
-    const top = .275 * height;
-    if (!underHat) {
-      const scalp = studio.material(color, 'matte', true);
-      if (style !== 'mohawk') {
-        const closeCut = style === 'undercut';
-        studio.ellipsoid(parent, [0, top * .53, -.066],
-          [(closeCut ? .229 : .251) * width, .235, .177], scalp);
+    const {width, height, rings, sectionAt} = form;
+    const streak = select(streakColors, visual.hair_streak, 'none');
+    const part = select(partAngles, visual.hair_part, 'natural');
+    const streakSide = part < 0 ? 1 : -1;
+    const covered = ['hat','hood','helm'].includes(gear.look);
+    const rim = gear.look === 'helm' ? helmetBrow : gear.look === 'hood' ? .215 :
+      gear.id === 'scarlet-cap' ? .225 : .262;
+    const top = rings.at(-1)[0];
+    const close = ['cropped','undercut','mohawk'].includes(style);
+    const base = studio.material(color, 'matte', true);
+    // Each longitude starts at its own hairline and follows the actual skull.
+    // The parted front has a high notch and a longer bang on its sweeping side.
+    function surface(angle, t, rise = 0) {
+      const c = Math.cos(angle), sn = Math.sin(angle);
+      const delta = Math.atan2(Math.sin(angle - part), Math.cos(angle - part));
+      const front = Math.max(c, 0);
+      const notch = Math.exp(-(delta ** 2) / .052);
+      const sweep = .5 + .5 * Math.tanh(delta * (part > 0 ? -3 : 3));
+      let line = (.025 + .174 * c + (close ? .065 : 0)) * height;
+      if (!close) line += (.050 * notch - .060 * sweep) * front * height;
+      let crown = top;
+      let volume = close ? .021 : .041;
+      if (covered) {
+        crown = (rim - .005) * height - (gear.look === 'hat' ? .015 * sn : 0);
+        line = Math.min(line, crown - .022);
+        volume = gear.look === 'helm' ? .004 : .013;
       }
-      if (style === 'mohawk') {
-        const highlight = studio.material(studio.lighten(color, .08));
-        for (let i = 0; i < 5; i += 1) {
-          studio.ellipsoid(parent, [0, top + .080 + Math.sin(i * .62) * .050, .130 - i * .065],
-            [.079, .109 - i * .012, .073], highlight, -.22);
-        }
-      } else if (style === 'curly') {
-        for (let i = 0; i < 11; i += 1) {
-          const angle = 2 * Math.PI * i / 11;
-          studio.ellipsoid(parent, [Math.sin(angle) * .201 * width, top - Math.abs(Math.sin(angle)) * .047,
-            Math.cos(angle) * .142], [.089, .103 + Math.sin(i * 2) * .011, .080],
-            studio.material(studio.lighten(color, (i % 4) * .026)));
-        }
-      } else {
-        const sweep = ['cropped', 'bun'].includes(style) ? .14 : .225;
-        for (let i = 0; i < 5; i += 1) {
-          studio.ellipsoid(parent, [-.146 * width + i * .048, top - .024 + i * .015, .132 - i * .017],
-            [sweep - i * .010, .075 + i * .004, .078], studio.material(studio.lighten(color, i * .024)),
-            style === 'cropped' ? -.10 : -.37);
-        }
-        if (style === 'bun') {
-          studio.ellipsoid(parent, [.019, top + .09, -.179], [.127, .116, .109], scalp);
-          studio.ring(parent, [.019, top + .014, -.154], .083, .012, studio.material(studio.lighten(color, .08)), false);
-        }
+      const level = blend(line, crown, t);
+      const [, w, near, back] = sectionAt(level);
+      const cap = covered ? 1 : Math.sqrt(1 - t);
+      const depth = volume * cap * (.75 + .37 * sweep - .45 * notch * front);
+      const radius = depth + rise;
+      const lift = covered ? 0 : (.018 + volume * .68) * Math.sin(t * Math.PI / 2);
+      return [(w + radius) * sn, level + lift, (near - back) / 2 + ((near + back) / 2 + radius) * c];
+    }
+    const count = 56;
+    if (style !== 'mohawk') {
+      const shell = Array.from({length: 15}, (_, y) => Array.from({length: count}, (_, i) =>
+        surface(i * 2 * Math.PI / count, y / 14)));
+      studio.loft(parent, shell, base, !covered);
+      // Painted tapered locks converge toward the part and wrap with the hair.
+      const strokes = [-2.65,-1.92,-1.30,-.83,-.43,.34,.73,1.16,1.78,2.47];
+      for (const [index, relative] of strokes.entries()) {
+        const dyed = Boolean(streak) && (part <= 0 ? index === 6 : index === 3);
+        const pigment = dyed ? streak : studio.lighten(color, index % 3 === 0 ? .12 : .064);
+        const rows = Array.from({length: 13}, (_, i) => {
+          const v = i / 12;
+          const t = .022 + v * (covered ? .97 : .93);
+          const curl = style === 'curly' ? .12 * Math.sin(v * 7) : 0;
+          const theta = part + relative * (1 - .50 * t) + curl;
+          const brush = (dyed ? .14 : .058) * (.10 + .90 * Math.sin(Math.PI * v) ** .65);
+          return [surface(theta - brush,t,.006), surface(theta,t,.007), surface(theta + brush,t,.006)];
+        });
+        studio.patch(parent, rows, studio.material(pigment));
       }
     }
-    if (['long', 'locs', 'bob'].includes(style)) hangingHair(studio, parent, width, style, color, underHat);
+    if (!covered && style === 'mohawk') {
+      for (let i = 0; i < 6; i++) {
+        const crest = studio.ellipsoid(parent, [Math.sin(part) * .045, top - .013 + Math.sin(i * .62) * .046,
+          .139 - i * .065], [.053, .100 - i * .008, .072],
+          studio.material(i < 2 && streak ? streak : color, 'matte', true), -part / 3);
+        crest.rotation[0] = -.32;
+      }
+    } else if (!covered && style === 'curly') {
+      for (let i = 0; i < 13; i++) {
+        const angle = i * Math.PI * 2 / 13 + part;
+        const center = surface(angle, .29 + .043 * Math.cos(i * 3));
+        studio.ellipsoid(parent, center, [.061, .064 + .010 * Math.sin(i), .060],
+          studio.material(streak && i === 1 ? streak : studio.lighten(color, (i % 3) * .032)), angle * .13);
+      }
+    } else if (!covered && style === 'bun') {
+      studio.ellipsoid(parent, [0, top + .055, -.144], [.124,.112,.115], base);
+      studio.ring(parent, [0, top - .012, -.137], .081,.009, studio.material(studio.lighten(color,.14)), false);
+    }
+    if (['long','locs','bob'].includes(style)) {
+      hangingHair(studio, parent, width, style, color, covered, covered ? rim * height : Infinity, streak, streakSide);
+      if (style !== 'locs') for (const side of sides) {
+        const lower = style === 'long' ? -.345 : -.202;
+        const start = Math.min(.207, rim - .043) * height;
+        const loops = Array.from({length: 10}, (_, i) => {
+          const t = i / 9;
+          const bulk = (.42 + .58 * Math.sin(Math.PI * t) ** .6) * (1 - .92 * t ** 4);
+          const x = side * (.205 + .061 * Math.sin(t * 2.3)) * width;
+          const z = .142 - .035 * t + .025 * Math.sin(t * 4);
+          return Array.from({length: 10}, (_, j) => {
+            const angle = j * Math.PI / 5;
+            return [x - .033 * bulk * Math.sin(angle), blend(start,lower,t), z + .027 * bulk * Math.cos(angle)];
+          });
+        });
+        studio.loft(parent, loops, studio.material(streak && side === streakSide ? streak : studio.lighten(color,.06)));
+      }
+    }
+    if (style === 'braids') braids(studio, parent, form, gear, color, streak, streakSide);
   }
 
   function helmetDome({rings, width, height, sectionAt}) {
@@ -397,23 +553,19 @@
     const form = landmarks(visual);
     const skin = select(skinColors, visual.skin, 'tawny');
     const hair = select(hairColors, visual.hair_color, 'chestnut');
-    const style = visual.hair || 'swept';
     const parts = studio.group(head, [0, 0, 0], [0, 0, 0], [scale, scale, scale]);
     studio.shell(parts, form.rings, studio.material(skin, 'matte', true));
     if (!['hood', 'helm'].includes(gear.look)) {
       ears(studio, parts, form, race, skin);
-      hairstyle(studio, parts, form, style, hair, gear.look === 'hat');
       horns(studio, parts, race);
-    } else if (['locs', 'long'].includes(style)) {
-      const rim = (gear.look === 'helm' ? helmetBrow : .215) * form.height;
-      hangingHair(studio, parts, form.width, style, hair, true, rim);
     }
-    if (style === 'braids') braids(studio, parts, form, gear, hair);
+    hairstyle(studio, parts, form, visual, hair, gear);
 
     const dark = studio.material(studio.mix(studio.darken(skin, .52), '#292130', .32));
-    eyes(studio, parts, form.pin, visual, hair, dark);
-    if (race === 'dragonborn') muzzle(studio, parts, form.pin, skin, dark);
-    else noseAndMouth(studio, parts, form.pin, skin, dark, race === 'half-orc');
+    facePlanes(studio, parts, form.pin, visual, skin);
+    eyes(studio, parts, form.pin, visual, hair, dark, skin);
+    if (race === 'dragonborn') muzzle(studio, parts, form.pin, skin, dark, visual);
+    else noseAndMouth(studio, parts, form.pin, skin, dark, visual);
     details(studio, parts, form, visual, skin, dark);
     headwear(studio, parts, form, gear, tone);
   }

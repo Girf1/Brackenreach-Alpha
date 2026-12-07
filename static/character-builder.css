@@ -82,6 +82,9 @@
 }
 .builder-option-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .9rem .8rem; }
 .identity-options { grid-template-columns: minmax(0, 1fr); }
+.builder-portrait-details { grid-column: 1 / -1; min-width: 0; border-block: 1px solid var(--line); }
+.builder-portrait-details > summary { padding: .7rem .15rem; color: var(--gold-pale); font-weight: 650; cursor: pointer; }
+.builder-portrait-details > .builder-option-grid { padding: .35rem .15rem .85rem; }
 .builder-choice-description, .builder-effects { margin: 0; font-size: .875rem; line-height: 1.42; }
 .builder-choice-description { color: var(--muted); }
 .builder-effects { color: var(--sage); }
@@ -522,6 +525,36 @@
 }
 .eye-left { left: 14%; rotate: 4deg; }
 .eye-right { right: 12%; rotate: -4deg; scale: -1 1; }
+.character-art[data-renderer='paper'][data-eye-shape='hooded'] .portrait-eye { top: 47%; height: 7%; }
+.character-art[data-renderer='paper'][data-eye-shape='round'] .portrait-eye { height: 15%; clip-path: ellipse(48% 49%); }
+.character-art[data-renderer='paper'][data-eye-shape='upturned'] .eye-left { rotate: 15deg; }
+.character-art[data-renderer='paper'][data-eye-shape='upturned'] .eye-right { rotate: -15deg; }
+.character-art[data-renderer='paper'][data-brow-shape='straight'] .portrait-brow { clip-path: polygon(0 40%, 59% 22%, 100% 42%, 88% 81%, 9% 91%); }
+.character-art[data-renderer='paper'][data-brow-shape='arched'] .portrait-brow { top: 29%; height: 10%; }
+.character-art[data-renderer='paper'][data-brow-shape='skeptical'] .brow-right { top: 25%; rotate: -12deg; }
+.character-art[data-renderer='paper'][data-nose-shape='aquiline']:not([data-race='dragonborn']) .piece-face::before { top: 36%; height: 39%; clip-path: polygon(22% 0, 60% 24%, 78% 67%, 94% 84%, 57% 100%, 15% 79%); }
+.character-art[data-renderer='paper'][data-nose-shape='button']:not([data-race='dragonborn']) .piece-face::before { top: 51%; height: 17%; border-radius: 50%; clip-path: none; }
+.character-art[data-renderer='paper'][data-nose-shape='broad']:not([data-race='dragonborn']) .piece-face::before { left: 36%; width: 33%; }
+.character-art[data-renderer='paper'][data-nose-shape='crooked']:not([data-race='dragonborn']) .piece-face::before { left: 38%; width: 29%; clip-path: polygon(50% 0, 64% 6%, 46% 53%, 72% 85%, 33% 100%, 0 84%, 20% 50%); }
+.character-art[data-renderer='paper'][data-hair-part='left'] { --part-x: 69%; }
+.character-art[data-renderer='paper'][data-hair-part='right'] { --part-x: 31%; }
+.character-art[data-renderer='paper'][data-hair-part='center'] { --part-x: 50%; }
+.character-art[data-renderer='paper']:is([data-hair-part='left'], [data-hair-part='right'], [data-hair-part='center']) .piece-hair::before {
+  position: absolute; content: ''; left: var(--part-x); top: 2%; width: 5%; height: 58%; border-radius: 50%; background: var(--skin-shade);
+}
+.character-art[data-hair-streak='crimson'] { --streak-ink: #d04d5e; }
+.character-art[data-hair-streak='silver'] { --streak-ink: #d3d5df; }
+.character-art[data-hair-streak='gold'] { --streak-ink: #ecbc62; }
+.character-art[data-hair-streak='teal'] { --streak-ink: #4eb7b3; }
+.character-art[data-renderer='paper'] .piece-hair::after {
+  position: absolute; content: ''; left: var(--part-x, 44%); width: 28%; height: 83%; top: 5%;
+  clip-path: polygon(12% 0, 45% 12%, 80% 54%, 100% 100%, 65% 71%, 34% 35%, 0 6%); background: var(--streak-ink, transparent);
+}
+.character-art[data-renderer='paper'][data-lighting='amber'] { --paper-light: linear-gradient(124deg, #ffbd60aa, #5e477ca8); }
+.character-art[data-renderer='paper'][data-lighting='overcast'] { --paper-light: linear-gradient(124deg, #d1e3eeaa, #5163799c); }
+.character-art[data-renderer='paper'] .character-stage::before {
+  position: absolute; inset: 0; z-index: 2; content: ''; pointer-events: none; mix-blend-mode: soft-light; background: var(--paper-light, transparent);
+}
 .character-art[data-life-stage='child'] .piece-face { border-radius: 38% 39% 49% 45% / 43% 42% 62% 62%; }
 .character-art[data-life-stage='child'] .portrait-eye { height: 13%; }
 .character-art[data-life-stage='elder'] .piece-face {
