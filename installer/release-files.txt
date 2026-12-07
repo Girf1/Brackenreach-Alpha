@@ -7,6 +7,7 @@ brackenreach/coach.py
 brackenreach/game.py
 brackenreach/launch.py
 brackenreach/learner.py
+brackenreach/life_paths.py
 brackenreach/model_process.py
 brackenreach/model_setup.py
 brackenreach/model_worker.py
@@ -18,6 +19,7 @@ brackenreach/spellbook.py
 brackenreach/story.py
 brackenreach/story_memory.py
 brackenreach/story_safety.py
+brackenreach/tabletop.py
 CREDITS.md
 LICENSE
 static/app.js
