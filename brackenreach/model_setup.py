@@ -258,14 +258,21 @@ def _replace_cached_engine(engine, staged_engine):
         pass
 
 
-def setup_engine(runtime, backend, *, install=True):
-    engine = runtime / (f"completion-engine-{LLAMA_VERSION}-{backend}" if install else "engine")
+def engine_directory(runtime, backend, *, managed):
+    return runtime / (f"completion-engine-{LLAMA_VERSION}-{backend}" if managed else "engine")
+
+
+def setup_engine(runtime, backend, *, install=True, managed_cache=False):
+    managed = install or managed_cache
+    engine = engine_directory(runtime, backend, managed=managed)
     existing_engine = _checked_path(engine)
+    if managed and not install and existing_engine is None:
+        raise OSError("The cached storyteller engine is missing.")
     executable = engine / ENGINE_EXECUTABLE
     asset = ENGINES[backend]
     archive = runtime / "downloads" / asset.name
     archive_entry = _checked_path(archive)
-    if not install and (archive_entry is None or not stat.S_ISREG(archive_entry.st_mode)):
+    if not managed and (archive_entry is None or not stat.S_ISREG(archive_entry.st_mode)):
         archive = runtime / f"llama-{backend}-{LLAMA_VERSION}.zip"
         _checked_path(archive)
     if not matches_asset(archive, asset):
@@ -276,7 +283,7 @@ def setup_engine(runtime, backend, *, install=True):
     with ZipFile(archive) as package:
         if existing_engine is not None:
             try:
-                verify_engine(engine, package, managed=install)
+                verify_engine(engine, package, managed=managed)
             except _EngineCacheMismatch:
                 if not install:
                     raise
