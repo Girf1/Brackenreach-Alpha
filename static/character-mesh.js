@@ -293,7 +293,12 @@ window.BrackenreachMesh = (() => {
     const basis = (node.basis || identity).map((axis, index) => transform(
       rotate(scaleBy(axis, node.scale[index]), node.rotation), parentBasis));
     const fullOnly = Boolean(parentFull || node.fullOnly);
-    if (node.geometry?.indices.length) records.push({ node, position, basis, fullOnly });
+    let rig;
+    if(node.motion) {
+      const {anchor,...bind}=node.motion;
+      rig={...bind,origin:add(transform(anchor,parentBasis),parentPosition),scale:Math.hypot(...parentBasis[1])};
+    }
+    if (node.geometry?.indices.length) records.push({ node, position, basis, fullOnly,rig });
     for (const child of node.children) collect(child, records, basis, position, fullOnly);
   }
 
@@ -302,7 +307,8 @@ window.BrackenreachMesh = (() => {
     const indices = new Uint32Array(records.reduce((sum, { node }) => sum + node.geometry.indices.length, 0));
     let vertexOffset = 0;
     let indexOffset = 0;
-    for (const { node, position, basis } of records) {
+    const motion=new Float32Array(vertices.length/stride*6);
+    for (const { node, position, basis, rig } of records) {
       const { points, normals, indices: elements } = node.geometry;
       const [x, y, z] = basis;
       const normalBasis = [cross(y, z), cross(z, x), cross(x, y)];
@@ -330,6 +336,15 @@ window.BrackenreachMesh = (() => {
         vertices.set(rgb, at + 6);
         vertices[at + 9] = finishCode;
         vertices[at + 10] = Number(inked);
+        if(rig) {
+          const q=(vertexOffset+i)*6,dx=vertices[at]-rig.origin[0];
+          motion[q]=rig.kind*rig.side;
+          motion[q+1]=dx*rig.side/(rig.scale*rig.width);
+          motion[q+2]=vertices[at+1]-rig.origin[1]-dx*rig.slope;
+          motion[q+3]=rig.scale;
+          motion[q+4]=Math.max(-1.3,Math.min(1.3,rig.depth*.58));
+          motion[q+5]=rig.width;
+        }
       }
       for (let i = 0; i < elements.length; i += 3) {
         indices[indexOffset++] = vertexOffset + elements[i];
@@ -338,7 +353,7 @@ window.BrackenreachMesh = (() => {
       }
       vertexOffset += points.length;
     }
-    return { vertices, indices };
+    return { vertices, indices, motion };
   }
 
   function framingExtent(vertices, center, pitch, footInFrame, headFloor) {
@@ -358,7 +373,9 @@ window.BrackenreachMesh = (() => {
   function buildModel(hero) {
     const actor = group(null);
     const frame = window.BrackenreachMeshBody.build(studio, actor, hero);
-    const platform = group(actor, origin, origin, unit, true);
+    // Centre the stand under all four hooves for equine bodies.
+    const base = frame.platformDepth;
+    const platform = group(actor, [0,0,-.36*base], origin, [1,1,Math.max(1,1.21*base)], true);
     rod(platform, [0, -.119, 0], [0, -.026, 0], .718, .743, material('34263f', 'matte', true), 56);
     rod(platform, [0, -.028, 0], [0, -.004, 0], .742, .723, material('685065', 'matte', true), 56);
     ring(platform, [0, -.006, 0], .648, .015, material('ae8064', 'metal'), false);
@@ -369,7 +386,8 @@ window.BrackenreachMesh = (() => {
     frame.portraitExtent = framingExtent(portrait.vertices, frame.portrait_y, Math.atan(.14 / 5), false,
       frame.portrait_y - frame.portrait_size * .22);
     frame.loadoutExtent = framingExtent(loadout.vertices, frame.full_y, Math.atan(.48 / 5), true);
-    return { frame, portrait: portrait.vertices, portraitIndices: portrait.indices, loadout: loadout.vertices, loadoutIndices: loadout.indices };
+    return { frame, portrait: portrait.vertices, portraitIndices: portrait.indices, loadout: loadout.vertices, loadoutIndices: loadout.indices,
+      portraitMotion:portrait.motion, loadoutMotion:loadout.motion };
   }
 
   function framing(frame, full, aspect = 1) {

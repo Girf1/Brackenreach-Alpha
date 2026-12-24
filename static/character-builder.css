@@ -85,6 +85,22 @@
 .builder-portrait-details { grid-column: 1 / -1; min-width: 0; border-block: 1px solid var(--line); }
 .builder-portrait-details > summary { padding: .7rem .15rem; color: var(--gold-pale); font-weight: 650; cursor: pointer; }
 .builder-portrait-details > .builder-option-grid { padding: .35rem .15rem .85rem; }
+.face-sculpt { grid-column: 1 / -1; }
+.face-sculpt + .builder-portrait-details { border-top: 0; }
+.expression-preview { display:none; }
+#builder-portrait .character-display:has(.character-art[data-renderer="mesh"]) .expression-preview {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.4rem;
+  font-size:.85rem; color:var(--muted); margin:.5rem 0;
+}
+#builder-portrait .expression-preview select { width:auto; font-size:.85rem; min-height:2rem; padding-block:.3rem; }
+.sculpt-field { display:grid; min-width:0; gap:.14rem; }
+.sculpt-line, .sculpt-actions { display:flex; align-items:baseline; justify-content:space-between; gap:.25rem; flex-wrap:wrap; }
+.sculpt-field input[type="range"] { width:100%; margin:0; min-height:1.8rem; padding:0; accent-color:var(--gold-pale); cursor:ew-resize; }
+.sculpt-field output { font-size:.8rem; color:var(--gold-pale); }
+.sculpt-endpoints, .sculpt-actions small { color:var(--muted); font-size:.78rem; }
+.sculpt-actions { align-items:center; padding:0 0 .75rem; }
+.sculpt-actions button { min-height:2rem; padding:.38rem .62rem; font-size:.85rem; }
+@media (max-width: 620px) { .face-sculpt .builder-option-grid { grid-template-columns:1fr; } }
 .builder-choice-description, .builder-effects { margin: 0; font-size: .875rem; line-height: 1.42; }
 .builder-choice-description { color: var(--muted); }
 .builder-effects { color: var(--sage); }
@@ -323,6 +339,17 @@
 .character-art[data-skin='azure'] { --skin: #648f9d; --skin-light: #93cdd0; --skin-shade: #3d5265; }
 .character-art[data-skin='porcelain'] { --skin: #bdcacf; --skin-light: #f4eee0; --skin-shade: #687890; }
 .character-art[data-skin='plum'] { --skin: #8f6090; --skin-light: #cf9bc2; --skin-shade: #51364c; }
+.character-art[data-skin='olive'] { --skin: #939558; --skin-light: #c8c485; --skin-shade: #545e36; }
+.character-art[data-skin='slate'] { --skin: #675d83; --skin-light: #ab9ec7; --skin-shade: #3c375e; }
+.character-art[data-skin='obsidian'] { --skin: #413e51; --skin-light: #716981; --skin-shade: #252334; }
+.character-art[data-skin='brass'] { --skin: #bd9256; --skin-light: #eecf95; --skin-shade: #765134; }
+.character-art[data-skin='bronze'] { --skin: #aa6847; --skin-light: #e2a270; --skin-shade: #633a32; }
+.character-art[data-skin='copper'] { --skin: #c06c42; --skin-light: #f5ae7d; --skin-shade: #71372e; }
+.character-art[data-skin='silver'] { --skin: #9ba7b9; --skin-light: #dee5ec; --skin-shade: #5e6781; }
+.character-art[data-skin='ivory'] { --skin: #e3cca0; --skin-light: #fff1cb; --skin-shade: #a98961; }
+.character-art[data-skin='jade'] { --skin: #488e7c; --skin-light: #89d9ac; --skin-shade: #205153; }
+.character-art[data-skin='sapphire'] { --skin: #496ab4; --skin-light: #77b2e2; --skin-shade: #353366; }
+.character-art[data-skin='amber'] { --skin: #d48236; --skin-light: #ffbf57; --skin-shade: #934027; }
 .character-art[data-skin='gold'] { --skin: #bb8546; --skin-light: #ecc57d; --skin-shade: #704630; }
 .character-art[data-hair-color='night'] { --hair: #252630; --hair-light: #575560; }
 .character-art[data-hair-color='straw'] { --hair: #987642; --hair-light: #e3bd71; }

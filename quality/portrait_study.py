@@ -10,10 +10,10 @@ from brackenreach import character
 
 
 CAST = (
-    ("Kit", "crooked", "hooded", "skeptical"),
-    ("Neris", "aquiline", "upturned", "arched"),
-    ("Ren", "button", "round", "natural"),
-    ("June", "broad", "almond", "straight"),
+    ("Human A", "crooked", "hooded", "skeptical"),
+    ("Human B", "aquiline", "upturned", "arched"),
+    ("Human C", "button", "round", "natural"),
+    ("Human D", "broad", "almond", "straight"),
 )
 AGES = (17, 36, 75)
 
@@ -25,7 +25,7 @@ def fixtures():
         for age in AGES:
             hero = character.build(name, {
                 "profile": {"age": age},
-                "appearance": {"face": "oval", "skin": "tawny", "hair": "swept", "eyes": "hazel",
+                "appearance": {"face": "oval", "skin": "tawny", "hair": "cropped", "eyes": "hazel",
                                "nose_shape": nose, "eye_shape": eyes, "brow_shape": brows},
             })
             faces.append({key: hero[key] for key in ("name", "visual", "profile", "equipment")})

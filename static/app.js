@@ -440,6 +440,15 @@ function renderCampaign(campaign, journalOptions = {}) {
   renderLifeChoices(campaign, active);
 
   renderJournal(campaign, presentation, journalOptions);
+  if (journalOptions.revealLatest) {
+    const turn=campaign.turns.at(-1);
+    requestAnimationFrame(()=>{
+      const speaker=document.querySelectorAll('.narration');
+      for(const node of document.querySelectorAll('.campaign-portrait .character-display')) {
+        if(node.getClientRects().length)window.BrackenreachCharacterStage?.listen?.(node,speaker[speaker.length-1]?.previousElementSibling,turn);
+      }
+    });
+  }
 
   if (!grounded && campaign.coach) window.BrackenreachCoach?.render(campaign, request);
 }

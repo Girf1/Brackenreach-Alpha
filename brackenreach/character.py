@@ -28,7 +28,7 @@ def option(key, name, description, *, stats=None, **properties):
 
 
 RACES = [
-    option("human", "Human", "Versatile riverfolk with round ears and a keen eye for trouble.", stats={"Insight": 1}),
+    option("human", "Human", "An adaptable human with rounded ears.", stats={"Insight": 1}),
     option("elf", "Elf", "Long pointed ears and a measured stride. The reeds barely stir when you pass.", stats={"Agility": 1, "Insight": 1}, hp=-1),
     option("dwarf", "Dwarf", "A sturdy frame, strong brow, and the stamina for a long night on the crossing.", stats={"Might": 1}, hp=2),
     option("halfling", "Halfling", "Short, light-footed, and warmly persuasive, with a quick step through tight spaces.", stats={"Agility": 1, "Presence": 1}, hp=-1),
@@ -219,6 +219,17 @@ APPEARANCE = {
         look("porcelain", "Porcelain", "A pale ivory tone with cool shadows."),
         look("plum", "Plum", "A muted violet tone."),
         look("gold", "Gold", "Sunlit gold with ochre shadows."),
+        look("olive", "Olive", "Muted yellow green."),
+        look("slate", "Slate", "Deep violet gray."),
+        look("obsidian", "Obsidian", "Violet black."),
+        look("brass", "Brass", "A muted yellow metal."),
+        look("bronze", "Bronze", "Russet bronze."),
+        look("copper", "Copper", "Red-orange copper."),
+        look("silver", "Silver", "Cool silver."),
+        look("ivory", "Ivory", "Soft warm ivory."),
+        look("jade", "Jade", "A rich blue green."),
+        look("sapphire", "Sapphire", "Deep blue."),
+        look("amber", "Amber", "A warm orange."),
     ],
     "eyes": [
         look("hazel", "Hazel", "Green-brown irises."),
@@ -318,8 +329,25 @@ APPEARANCE = {
     ],
 }
 
+# Stable, bounded IDs keep the appearance recipe identical across saves,
+# the browser and the optional studio exporter. Age here is surface detail.
+FACE_CONTROLS = {
+    "jaw_width": ("Jaw width", "Tapered", "Square"),
+    "cheek_relief": ("Cheekbones", "Soft", "High"),
+    "bridge_height": ("Nose or muzzle", "Low", "High"),
+    "eye_spacing": ("Eye spacing", "Close", "Wide"),
+    "lip_volume": ("Lips or muzzle pad", "Thin", "Full"),
+    "face_age": ("Facial aging", "Soft", "Weathered"),
+}
+for field, (title, low, high) in FACE_CONTROLS.items():
+    APPEARANCE[field] = [
+        look(f"step-{n}", "Natural" if n == 5 else f"{low if n < 5 else high} {abs(n-5)}", title)
+        for n in range(11)
+    ]
+
 DEFAULT_APPEARANCE = {
-    "hair": "swept", "build": "balanced", "skin": "tawny", "eyes": "hazel", "face": "oval", "hair_color": "chestnut",
+    **dict.fromkeys(FACE_CONTROLS, "step-5"),
+    "hair": "cropped", "build": "balanced", "skin": "tawny", "eyes": "hazel", "face": "oval", "hair_color": "chestnut",
     "face_detail": "none", "adornment": "none", "style": "simple", "clothing_color": "auto",
     "nose_shape": "straight", "eye_shape": "almond", "brow_shape": "natural",
     "hair_part": "natural", "hair_streak": "none", "lighting": "studio",
@@ -348,12 +376,140 @@ RACE_APPEARANCE = {
 }
 
 
+# A lineage uses the existing race ID channel all the way through saves,
+# character exchange and narration. Its family controls the second picker.
+# Bonuses are Brackenreach's own four-ability rules.
+def _ancestry(key, name, traits, scores, skin="tawny", face="oval", build="balanced",
+              eyes="hazel", hair="cropped", color="chestnut", *, family=None, group="Other realms", **features):
+    stats = {a: scores.count(a[0]) for a in ABILITIES if a[0] in scores}
+    RACES.append(option(key, name, traits, stats=stats, origin=family or key, category=group))
+    RACE_APPEARANCE[key] = dict(skin=skin, face=face, build=build, eyes=eyes, hair=hair, hair_color=color, **features)
+
+
+for _base in RACES:
+    _base.update(origin=_base["id"], category="Core")
+_ancestry("half-elf", "Half-Elf", "Human proportions with shorter, gently swept ear tips.", "AP", group="Core")
+_ancestry("drow", "Drow", "Deep violet skin, pale hair and long, raised ears.", "AI",
+          "plum", "angular", "slender", "violet", color="white", group="Core")
+_ancestry("githyanki", "Githyanki", "A narrow bridge, swept ears and stippled temples.", "MA",
+          "moss", "long", "slender", "amber", nose_shape="button", group="Core")
+_ancestry("aasimar", "Aasimar", "Luminous eyes and paired rays of light along the temples.", "IP",
+          "brown", "oval", "balanced", "silver", group="Core")
+_ancestry("goliath", "Goliath", "A tall, broad figure with stone markings on the brow.", "MM",
+          "ash", "square", "broad", "blue", "bald", group="Core")
+_ancestry("orc", "Orc", "A heavy brow, strong neck, sloping ears and pronounced lower tusks.", "MP",
+          "moss", "square", "broad", "amber", group="Core", nose_shape="broad")
+_ancestry("githzerai", "Githzerai", "A shallow nose and tapering ears frame an angular face.", "II",
+          "olive", "angular", "slender", "silver", nose_shape="button")
+
+# Each branch inherits the family's rule bonuses. Players may change any
+# suggested colours after choosing a lineage.
+def _branch(family, key, name, **appearance):
+    root = next(r for r in RACES if r["id"] == family)
+    RACES.append({**root, "id": key, "name": name})
+    RACE_APPEARANCE[key] = {**RACE_APPEARANCE.get(family, {}), **appearance}
+
+
+_branch("elf", "high-elf", "High Elf", skin="fair", eyes="blue")
+_branch("elf", "wood-elf", "Wood Elf", skin="brown", eyes="green")
+_branch("elf", "sea-elf", "Sea Elf", skin="azure", eyes="silver")
+_branch("elf", "astral-elf", "Astral Elf", skin="porcelain", eyes="white", hair_color="silver")
+_branch("elf", "eladrin", "Eladrin", skin="gold", eyes="green", hair_color="copper")
+_branch("elf", "shadar-kai", "Shadar-kai", skin="ash", eyes="silver", hair_color="night")
+_branch("elf", "lorwyn-elf", "Lorwyn-Shadowmoor Elf", skin="olive", hair_color="night")
+_branch("drow", "lolth-sworn", "Lolth-Sworn Drow", skin="slate", eyes="red")
+_branch("drow", "seldarine", "Seldarine Drow", skin="plum", eyes="blue", hair_color="silver")
+_branch("half-elf", "high-half-elf", "High Half-Elf", skin="fair", eyes="blue", face="angular")
+_branch("half-elf", "wood-half-elf", "Wood Half-Elf", skin="brown", eyes="green")
+_branch("half-elf", "drow-half-elf", "Drow Half-Elf", skin="slate", hair_color="silver", eyes="violet")
+_branch("half-elf", "khoravar", "Khoravar", face="heart", eyes="amber")
+_branch("halfling", "lightfoot", "Lightfoot Halfling", build="slender", eyes="green")
+_branch("halfling", "strongheart", "Strongheart Halfling", face="round", skin="brown")
+_branch("halfling", "ghostwise", "Ghostwise Halfling", skin="ash", eyes="silver")
+_branch("dwarf", "gold-dwarf", "Gold Dwarf", skin="brown", eyes="amber")
+_branch("dwarf", "shield-dwarf", "Shield Dwarf", skin="fair", hair_color="copper")
+_branch("dwarf", "duergar", "Duergar", skin="slate", hair_color="silver")
+_branch("gnome", "forest-gnome", "Forest Gnome", skin="brown", eyes="green")
+_branch("gnome", "rock-gnome", "Rock Gnome", face="round", eyes="blue")
+_branch("gnome", "deep-gnome", "Deep Gnome", skin="ash", eyes="silver", hair_color="night")
+_branch("tiefling", "asmodeus", "Asmodeus Tiefling", skin="crimson", eyes="amber")
+_branch("tiefling", "mephistopheles", "Mephistopheles Tiefling", skin="azure", eyes="silver")
+_branch("tiefling", "zariel", "Zariel Tiefling", skin="bronze", eyes="red")
+_branch("tiefling", "feral-tiefling", "Feral Tiefling", skin="plum", eyes="amber")
+for _metal, _skin in {
+    "black": "obsidian", "blue": "azure", "brass": "brass", "bronze": "bronze", "copper": "copper",
+    "gold": "gold", "green": "moss", "red": "crimson", "silver": "silver", "white": "porcelain",
+    "amethyst": "plum", "crystal": "ivory", "emerald": "jade", "sapphire": "sapphire", "topaz": "amber",
+}.items():
+    _branch("dragonborn", _metal+"-dragonborn", _metal.title()+" Dragonborn", skin=_skin)
+
+_ancestry("changeling", "Changeling", "Pale, quiet features and glassy eyes.", "AP", "porcelain", "heart", "slender", "white", color="white")
+_branch("changeling", "lorwyn-changeling", "Lorwyn Changeling", skin="azure", eyes="green")
+_ancestry("kalashtar", "Kalashtar", "Delicate paired markings rise along the brows.", "IP", "deep", "angular", eyes="blue")
+_ancestry("warforged", "Warforged", "Segmented metal cheeks and a bright central crest.", "MI", "bronze", "square", "broad", "blue", "bald")
+_ancestry("autognome", "Autognome", "A small brass body with a fitted faceplate.", "AI", "brass", "round", "stout", "green", "bald")
+_ancestry("plasmoid", "Plasmoid", "A smooth, jelly-like silhouette with suspended motes.", "AP", "jade", "round", "balanced", "white", "bald")
+_ancestry("vedalken", "Vedalken", "A tall, hairless figure with blue skin.", "II", "azure", "long", "slender", "silver", "bald")
+_ancestry("simic-hybrid", "Simic Hybrid", "Finlike ear frills and layered dermal ridges.", "MA", "jade", "angular", eyes="amber")
+_ancestry("dhampir", "Dhampir", "A cold complexion with two fine upper fangs.", "AP", "porcelain", "angular", "slender", "red", color="night")
+_ancestry("reborn", "Reborn", "Faint binding seams cross a weathered face.", "MI", "ash", "long", eyes="white")
+_ancestry("hexblood", "Hexblood", "A forked crown grows around the temples.", "IP", "plum", "heart", eyes="amber")
+_ancestry("duskling", "Duskling", "Indigo features framed by small, winged ears.", "AI", "slate", "heart", eyes="violet", color="indigo")
+_ancestry("triton", "Triton", "Webbed ears flare along a sea-blue jaw.", "MP", "azure", "angular", eyes="blue")
+_ancestry("fairy", "Fairy", "Diaphanous leaf-shaped wings and small pointed ears.", "AP", "fair", "heart", "slender", "green")
+_branch("fairy", "faerie", "Faerie", skin="plum", eyes="silver", hair_color="indigo")
+_ancestry("satyr", "Satyr", "Curved horns, a fine muzzle and split hooves.", "AP", "brown", eyes="amber")
+_ancestry("firbolg", "Firbolg", "A large forest dweller with a broad nose and low ears.", "MI", "ash", "round", "broad", nose_shape="broad")
+_ancestry("kender", "Kender", "Compact stature, tapered ears and keen eyes.", "AP", "fair", "angular", "slender", "green")
+_ancestry("kithkin", "Kithkin", "A compact frame with round eyes and a high brow.", "IP", "brown", "round", eye_shape="round")
+_ancestry("goblin", "Goblin", "Wide, lateral ears and sharp teeth on a small frame.", "AA", "moss", "heart", "slender", "amber")
+_branch("goblin", "boggart", "Boggart", skin="bronze", face="round")
+_ancestry("hobgoblin", "Hobgoblin", "A strong red brow and long side-swept ears.", "MI", "crimson", "square", "broad", "amber")
+_ancestry("bugbear", "Bugbear", "Long arms, shaggy cheeks and a short muzzle.", "MA", "brown", "square", "broad", "amber")
+_ancestry("verdan", "Verdan", "Green skin and wide, horizontally swept ears.", "IP", "jade", "oval", "balanced", "silver")
+
+for _kind, _tone, _eye in [("Air", "porcelain", "blue"), ("Water", "azure", "green"),
+                          ("Earth", "bronze", "amber"), ("Fire", "crimson", "red")]:
+    _ancestry(_kind.lower()+"-genasi", _kind+" Genasi", "Elemental traces follow the cheek and brow.",
+              "IP", _tone, "angular", eyes=_eye, group="Elemental")
+_ancestry("flamekin", "Flamekin", "Ember points grow from dark stone skin.", "MP", "obsidian", "angular", eyes="red", hair="bald", group="Elemental")
+_ancestry("rimekin", "Rimekin", "A crest of icy facets frames a pale brow.", "AI", "porcelain", "angular", eyes="blue", hair="bald", group="Elemental")
+
+# Nonhuman forms share the equipment rig while retaining distinct heads.
+for _id, _name, _traits, _scores, _skin, _face, _build in [
+    ("aarakocra", "Aarakocra", "A hooked bill, swept head feathers and broad wings.", "AA", "bronze", "angular", "slender"),
+    ("kenku", "Kenku", "Glossy plumage and a long, dark bill.", "AI", "obsidian", "angular", "slender"),
+    ("owlin", "Owlin", "Large round eyes and a short beak framed by feathers.", "AI", "ivory", "round", "slender"),
+    ("grung", "Grung", "A small amphibian with wide-set eyes.", "AA", "jade", "round", "slender"),
+    ("locathah", "Locathah", "Fin-shaped ears and a narrow dorsal crest.", "MI", "olive", "round", "balanced"),
+    ("kobold", "Kobold", "A narrow snout and a small, scaled frame.", "AI", "copper", "angular", "slender"),
+    ("lizardfolk", "Lizardfolk", "An elongated muzzle and a ridged crown.", "MI", "moss", "oval", "broad"),
+    ("yuan-ti", "Yuan-ti", "Reptilian eyes with scale clusters at the temples.", "IP", "olive", "angular", "slender"),
+    ("tortle", "Tortle", "A rounded beak and domed shell.", "MI", "moss", "round", "stout"),
+    ("giff", "Giff", "A deep rectangular muzzle and small round ears.", "MM", "ash", "square", "broad"),
+    ("loxodon", "Loxodon", "Broad ears, ivory tusks and an articulated trunk.", "MI", "ash", "long", "broad"),
+    ("leonin", "Leonin", "Feline muzzle and a heavy mane.", "MP", "gold", "square", "broad"),
+    ("tabaxi", "Tabaxi", "High feline ears and a short whiskered muzzle.", "AA", "copper", "heart", "slender"),
+    ("lupin", "Lupin", "Tapering canine muzzle and upright ears.", "AI", "brown", "angular", "balanced"),
+    ("shifter", "Shifter", "Pointed ears and cheek fur hint at a bestial origin.", "MA", "tawny", "angular", "balanced"),
+    ("harengon", "Harengon", "An upright pair of long ears and a small split lip.", "AA", "ivory", "round", "slender"),
+    ("hadozee", "Hadozee", "Broad round ears and a projecting muzzle.", "AI", "brown", "round", "slender"),
+    ("minotaur", "Minotaur", "Outward horns and a broad bovine muzzle.", "MM", "brown", "square", "broad"),
+    ("centaur", "Centaur", "An equine lower body carries a human torso.", "MA", "tawny", "oval", "broad"),
+    ("bariaur", "Bariaur", "A horned head and a four-legged, woolly lower body.", "MI", "brown", "square", "stout"),
+    ("thri-kreen", "Thri-kreen", "Curving antennae, chitinous mandibles and a second set of arms.", "AA", "olive", "angular", "slender"),
+]:
+    _ancestry(_id, _name, _traits, _scores, _skin, _face, _build, "amber",
+              "cropped" if _id in {"centaur","bariaur","shifter","yuan-ti"} else "bald", group="Beast and kin")
+
+
+
 def catalog():
     """Return the public character choices and their effects."""
     races = [{**race, "starting_appearance": {**DEFAULT_APPEARANCE, **RACE_APPEARANCE.get(race["id"], {})}} for race in RACES]
     return deepcopy({
         "races": races, "classes": CLASSES, "equipment": EQUIPMENT,
-        "appearance": APPEARANCE, "genders": GENDERS, "defaults": DEFAULTS,
+        "appearance": APPEARANCE, "face_controls": FACE_CONTROLS, "genders": GENDERS, "defaults": DEFAULTS,
         "appearance_description_limit": portrait_description.DESCRIPTION_LIMIT,
         "life_stages": character_profile.STAGES, "max_age": character_profile.MAX_AGE, "magic": spellbook.catalog(),
     })
@@ -380,6 +536,7 @@ def character_appearance(choices, defaults):
 
 
 PORTRAIT_LABELS = {
+    **{k: v[0] for k, v in FACE_CONTROLS.items()},
     "hair": "Hairstyle", "hair_color": "Hair color", "build": "Build", "skin": "Skin tone", "eyes": "Eyes",
     "face": "Face shape", "face_detail": "Face detail", "adornment": "Accessory", "style": "Clothing style",
     "clothing_color": "Clothing color",
@@ -426,20 +583,20 @@ def build(name, choices=None, *, mode="adventure"):
     role = choose(CLASSES, settings["class"], "class")
     subclass = choose(role["subclasses"], choices.get("subclass", role["default_subclass"]), "subclass for this class")
     gear_settings = merge_settings(choices.get("equipment", {}), role["starting_equipment"], "equipment")
-    kit = {slot: choose(options, gear_settings[slot], slot) for slot, options in EQUIPMENT.items()}
+    equipped_items = {slot: choose(options, gear_settings[slot], slot) for slot, options in EQUIPMENT.items()}
     appearance_settings = {**DEFAULT_APPEARANCE, **RACE_APPEARANCE.get(race["id"], {})}
     appearance = character_appearance(choices.get("appearance", {}), appearance_settings)
 
-    sources = [race, role, subclass, *kit.values()]
+    sources = [race, role, subclass, *equipped_items.values()]
     abilities = {
         ability: max(-2, min(5, sum(source["stats"].get(ability, 0) for source in sources)))
         for ability in ABILITIES
     }
     hp = role["base_hp"] + sum(source.get("hp", 0) for source in sources)
-    weapon = kit["weapon"]
+    weapon = equipped_items["weapon"]
     damage = min(7, weapon["damage"] + sum(source.get("damage_bonus", 0) for source in sources))
     protection = min(2, sum(source.get("protection", 0) for source in sources))
-    inventory = [item["name"] for item in kit.values() if item["look"] not in {"bare", "empty"}]
+    inventory = [item["name"] for item in equipped_items.values() if item["look"] not in {"bare", "empty"}]
     sigil = SUBCLASS_SIGILS[role["subclasses"].index(subclass) % len(SUBCLASS_SIGILS)]
     visual = {"race": race["id"], "class": role["id"], "subclass": subclass["id"], "sigil": sigil, **appearance, **portrait}
     summary = portrait_summary(visual, profile.get("appearance", ""))
@@ -447,7 +604,7 @@ def build(name, choices=None, *, mode="adventure"):
         "name": name, "race": race["name"], "class": role["name"], "subclass": subclass["name"], "level": 1, **identity,
         "race_id": race["id"], "class_id": role["id"], "subclass_id": subclass["id"],
         "hp": hp, "max_hp": hp, "inventory": inventory, "abilities": abilities,
-        "equipment": deepcopy(kit), "appearance": appearance, "visual": visual,
+        "equipment": deepcopy(equipped_items), "appearance": appearance, "visual": visual,
         **({"visual_summary": summary} if summary else {}),
         "spellbook": spellbook.prepare(role["id"], subclass["id"], settings["spells"]),
         "combat": {"ability": weapon["ability"], "damage": damage, "protection": protection, "weapon": weapon["name"]},

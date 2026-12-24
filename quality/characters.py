@@ -5,6 +5,24 @@ from brackenreach.character import build, catalog
 
 
 class CharacterTests(unittest.TestCase):
+    def test_tabletop_ancestry_families_and_initial_appearance(self):
+        from brackenreach.character_profile import _pick
+        choices = catalog()
+        by_id = {r["id"]: r for r in choices["races"]}
+        self.assertEqual(len(by_id), len(choices["races"]))
+        core = {r["id"] for r in by_id.values() if r["category"] == "Core" and r["id"] == r["origin"]}
+        self.assertEqual(core, {"human", "elf", "dwarf", "gnome", "dragonborn", "tiefling", "half-orc",
+                                "half-elf", "drow", "halfling", "githyanki", "aasimar", "orc", "goliath"})
+        for key, race in by_id.items():
+            with self.subTest(race=key):
+                origin = race["origin"]
+                self.assertEqual(by_id[origin]["origin"], origin)
+                self.assertEqual(_pick("a " + race["name"].replace("-", " ") + " scout", choices["races"]), key)
+                self.assertIn(race["starting_appearance"]["hair"], {"cropped", "bald"})
+                self.assertEqual(race["stats"], by_id[origin]["stats"])
+                for name, value in race["starting_appearance"].items():
+                    self.assertIn(value, {o["id"] for o in choices["appearance"][name]})
+
     def test_every_class_subclass_and_race_produces_a_serializable_hero(self):
         choices = catalog()
         for race in choices["races"]:

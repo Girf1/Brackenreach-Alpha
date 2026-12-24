@@ -2,15 +2,15 @@
 
 My favorite moment in a roleplaying game is the pause after someone asks, “Wait. Can I try something?” I’m making **Brackenreach** as **Fenlatch Games** for that moment. Take a chance on a die roll, spend years getting to know somebody, or give the storyteller a world only you would dream up. Each save keeps its own rules and campaign journal.
 
-> **Still in Alpha.** I’m one person making this, and the character art is still finding its feet. If you come away with one story you can’t wait to tell somebody, that’s the part I care about most.
+> **Version 1 Beta is here!** After hours of testing and revising the character art across multiple Alpha versions, I’m ready to put these faces in your hands. I’m still working on the graphics, and I’d love to see who you make.
 
-[Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Windows Alpha](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.6.0-alpha) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+[Windows Beta](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v1.0.0-beta) · [Watch 30 seconds of gameplay](https://github.com/Girf1/Brackenreach-Alpha/releases/download/v1.0.0-beta/Brackenreach-Beta.mp4) · [Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
 
-## A familiar face
+## A face of your own
 
-A crooked nose. One eyebrow that never quite buys your story. A streak of red under a travel hood. I want you to recognize the person you made, even after a lifetime of questionable decisions.
+Open **Appearance → Sculpt the face** to shape six features. Turn your character to see how braids tuck under a hood or how the plates of a breastplate overlap. Characters blink, glance toward the speaker, and sometimes raise an eyebrow at your decisions.
 
-Try the new faces in **Appearance**. Turn a Dragonborn sideways to see the long jaw and swept horns. Switch from a bow to a hammer and watch where the hands settle. The same saved character picks up the new proportions when you open the slot.
+![The Beta character creator with facial controls](https://github.com/Girf1/Brackenreach-Alpha/releases/download/v1.0.0-beta/Brackenreach-Character-Creator.jpg)
 
 ## Choose how to play
 
@@ -19,8 +19,6 @@ Try the new faces in **Appearance**. Turn a Dragonborn sideways to see the long 
 | **Tabletop Adventure** | Build your adventurer, pack your gear, and tell the game master your brilliant plan. When the outcome is uncertain, roll a d20. A bad roll gives you a wonderfully inconvenient problem to deal with next. |
 | **Life Paths** | A year can hold a first paycheck, a new friend, or the moment you can finally afford your own place. Spend your time on school, work, wellbeing, or the people you love. You choose when to turn the page on the year. |
 | **Free Roam** | Bring the story idea you’ve been saving in your notes app. Pick your character’s age, family, optional sex, interests, and goal. If the person you meant to play becomes somebody else along the way, **Edit story details** lets their plans and relationships change with them. |
-
-[See the mode picker and a turn from each mode](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v0.4.0-alpha)
 
 ## Play on Windows
 
@@ -42,7 +40,9 @@ Brackenreach uses Qwen2.5 7B Instruct for narration, character setup, and help i
 
 - **Story characters** can start at a chosen age or life stage. Free Roam supports time skips you describe yourself. In Life Paths, **Advance one year** updates your age and settles that year’s income and expenses.
 - **Tabletop characters** have ancestry, class, subclass, and equipment. They use Brackenreach’s d20 checks and can prepare spells where their class supports them. The full-body loadout adjusts the pose to your character’s proportions and shows how they carry their weapons and equipment. Ring mail, mantle trim, and clothing details carry between the portrait and loadout.
-- **3D character previews** share one rig from eyebrows to boots. Turn your character to see the edge of a helm, a braid tucked under its rim, or the way a metal clasp catches the light. The game uses the illustrated view when WebGL 2 is unavailable.
+- **Ancestry and lineage** in the local Tabletop builder start with a plain adult Human. Choose from 63 ancestries and 44 additional lineages. Pick a Half-Elf and the next menu lets you choose a Drow Half-Elf, for example. You can still change age, hair and color before you play.
+- **Sculpt the face** under Appearance to change the jaw, cheeks, nose or muzzle, eye spacing, lips or muzzle pads, and visible age. Drag the 3D preview to check the profile. Try an expression under the portrait, or use **Reset proportions** to return to the natural shape for that character. Your proportions stay with the save. Expressions change during play.
+- **3D characters** blink and glance toward the speaker in the journal. A good roll can get a grin. Try on a hood or helmet to see how the hair fits around the ears and horns, then switch to the full body to check the layers of armor. Reduced motion turns off automatic reactions. The illustrated fallback keeps the original appearance controls when WebGL 2 is unavailable. The new facial details and motion require 3D.
 - **Campaign journals** record decisions and conversations. Choose **Load earlier turns** to read older pages. Open pages stay available as you play, and saving feedback returns you to the turn you reviewed. **Continue** resumes the last selected campaign. **Load Game** opens a slot, and **Restart** returns that slot to its original character and premise.
 
 Windows saves are under `%LOCALAPPDATA%\Fenlatch Games\Brackenreach Data\saves`. Source launches use `data/campaigns.sqlite3`. Close the launcher before copying a save database for backup.
@@ -57,7 +57,7 @@ With Python 3.10 or later, run **Play Brackenreach.cmd** or `python -B -m bracke
 
 ### Character graphics
 
-The head starts with an original Blender study. The game uses compact samples of the surface to fit features to the selected face. Dragonborn have a separate skull. The browser and the Unreal studio share the resulting geometry, including the hands and equipment.
+Turn your character sideways and look at the bridge of the nose, the angle of the jaw and the space below the chin. A Dwarf has a low brow and a broad jaw. A Tabaxi has a short muzzle with whisker pads, a Lupin has a longer snout, and an Owlin has wide, forward-facing eyes. The local 3D preview uses different facial proportions for all 63 ancestries and 44 lineages. Your age, face and appearance choices build on those proportions. Related lineages share a rig and ability bonuses. The illustrated fallback uses simpler silhouettes.
 
 Arms bend at the elbow to reach the selected handle. Try an open hand, a shield, a bow and a staff. Clothing follows the torso, and the new mail pattern wraps around the chest. **Studio**, **amber** and **overcast** lighting help you check the result from different angles.
 

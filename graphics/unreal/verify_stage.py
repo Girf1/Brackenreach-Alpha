@@ -18,9 +18,9 @@ class EditorCheck:
         saved = studio._full_path(ue.Paths.project_saved_dir())
         self.folder = saved / "PortraitStudy" / str(time.time_ns())
         self.folder.mkdir(parents=True)
-        self.queue = [(fixture, view, size, -19, "default") for fixture in ("keeper", "vanguard", "wayfinder")
+        self.queue = [(fixture, view, size, -19, "default") for fixture in ("human", "dragonborn", "elf")
                       for view in VIEWS for size in (152, 1024)]
-        self.queue.extend(("vanguard", view, 1024, yaw, label) for view in VIEWS
+        self.queue.extend(("dragonborn", view, 1024, yaw, label) for view in VIEWS
                           for yaw, label in ((71, "side"), (161, "back")))
         self.fixture = None
         self.report = {"engine": ue.SystemLibrary.get_engine_version(), "captures": []}
@@ -40,11 +40,11 @@ class EditorCheck:
         # and one-channel rounding, all of which can give otherwise equal files new hashes.
         pairs = []
         for name in VIEWS:
-            for a, b in (("keeper", "vanguard"), ("vanguard", "wayfinder"), ("keeper", "wayfinder")):
+            for a, b in (("human", "dragonborn"), ("dragonborn", "elf"), ("human", "elf")):
                 pairs.append(((a, name, "default"), (b, name, "default")))
             for a, b in (("default", "side"), ("side", "back"), ("default", "back")):
-                pairs.append((("vanguard", name, a), ("vanguard", name, b)))
-        for fixture in ("keeper", "vanguard", "wayfinder"):
+                pairs.append((("dragonborn", name, a), ("dragonborn", name, b)))
+        for fixture in ("human", "dragonborn", "elf"):
             pairs.append(((fixture, "portrait", "default"), (fixture, "loadout", "default")))
         differences = []
         for left, right in pairs:

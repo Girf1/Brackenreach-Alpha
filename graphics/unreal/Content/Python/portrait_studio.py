@@ -6,12 +6,13 @@ from math import atan2, degrees, isfinite
 import os
 from pathlib import Path
 import time
+from tempfile import TemporaryDirectory
 
 import unreal as ue
 import studio_backdrop
 import studio_illustration
 
-from studio_frame import VIEWS, camera_offset, convert, live_revision, match_axes, read_pair, reviewed_png
+from studio_frame import VIEWS, camera_offset, convert, interchange_bytes, live_revision, match_axes, read_pair, reviewed_png
 
 
 ROOT = "/Game/BrackenreachStudio"
@@ -49,11 +50,14 @@ def _import(snapshot, destination, preferred=None):
                 imported.append(asset)
     if not imported:
         task = ue.AssetImportTask()
-        task.filename = str(snapshot.path)
         task.destination_path = destination
         task.automated = True
         task.save = True
-        ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        with TemporaryDirectory(prefix="brackenreach-import-") as folder:
+            mesh_path = Path(folder) / snapshot.path.name
+            mesh_path.write_bytes(interchange_bytes(snapshot))
+            task.filename = str(mesh_path)
+            ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
         imported = [asset for asset in task.get_objects() if isinstance(asset, ue.StaticMesh)]
     if len(imported) != 1:
         raise RuntimeError("Interchange must import exactly one static character mesh per view.")
@@ -268,7 +272,7 @@ def capture(name="portrait", size=1024):
 def build(folder=None):
     """Open a persistent level for the two files produced by export-character.js --pair."""
     root = Path(__file__).resolve().parents[4]
-    pair = read_pair(folder or root / ".runtime/unreal-exchange/keeper")
+    pair = read_pair(folder or root / ".runtime/unreal-exchange/human")
     digest = sha256(("studio-paint-v2" + "".join(s.digest for s in pair.values())).encode()).hexdigest()[:20]
     destination = ROOT + "/Looks/Look_" + digest
     map_path = destination + "/Studio"

@@ -1,7 +1,7 @@
 [Setup]
 AppId={{68C7C653-C945-4794-9EF8-5EE1B2F757BD}
 AppName=Brackenreach
-AppVersion={#GameVersion} Alpha
+AppVersion={#GameVersion} Beta
 VersionInfoVersion={#GameVersion}.0
 AppPublisher=Fenlatch Games
 AppPublisherURL=https://github.com/Girf1/Brackenreach-Alpha

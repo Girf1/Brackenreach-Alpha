@@ -14,7 +14,14 @@ window.BrackenreachCharacter = (() => {
     nose_shape: 'Nose profile', eye_shape: 'Eyelids', brow_shape: 'Brows',
     hair_part: 'Hair part', hair_streak: 'Hair streak', lighting: 'Portrait light',
   };
-  const appearanceLabels = { ...basicAppearance, ...fineAppearance };
+  const appearanceLabels = { ...basicAppearance, ...fineAppearance,
+    jaw_width: 'Jaw width',
+    cheek_relief: 'Cheekbones',
+    bridge_height: 'Nose or muzzle',
+    eye_spacing: 'Eye spacing',
+    lip_volume: 'Lips or muzzle pad',
+    face_age: 'Facial aging',
+  };
   const portraitLayers = [
     'cloak', 'neck', 'leg left', 'leg right', 'boot left', 'boot right',
     'arm left', 'arm right', 'armor', 'outfit', 'sigil', 'ear left', 'ear right',
@@ -129,6 +136,16 @@ window.BrackenreachCharacter = (() => {
       rotation.append(button);
     }
     display.append(picture, views, rotation);
+    if(window.BrackenreachCharacterStage?.expressions){
+      const field=node('label','expression-preview');
+      const select=node('select');
+      select.setAttribute('aria-label','Preview expression');
+      for(const name of window.BrackenreachCharacterStage.expressions)
+        select.add(new Option(name[0].toUpperCase()+name.slice(1),name));
+      select.addEventListener('change',()=>window.BrackenreachCharacterStage.perform(display,select.value));
+      field.append(node('span','','Expression'),select);
+      display.append(field);
+    }
     selectView(display, 'portrait');
     return display;
   }
@@ -259,7 +276,17 @@ window.BrackenreachCharacter = (() => {
     description.id = `builder-${id}-description`;
     effects.id = `builder-${id}-effects`;
     select.setAttribute('aria-describedby', `${description.id} ${effects.id}`);
-    select.replaceChildren(...options.map((option) => new Option(option.name, option.id)));
+    const groups = new Map();
+    for (const option of options) {
+      const group = id === 'race' && option.category;
+      if (group && !groups.has(group)) {
+        const section = node('optgroup');
+        section.label = group;
+        groups.set(group, section);
+        select.append(section);
+      }
+      (groups.get(group) || select).append(new Option(option.name, option.id));
+    }
     select.value = selected;
     function describe() {
       const option = itemById(options, select.value);
@@ -296,6 +323,27 @@ window.BrackenreachCharacter = (() => {
       draft.subclass = value;
       if (draft.spells === null) renderSpells();
     });
+  }
+
+  function ancestryFields() {
+    const selected = itemById(catalog.races, draft.race);
+    const roots = catalog.races.filter(r => !r.origin || r.origin === r.id)
+      .sort((a,b) => (a.id === 'human' ? -1 : b.id === 'human' ? 1 : a.name.localeCompare(b.name)));
+    const primary = choiceField('race', 'Ancestry', roots, selected.origin || draft.race, value => {
+      useRace(value);
+      find('builder-lineage')?.closest('.builder-field').remove();
+      find('builder-race').closest('.builder-field').after(...lineageFields(value));
+    });
+    return [primary, ...lineageFields(selected.origin || draft.race)];
+  }
+
+  function lineageFields(origin) {
+    const branches = catalog.races.filter(r => r.origin === origin && r.id !== origin);
+    if (!branches.length) return [];
+    const options = [itemById(catalog.races, origin), ...branches].map(r => ({
+      ...r, description: '', effects: [], name: r.id === origin ? 'Standard' : r.name,
+    }));
+    return [choiceField('lineage', 'Lineage', options, draft.race, useRace)];
   }
 
   function useRace(raceId) {
@@ -336,14 +384,66 @@ window.BrackenreachCharacter = (() => {
       }));
   }
 
+  function sculptPanel(open) {
+    const controls=Object.entries(catalog.face_controls || {});
+    const panel=node('details','builder-portrait-details face-sculpt');
+    panel.open=open;
+    const grid=node('div','builder-option-grid');
+    const reset=node('button','button button-quiet','Reset proportions');
+    reset.type='button';
+    const fields=[];
+    function refresh() {
+      if(previewHero) {
+        previewHero={...previewHero,visual:{...previewHero.visual,
+          ...Object.fromEntries(controls.map(([key])=>[key,draft.appearance[key]]))}};
+        showPreview();
+      }
+      schedulePreview(170);
+    }
+    for(const [key,[label,low,high]] of controls){
+      const field=node('label','sculpt-field');
+      const row=node('span','sculpt-line'),out=node('output');
+      const input=node('input');
+      input.type='range'; input.min='0'; input.max='10'; input.step='1';
+      input.id='style-'+key;input.setAttribute('aria-label',label);
+      out.setAttribute('for',input.id);
+      const legend=node('span','sculpt-line sculpt-endpoints');
+      legend.append(node('span','',low),node('span','',high));
+      row.append(node('span','',label),out);
+      const set=(value,edit)=>{
+        const choice=catalog.appearance[key][value];
+        input.value=String(value);
+        input.setAttribute('aria-valuetext',choice.name);
+        out.value=choice.name;
+        if(edit) {
+          draft.appearance[key]=choice.id;
+          if(lookUndo)delete lookUndo.traits[key];
+        }
+      };
+      const index=catalog.appearance[key].findIndex(item=>item.id===draft.appearance[key]);
+      set(index<0?5:index,false);
+      fields.push(set);
+      input.addEventListener('input',()=>{set(Number(input.value),true);refresh()});
+      field.append(row,input,legend);
+      grid.append(field);
+    }
+    reset.addEventListener('click',()=>{ for(const set of fields)set(5,true);refresh() });
+    const footer=node('div','sculpt-actions');
+    footer.append(node('small','','Facial aging affects appearance only.'),reset);
+    panel.append(node('summary','','Sculpt the face'),grid,footer);
+    panel.hidden=!controls.length;
+    return panel;
+  }
+
   function renderAppearance() {
     const options = find('builder-appearance-options');
     const details = node('details', 'builder-portrait-details');
-    details.open = Boolean(options.querySelector('details[open]'));
+    details.open = Boolean(options.querySelector('details:not(.face-sculpt)[open]'));
     const grid = node('div', 'builder-option-grid');
     grid.append(...appearanceFields(fineAppearance));
     details.append(node('summary', '', 'Facial features, hair accents and light'), grid);
-    options.replaceChildren(details, ...appearanceFields(basicAppearance));
+    const sculpt=sculptPanel(Boolean(options.querySelector('.face-sculpt[open]')));
+    options.replaceChildren(sculpt,details, ...appearanceFields(basicAppearance));
   }
 
   function showLookStatus(message = '', error = false) {
@@ -526,7 +626,7 @@ window.BrackenreachCharacter = (() => {
     if (!tabletop) return;
     const identity = find('builder-identity');
     identity.replaceChildren(
-      choiceField('race', 'Ancestry', catalog.races, draft.race, useRace),
+      ...ancestryFields(),
       choiceField('class', 'Class', catalog.classes, draft.class, useClass),
       subclassField(),
     );
@@ -647,6 +747,7 @@ window.BrackenreachCharacter = (() => {
       const role = itemById(catalog.classes, selected.class) || catalog.classes[0];
       const appearance = { ...(grounded ? defaults.appearance : race.starting_appearance), ...selected.appearance };
       const profile = structuredClone(selected.profile || setup?.defaults || {});
+      if (!grounded && !profile.life_stage && !Number.isInteger(profile.age)) profile.life_stage = 'adult';
       const gender = selected.gender ?? null;
       draft = { gender, appearance, profile };
       find('builder-look-description').maxLength = catalog.appearance_description_limit ?? 320;

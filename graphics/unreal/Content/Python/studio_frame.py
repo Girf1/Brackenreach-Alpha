@@ -109,6 +109,25 @@ def read_snapshot(folder, view):
                     (center, width, pitch), bounds, sockets, len(pigments), pigments)
 
 
+def interchange_bytes(snapshot):
+    """Pass the checked mesh to Unreal without the game's nested camera data."""
+    # Interchange reads asset extras as string tags. The studio has already
+    # extracted and checked the structured recipe, framing and light settings.
+    with snapshot.path.open("rb") as source:
+        data = source.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES or sha256(data).hexdigest() != snapshot.digest:
+        raise ValueError("Character export changed after validation.")
+    size, = struct.unpack_from("<I", data, 12)
+    doc = json.loads(data[20:20 + size])
+    del doc["asset"]["extras"]
+    compact = json.dumps(doc, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    # Rebuild the two size fields. Python can format floats differently.
+    compact += b" " * (-len(compact) % 4)
+    binary = data[20 + size:]
+    header = struct.pack("<4sIII4s", b"glTF", 2, 20 + len(compact) + len(binary), len(compact), b"JSON")
+    return header + compact + binary
+
+
 def read_pair(folder):
     folder = Path(folder).resolve(strict=True)
     pair = {view: read_snapshot(folder, view) for view in VIEWS}

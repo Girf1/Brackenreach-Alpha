@@ -803,7 +803,7 @@ window.BrackenreachPortrait = (() => {
     }
     if (streak) {
       // Dye follows a single lock. Clipping against the hair prevents paint crossing bare skin.
-      if (part === undefined || short || textured) ctx.clip(path(hairlines[v.hair || 'swept']));
+      if (part === undefined || short || textured) ctx.clip(path(hairlines[v.hair || 'cropped']));
       const stripeEnd = point(width * .95, end - 4);
       path(`M${point(2, 50)}Q${point(width * .51, 46)} ${point(width * .78, 65)}Q${point(width, 79)} ${stripeEnd}
         Q${point(width * .80, 77)} ${point(width * .58, 71)}Q${point(width * .3, 56)} ${point(2, 50)}Z`, streak);
@@ -815,7 +815,7 @@ window.BrackenreachPortrait = (() => {
 
   function frontHair(ctx, art, p, v) {
     const {path, wash} = art;
-    const hair = hairlines[v.hair || 'swept'];
+    const hair = hairlines[v.hair || 'cropped'];
     if (hair && v.race !== 'dragonborn') {
       if (v.hair === 'undercut') {
         path('M91 87q18-20 38-23l-13 47-16 26-14 2q-3-29 5-52Z', mix(p.hair, p.skin, .47), p.skinDeep, 1.15);
@@ -1577,7 +1577,10 @@ window.BrackenreachPortrait = (() => {
     const ctx = portrait.getContext('2d');
     const loadoutContext = loadout?.getContext('2d');
     if (!ctx || (loadout && !loadoutContext)) return false;
-    const v = hero.visual;
+    const root = window.BrackenreachMeshHead?.family?.(hero.visual.race) || hero.visual.race;
+    const similar = {drow:'elf','half-elf':'elf',githyanki:'elf',githzerai:'elf',
+      orc:'half-orc',kobold:'dragonborn',lizardfolk:'dragonborn',goblin:'gnome',kender:'halfling'};
+    const v = {...hero.visual, race:Object.hasOwn(similar,root) ? similar[root] : root};
     const p = palette(picture, v.lighting);
     const age = ages[picture.dataset.lifeStage] || ages.adult;
     const form = figure(v, age);

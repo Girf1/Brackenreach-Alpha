@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -19,6 +20,7 @@ from urllib.request import Request, urlopen
 from brackenreach import app, character
 from brackenreach.narrator import Narrator
 from graphics import studio
+from graphics.unreal.Content.Python.studio_frame import interchange_bytes, read_pair
 from graphics.studio import LiveStage, StudioHandler, atomic_json, read_json, visual_recipe
 
 
@@ -156,6 +158,27 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(result.result(timeout=10), 0)
             self.assertTrue(narrator_stopped.is_set())
             contexts.assert_called_once()
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for the Unreal mesh exporter.")
+    def test_unreal_import_keeps_geometry_and_original_camera_file_intact(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            exporter = Path(__file__).resolve().parents[1] / "graphics/exchange/export-character.js"
+            subprocess.run([shutil.which("node"), exporter, "--pair", folder], check=True, capture_output=True)
+            for snapshot in read_pair(folder).values():
+                original = snapshot.path.read_bytes()
+                clean = interchange_bytes(snapshot)
+                self.assertEqual(original, snapshot.path.read_bytes())
+                self.assertEqual(struct.unpack_from("<I", clean, 8)[0], len(clean))
+                size, = struct.unpack_from("<I", clean, 12)
+                old, = struct.unpack_from("<I", original, 12)
+                expected = json.loads(original[20:20 + old])
+                self.assertIn("brackenreach", expected["asset"].pop("extras"))
+                self.assertEqual(json.loads(clean[20:20 + size]), expected)
+                self.assertEqual(clean[20 + size:], original[20 + old:])
+                snapshot.path.write_bytes(original[:-1])
+                with self.assertRaisesRegex(ValueError, "changed after validation"):
+                    interchange_bytes(snapshot)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for the Unreal mesh exporter.")
     def test_exchange_only_keeps_writing_both_views_without_editor_receipts(self):

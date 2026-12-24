@@ -316,7 +316,8 @@ class Campaigns:
         catalog = character.APPEARANCE
         preview = portrait_description.interpret(description, catalog)
         if assist and preview["unresolved"]:
-            remaining = {field: options for field, options in catalog.items() if field not in preview["appearance"]}
+            remaining = {field: options for field, options in catalog.items() if field not in preview["appearance"]
+                         and field not in character.FACE_CONTROLS}
             advice = self.narrator.suggest_appearance(preview["unresolved"], remaining)
             if advice:
                 return portrait_description.interpret(description, catalog, advice)

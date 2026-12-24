@@ -13,28 +13,26 @@ const visualKeys = [
   'race', 'class', 'subclass', 'sigil', 'gender', 'life_stage', 'face', 'skin', 'eyes', 'hair',
   'build', 'hair_color', 'face_detail', 'adornment', 'style', 'clothing_color', 'nose_shape',
   'eye_shape', 'brow_shape', 'hair_part', 'hair_streak', 'lighting',
+  'jaw_width', 'cheek_relief', 'bridge_height', 'eye_spacing', 'lip_volume', 'face_age',
 ];
 const slots = ['weapon', 'offhand', 'armor', 'head', 'cloak', 'boots', 'accessory'];
 const gear = (id, look, tone) => ({ id, look, tone });
 const fixtures = {
-  keeper: {
-    grounded: true,
-    visual: { race: 'human', life_stage: 'elder', face: 'long', skin: 'deep', hair: 'swept',
-      hair_color: 'chestnut', eyes: 'hazel', nose_shape: 'crooked', eye_shape: 'hooded',
-      brow_shape: 'skeptical', hair_part: 'left', hair_streak: 'crimson', lighting: 'amber',
-      style: 'workwear', clothing_color: 'forest' },
+  human: {
+    visual: { race: 'human', class: 'fighter', life_stage: 'adult', face: 'oval', skin: 'tawny',
+      hair: 'cropped', hair_color: 'chestnut', eyes: 'hazel', lighting: 'studio', style: 'simple' },
   },
-  vanguard: {
+  dragonborn: {
     visual: { race: 'dragonborn', class: 'fighter', sigil: 'rune', life_stage: 'adult',
-      face: 'square', skin: 'gold', eyes: 'amber', hair: 'cropped', build: 'broad', lighting: 'studio' },
+      face: 'square', skin: 'gold', eyes: 'amber', hair: 'bald', build: 'broad', lighting: 'studio' },
     equipment: { weapon: gear('oath-hammer', 'hammer', 'gold'), offhand: gear('watch-shield', 'shield', 'iron'),
       armor: gear('riveted-mail', 'mail', 'iron'), head: gear('iron-helm', 'helm', 'iron'),
       cloak: gear('warden-mantle', 'mantle', 'blue'), boots: gear('iron-greaves', 'greaves', 'iron') },
   },
-  wayfinder: {
-    visual: { race: 'elf', class: 'ranger', sigil: 'star', life_stage: 'teen',
-      face: 'heart', skin: 'tawny', eyes: 'green', hair: 'braids', hair_color: 'night',
-      nose_shape: 'aquiline', eye_shape: 'upturned', hair_part: 'center', lighting: 'overcast' },
+  elf: {
+    visual: { race: 'elf', class: 'ranger', sigil: 'star', life_stage: 'adult',
+      face: 'angular', skin: 'tawny', eyes: 'hazel', hair: 'cropped', hair_color: 'chestnut',
+      nose_shape: 'straight', eye_shape: 'almond', hair_part: 'natural', lighting: 'studio' },
     equipment: { weapon: gear('willow-bow', 'bow', 'leather'), offhand: gear('waxed-quiver', 'quiver', 'leather'),
       armor: gear('reed-leather', 'leather', 'green'), head: gear('wayfarer-hood', 'hood', 'green'),
       boots: gear('tracker-boots', 'boots', 'green') },
@@ -103,12 +101,12 @@ function main(args) {
     output: { type: 'string' }, pair: { type: 'string' }, help: { type: 'boolean' },
   } });
   if (values.help) {
-    console.log('node graphics/exchange/export-character.js [--fixture keeper|vanguard|wayfinder | --input character.json] [--view portrait|loadout --output character.glb | --pair directory]');
+    console.log('node graphics/exchange/export-character.js [--fixture human|dragonborn|elf | --input character.json] [--view portrait|loadout --output character.glb | --pair directory]');
     return;
   }
   if (values.fixture && values.input) throw new Error('Choose either --fixture or --input.');
   if (values.pair && (values.output || values.view)) throw new Error('--pair writes both views. Omit --view and --output.');
-  const fixture = values.fixture ?? 'keeper';
+  const fixture = values.fixture ?? 'human';
   if (!Object.hasOwn(fixtures, fixture)) throw new Error('Unknown fixture.');
   let input = fixtures[fixture];
   if (values.input) {

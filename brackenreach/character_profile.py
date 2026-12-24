@@ -122,8 +122,12 @@ def _mentioned(text, option):
 
 
 def _pick(text, options):
-    return next((item["id"] for item in options
-                 if _mentioned(text, item["name"]) or _mentioned(text, item["id"])), None)
+    # Prefer the whole expression ("wood half-elf" before "elf").
+    words = text.replace("-", " ")
+    for item in sorted(options, key=lambda o: -len(o["name"])):
+        if any(_mentioned(words, value.replace("-", " ")) for value in (item["name"], item["id"])):
+            return item["id"]
+    return None
 
 
 def _age_from_role(text):

@@ -131,6 +131,12 @@ ALIASES = {
 
 # A distinctive term can stand alone in an appearance-only field.
 DISTINCT = {
+    "jaw_width": {"step-2": "narrow jaw|tapered jaw", "step-8": "broad jaw|wide jaw|strong jaw"},
+    "cheek_relief": {"step-2": "soft cheeks|soft cheekbones", "step-8": "high cheekbones|pronounced cheekbones"},
+    "bridge_height": {"step-2": "low nose bridge|low nasal bridge|short snout", "step-8": "high nose bridge|high nasal bridge|long snout"},
+    "eye_spacing": {"step-2": "close set eyes|closely spaced eyes", "step-8": "wide set eyes|widely spaced eyes"},
+    "lip_volume": {"step-2": "thin lips|slim lips", "step-8": "full lips|plump lips"},
+    "face_age": {"step-2": "youthful features|smooth complexion", "step-8": "weathered features|weathered face|aged features"},
     "hair": {
         "cropped": "buzz cut|buzzed head|crew cut|pixie cut",
         "swept": "parted hair|parted haircut|parted hairstyle|hair is parted",

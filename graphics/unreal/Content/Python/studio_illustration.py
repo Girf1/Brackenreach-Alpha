@@ -9,16 +9,16 @@ float a = Quarter * 1.57079633;
 float x = dot(GeomNormal.xy, float2(cos(a), sin(a)));
 float z = dot(GeomNormal.xy, float2(-sin(a), cos(a)));
 float3 n = normalize(float3(.9455186*x - .3255682*z, GeomNormal.z, .9455186*z + .3255682*x));
-float3 key = normalize(float3(-.50,.74,.48));
+float3 key = normalize(float3(-.49,.62,.66));
 float3 rim = normalize(float3(.68,.38,-.62));
 float sun = saturate(dot(n,key));
-float facet = .48*smoothstep(-.13,.24,dot(n,key)) + .34*smoothstep(.27,.70,sun) + .18*sun;
-float3 fill = float3(.59,.61,.73), light = float3(1.18,1.13,1.03), edge = float3(.15,.21,.40);
+float facet = .51*smoothstep(-.39,.64,dot(n,key)) + .49*sun;
+float3 fill = float3(.70,.57,.56), light = float3(1.19,1.15,1.09), edge = float3(.24,.24,.30);
 if (Lighting > 1.5) {
     facet = .30*smoothstep(.08,.32,sun) + .70*sun;
     fill = float3(.68,.74,.83); light = float3(1.02,1.12,1.20); edge = float3(.11,.15,.21);
 } else if (Lighting > .5) {
-    fill = float3(.61,.46,.72); light = float3(1.29,1.03,.80); edge = float3(.29,.18,.40);
+    fill = float3(.66,.49,.60); light = float3(1.29,1.03,.80); edge = float3(.29,.18,.40);
 }
 // Palette and brush values share the browser illustrator's sRGB pigment space.
 float3 paint = Pigment * (lerp(fill,light,facet) + edge*saturate(dot(n,rim)));

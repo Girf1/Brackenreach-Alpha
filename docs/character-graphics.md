@@ -8,13 +8,50 @@ Aim for a hand-carved figure with a painted finish. Check the silhouette in flat
 
 | Study | Face on | Three quarters | Profile |
 | --- | --- | --- | --- |
-| Kit, elder | Heavy lids, wide cheekbones and a red forelock | Keep a slope from brow to nose, with a soft transition at the cheek | The bridge, lip and chin read as three separate planes |
+| Human, adult | Plain cropped hair and a neutral face | Keep a slope from brow to nose, with a soft transition at the cheek | The bridge, lip and chin read as three separate planes |
 | Gold Dragonborn | Sloping brow, two nostrils and a broad jaw | The near cheek joins the wedge of the snout | The nose projects beyond the lower jaw. Keep the eye visible above the bridge |
-| Elf archer | Tapered chin and lifted outer lids | Show the ear root and braid when uncovered | The point of the ear sweeps back from the jaw hinge |
+| Elf, adult | Tapered chin and lifted outer lids | Show where the ear joins the temple | The point of the ear sweeps back from the jaw hinge |
 
 Measure height on the standing figure from sole to crown, excluding hats and hair. Aim for six to seven head lengths on a balanced human adult. A child has a larger head relative to the rib cage and shorter limbs. Keep the orbit at about half skull height. Leave room for the neck between the chin and collar. Keep relaxed hands near the upper thigh and a visible bend at a working elbow. Inspect the fingers, grip and point of the elbow together.
 
 Review the three studies in the same light at 0°, 40° and 90°, then turn each around with gear. Check both the small campaign portrait and the full figure. The illustrations guide the shapes. Only captures of the running renderer represent gameplay.
+
+## Ancestry and jaw checks
+
+The Tabletop picker groups the 107 entries in `brackenreach/character.py` by origin. The exact ID is stored in the existing race field. Keep the renderer’s origin lookup in step with the catalog. Branches share the base skeleton and bonuses. In the full-body view, hooves replace shoes on hoofed forms, and shells and four-legged bodies take priority over a trailing cloak. Inventory choices remain on the character.
+
+The jaw, underside, nape and throat form one indexed skin surface. Keep the final neck rings inside the shoulder volume. For a new snout, check the widest distance between adjacent rings and inspect a long face at elder age before adjusting the spacing. Compare the same head without hair at 0, 45, 90 and 180 degrees. Confirm that the shaded edge under the jaw stays on the skin as the chin turns away.
+
+### Facial structure
+
+The 3D head is a shared topology with original regional controls. The game deforms the face directly, using separate controls for identity and expression. In `static/character-mesh-head.js`, `skulls` sets the neutral proportions, `lineageKeys` adjusts the family, and `crania` replaces the human mid-face and lower jaw sections for sixteen creature forms. The draconic cage has its own geometry. A glasses frame follows the orbital spacing and the cheek pads follow the final snout. Color and equipment stay outside the identity calculation.
+
+To compare two shapes, set the same age, oval face, straight nose and balanced build. Inspect the indexed skin alone under one light. Compare the distance between eye sockets, the brow in profile, the cheek below the outer eye, the angle of the jaw and the curve back to the throat. Then put the remaining parts back and inspect both sides. Distinct vertex positions can still look alike at small sizes.
+
+| Reference | What to inspect in Brackenreach |
+| --- | --- |
+| Nyl’s public notes on facial controls, retargeting and material separation | Fit eyelids, markings and frames to the new sockets after a proportion change. Check that changing the coat color leaves these locations alone. |
+| [Blender shape keys](https://docs.blender.org/manual/en/5.0/animation/shape_keys/shape_keys_panel.html) and [corrective smoothing](https://docs.blender.org/manual/en/4.4/modeling/modifiers/deform/corrective_smooth.html) | Preserve vertex correspondence within one character and limit smoothing near the nasal tip and eyelids. |
+| Animal Diversity Web on [cats](https://animaldiversity.org/accounts/Felidae/), [canids](https://animaldiversity.org/accounts/Canidae/) and [rabbits](https://animaldiversity.org/accounts/Leporidae/) | Compare the muzzle length, cheek width and orbital placement without the ear silhouette. |
+| [Cornell raptor anatomy](https://alumni.cornell.edu/wp-content/uploads/2026/07/CAU_Lecture1_Raptor-Definition-Groups-Anatomy.pdf#page=62) and [San Diego Zoo elephant anatomy](https://animals.sandiegozoo.org/animals/elephant) | Check the beak-to-orbit relationship, the base of the trunk and the position of the tusks. |
+
+## Phase II fitting and expression checks
+
+1. **Clothing.** Compare the portrait and full body. Inspect the sleeve returns, the collar over the throat, the cape lining, the belt, and both ends of the shoulder strap. Check a narrow and broad build in profile. The garment sections follow the same torso and limb measurements as the body. Mail uses curved raised links. Plate uses overlapping sections with a separate breastplate and shoulder guards. These surfaces have no cloth physics.
+2. **Face.** Open **Appearance → Sculpt the face**. Each control has eleven positions. The center (`step-5`) preserves the base face when loading an older character. Try a different jaw, cheek, bridge, eye spacing, lip or muzzle pad, and visible age. Turn through a profile and check the lower jaw against the throat. Reset proportions and compare the same character. Facial aging changes appearance only. Campaign age remains in the profile.
+3. **Expression.** Preview neutral, skeptical, amused, concerned and curious in the builder. The WebGL stage changes the eyelids, gaze, brows and mouth using separate motion data. Journal reactions use the current speaker’s position, roll result, question marks and a small set of words. The expression preview is temporary. With reduced motion enabled, check that the face stays still between manual changes.
+4. **Hair and headwear.** Compare loose hair with the fitted versions under a hood, hat and helmet. Inspect both temples, the braid tips and the rim around each horn or projecting ear. Try child, adult and elder profiles before changing color. Mantles, raised lapels and large shoulder pieces still need close inspection in three-quarter views.
+
+The illustrated fallback keeps the earlier appearance system. Unreal review meshes capture the selected facial proportions in a static pose. Use the live WebGL stage to judge timing. The Blender study stores paired shape keys and expression controls for editing. It does not ship with the game.
+
+## Matching a drawing in three dimensions
+
+Begin with an adult and the standard haircut for each ancestry, without jewelry or headgear. Keep the camera, light, and pose fixed. Rotate through the profile to the back and inspect the jaw, underside of the chin, neck and collar as a single silhouette. Then check the other ages, face shapes and equipment.
+
+- [Blender Studio’s head study](https://studio.blender.org/training/stylized-character-workflow/5d3a1fe14980f083715e410f/) and [aging study](https://studio.blender.org/training/realistic-human-research/wrinkles-aging/) guide the brow, cheeks and jaw. Change the underlying volume first. Short crease strips should sit on the cheek even at profile.
+- [Creating facial shapes](https://studio.blender.org/training/realistic-human-research/creating-facial-shapes/) and the [shape key panel](https://docs.blender.org/manual/en/5.0/animation/shape_keys/shape_keys_panel.html) guide the independent nose, age and elven keys. Check their combinations with all five nose settings. The Dragonborn has a separate muzzle and orbital shelf.
+- [Hair topology](https://studio.blender.org/training/stylized-character-workflow/9-hair-retopology/) and [curve profiles](https://docs.blender.org/manual/en/4.3/modeling/curves/properties/geometry.html) inform the tapered locks. Each guide carries position and radius. Highlights wrap around a solid cross-section. Inspect the nape from the back and the braid ties in profile.
+- Compare the game and editor at identical angles. The [subdivision modifier](https://docs.blender.org/manual/en/4.2/modeling/modifiers/generate/subdivision_surface.html) defines the surface. Lighting and outlines are renderer specific. A separately lit Blender render is useful for seeing intersections.
 
 ## Rebuild the head studies
 
@@ -25,7 +62,7 @@ python -m pip install "bpy==4.5.18" "numpy<2"
 python -B graphics/sculpt.py --blend
 ```
 
-The command checks the embedded samples and writes an editable study to `.runtime/phase-one/Brackenreach.blend`. Change the section guides in [sculpt.py](../graphics/sculpt.py), run it with `--write` to update the sampled arrays, then run without options to check the result. Blender is unnecessary for play or installation.
+The command checks the embedded samples and writes an editable study to `.runtime/rig-study/Brackenreach.blend`. Change the section guides in [sculpt.py](../graphics/sculpt.py), run it with `--write` to update the sampled arrays, then run without options to check the result. Blender is unnecessary for play or installation.
 
 The arm solver uses fixed lengths relative to stature and chooses the elbow plane from the grip. Both views bake the resulting pose. A GLB is a static snapshot. Check an empty hand, a raised hand in workwear, a rapier, a two-piece shield grip and a grounded staff. Inspect a robe over the forward shin and a side view of the mail.
 
@@ -43,7 +80,7 @@ The arm solver uses fixed lengths relative to stature and chooses the elbow plan
 ### Match geometry before matching color
 
 - The game uses metres, Y up, and a face looking toward positive Z. The binary glTF carries that right-handed space. The studio checks the imported mesh bounds and places the camera using Unreal’s centimetres and Z-up coordinates. Inspect an asymmetric hair part or a shield before changing the conversion. [Unreal coordinate system](https://dev.epicgames.com/documentation/en-us/unreal-engine/coordinate-system-and-spaces-in-unreal-engine) · [glTF coordinate system](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units)
-- The baked rows store height, half-width, rear depth and 21 front samples in ten-thousandths of a local unit. Runtime shell rings are `[height, halfWidth, frontDepth, backDepth]` in height order. The face uses `pin()` to put the eyebrows, eyes, and mouth on that curved surface. When a face shape changes, update the contour and inspect its pins together. Check the front and side, where lifted features are easier to see. [Blender shape keys](https://docs.blender.org/manual/en/5.0/animation/shape_keys/introduction.html) · [Disney’s facial rigging paper](https://media.disneyanimation.com/uploads/production/publication_asset/97/asset/facial.pdf)
+- Two levels of Catmull-Clark subdivision produce 101 horizontal sections on the human head and 93 on the draconic head. The exporter follows edges between the midline and the back of the skull. Every row holds a height, then 57 X and 57 depth coordinates in hundred-thousandths of a local unit. The temple sits at column 40. Rear loops use every other sample. The other half mirrors these points before the asymmetrical nose deformation. Runtime shell rings are `[height, halfWidth, frontDepth, backDepth]` in height order. The face uses `pin()` to put the eyebrows, eyes, and mouth on that curved surface. When a face shape changes, update the contour and inspect its pins together. Check the front and side, where lifted features are easier to see. [Blender shape keys](https://docs.blender.org/manual/en/5.0/animation/shape_keys/introduction.html) · [Disney’s facial rigging paper](https://media.disneyanimation.com/uploads/production/publication_asset/97/asset/facial.pdf)
 - Review the iron helm in both the studio and the game. Start with a plum Half-Orc so any skin showing through the visor or dome is easy to spot. Check both sides and the back, where braids and locs tuck under the rim.
 - The Wayfarer’s hood joins the cloth at the back to the face opening. Turn a round, moss-scaled Dragonborn from the front to the back. The opening should preserve the eyes and snout, and the cloth should cover the scalp.
 - Braids follow a guide curve from the head and narrow toward the ends. Review the roots at the temple or under the headwear and the silhouette beside the cheek and shoulder. Check the dark and light hair colors at portrait size to see whether individual strands remain readable. [Art Directing Asha’s Braids in Disney’s Wish](https://disneyanimation.com/publications/art-directing-asha-s-braids-in-disney-s-wish/)
@@ -72,10 +109,10 @@ The exchange contains posed geometry, normals, materials, attachment locations, 
 For repeatable art review, export a fictional character and open the [studio project](../graphics/unreal/BrackenreachStudio.uproject).
 
 ```powershell
-node graphics/exchange/export-character.js --fixture keeper --pair .runtime/unreal-exchange/keeper
+node graphics/exchange/export-character.js --fixture human --pair .runtime/unreal-exchange/human
 ```
 
-In the editor’s Output Log run `py import portrait_studio as studio; studio.build()`. Switch cameras with `py studio.view('loadout')`. Take a native square with `py studio.capture('loadout', 1024)`, or use size 152 to compare at journal scale. Captures go beneath the project’s Saved/Screenshots directory. The other fixtures are `vanguard` and `wayfinder`. To inspect the exchange without the editor, use `python -B -m graphics.studio --exchange-only --built-in` and open the printed directory during the session.
+In the editor’s Output Log run `py import portrait_studio as studio; studio.build()`. Switch cameras with `py studio.view('loadout')`. Take a native square with `py studio.capture('loadout', 1024)`, or use size 152 to compare at journal scale. Captures go beneath the project’s Saved/Screenshots directory. The other fixtures are `dragonborn` and `elf`. To inspect the exchange without the editor, use `python -B -m graphics.studio --exchange-only --built-in` and open the printed directory during the session.
 
 ## Reproduce a comparison
 
@@ -112,7 +149,7 @@ Use the Appearance and Equipment controls for a quick visual pass. For scripted 
 
 | Check | What should pass |
 | --- | --- |
-| Head geometry | Exercise all eight ancestries, six face shapes, four life stages, eleven hairstyles, and six headwear choices. Cycle the skin palette, eye colors, face detail, and accessories. Require finite positions and normals, valid triangle indices, and stable attachment points. Visually inspect the fixture faces at left, front, and right angles for clipping and lifted features. |
+| Head geometry | Exercise each base ancestry and its lineages, six face shapes, four life stages, eleven hairstyles, and six headwear choices. Cycle the skin palette, eye colors, face detail, and accessories. Require finite positions and normals, valid triangle indices, and stable attachment points. Visually inspect the fixture faces at left, front, and right angles for clipping and lifted features. |
 | Body and equipment | Exercise all four builds with each ancestry and life stage. Cycle each armor, cloak, footwear, weapon, and offhand form. Compare both views and rotate the loadout. Verify that switching appearance changes its geometry while the active view and rotation stay usable. Baseline grip positions against the hand joints and check contact at the wrist or shoulder. |
 | Saved character | Load a campaign created before the art change, then compare its choices and both views after restarting. Check any saved record with missing optional visual fields. Confirm that an equipment update reflects on the character card and preserves the journal. |
 | Stage fallback | Check `data-renderer` on `.character-art` in the browser inspector. A working WebGL stage reports `mesh` and offers rotation. In a test browser without WebGL, `illustrated` should show the Canvas portrait and tabletop loadout, with rotation hidden. The final `paper` view covers cases where Canvas drawing is unavailable. Use a test harness against the WebGL context to simulate loss and restoration. After restoration, the mounted preview should return to its selected view and angle. |

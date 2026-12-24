@@ -15,15 +15,15 @@ FRONT = (0, .085, .17, .26, .38, .51, .65, .78, .90, .975, 1)
 HUMAN = [
     (-307,  6,-146, 151,151,151,151,151,151,150,150,149,148,147),
     (-302, 61,-90, 184,184,183,181,178,174,169,162,151,142,136),
-    (-279,109, -42, 210,210,209,207,204,199,190,177,159,132, 99),
-    (-246,156,  28, 218,218,217,214,209,203,191,174,149,109, 62),
-    (-218,181,  90, 208,208,207,206,203,196,183,165,143,104, 30),
-    (-194,192, 130, 210,210,210,208,204,195,181,162,137, 93, 20),
+    (-279,96, -42, 210,210,209,207,204,199,190,177,159,132, 99),
+    (-246,145,  28, 222,222,220,217,210,203,191,174,149,109, 62),
+    (-218,176,  90, 208,208,207,206,203,196,183,165,143,104, 30),
+    (-194,190, 130, 219,219,218,214,209,199,181,162,137, 93, 20),
     (-172,199, 145, 222,222,220,216,208,197,181,160,132, 89, 18),
     (-154,204, 160, 220,221,220,216,209,199,181,159,131, 86, 16),
     (-140,208, 174, 225,227,222,218,210,199,182,159,129, 82, 14),
-    (-114,214, 191, 216,218,216,213,209,199,184,161,126, 76, 12),
-    ( -87,222, 204, 215,216,218,215,210,202,190,165,125, 74, 10),
+    (-114,214, 191, 225,225,221,215,209,199,184,161,126, 76, 12),
+    ( -87,222, 204, 218,218,217,214,210,202,190,165,125, 74, 10),
     ( -70,230, 213, 215,215,216,215,211,206,196,172,130, 72, 10),
     ( -56,237, 218, 215,215,215,214,210,208,200,178,133, 73,  9),
     ( -39,244, 220, 215,215,214,212,209,208,204,185,144, 75,  7),
@@ -43,31 +43,37 @@ HUMAN = [
 # The draconic face has its own lower jaw, mouth crease, projecting
 # muzzle, orbital shelves and hinge. Only the crown seats are shared.
 DRAGON = [
-    (-286,  7,-157, 166,166,166,166,166,166,165,164,164,163,162),
-    (-278,103, -57, 285,285,283,281,277,273,264,252,228,189,135),
-    (-243,188,  58, 341,341,340,337,329,316,290,246,187,106, 62),
-    (-211,219, 134, 367,367,365,362,356,344,305,246,174, 94, 28),
-    (-173,224, 155, 373,373,371,369,365,354,322,264,179, 89, 18),
-    (-151,222, 164, 367,367,366,364,360,349,320,270,176, 83, 17),
-    (-142,224, 171, 380,380,379,377,372,359,329,277,181, 88, 16),
-    (-117,224, 185, 403,403,401,399,393,382,346,283,192, 99, 17),
-    ( -78,229, 197, 404,403,402,399,392,370,332,276,204,119, 23),
-    ( -50,240, 207, 389,388,385,381,368,322,285,252,213,149, 28),
-    ( -24,258, 212, 347,346,339,322,290,251,233,218,201,155, 36),
-    (  -6,264, 216, 292,290,280,261,235,218,206,198,177,121, 32),
-    (  19,253, 222, 262,260,248,225,204,196,192,180,136, 81, 16),
+    (-286,  8,-295, 306,306,306,306,306,306,305,304,304,302,301),
+    (-280, 92,-218, 399,399,398,397,394,390,382,360,325,286,244),
+    (-251,161,  13, 429,429,428,426,424,419,406,362,271,141, 42),
+    (-223,213, 116, 438,438,435,433,427,419,399,330,209,112, 30),
+    (-196,222, 149, 448,448,447,445,442,433,411,333,196, 94, 22),
+    (-166,224, 162, 455,455,454,452,447,437,413,336,194, 89, 18),
+    (-149,226, 169, 459,459,458,455,448,439,418,343,198, 91, 18),
+    (-139,226, 171, 473,473,472,468,464,456,431,348,203, 96, 18),
+    (-110,228, 185, 480,480,479,478,472,461,436,358,211,110, 18),
+    ( -68,233, 197, 484,484,483,481,473,459,427,347,247,151, 30),
+    ( -43,247, 207, 473,473,469,467,450,410,361,314,258,181, 47),
+    ( -23,268, 212, 423,421,413,394,366,321,290,270,241,191, 59),
+    (  -3,266, 216, 342,338,321,296,261,234,223,215,203,157, 42),
+    (  19,253, 222, 280,271,250,224,204,196,192,180,136, 81, 16),
     (  53,244, 225, 247,245,232,214,201,198,197,177,129, 69,  8),
     (  77,246, 226, 246,248,249,244,230,223,217,194,142, 74,  6),
-    ( 108,246, 224, 236,241,247,253,258,253,241,212,149, 80,  4),
+    ( 108,246, 224, 236,245,260,270,279,275,260,222,149, 80,  4),
     ( 137,239, 220, 225,227,229,232,231,227,210,188,135, 72,  2),
-    *HUMAN[-6:],
+    ( 177,231, 220, 218,218,218,215,211,201,187,159,116, 58,  1),
+    ( 210,217, 209, 186,186,186,184,179,168,152,128, 90, 45,  0),
+    ( 232,196, 192, 142,142,141,140,136,128,117,100, 74, 37, -2),
+    ( 252,140, 152, 104,104,103,101, 99, 93, 83, 71, 50, 25, -6),
+    ( 264, 75,  86,  52, 52, 52, 51, 50, 47, 41, 35, 26, 14,-10),
+    ( 268,  6,  20, -11,-11,-11,-11,-11,-11,-11,-12,-12,-12,-13),
 ]
 
 # A second shape key models the bridge, tip, wings and nostril base as a
 # continuous part of the skin. A flat key lets the game morph that volume.
 BRIDGE = {
-    -87: (2, 1, 0, 0), -70: (31, 19, 18, 3), -56: (70, 49, 29, 7),
-    -39: (72, 53, 22, 3), -12: (55, 37, 9, 0), 15: (43, 28, 6, 0),
+    -87: (13, 7, 9, 1), -70: (54, 42, 36, 6), -56: (64, 54, 38, 10),
+    -39: (62, 49, 27, 5), -12: (49, 31, 11, 1), 15: (43, 28, 6, 0),
     48: (29, 17, 5, 0), 71: (19, 12, 3, 0), 96: (5, 3, 1, 0),
 }
 
@@ -114,8 +120,29 @@ def sculpt(name, sections, offset, nasal):
         for point, pos in zip(key.data, cage(sections, True)):
             point.co = pos
         key.value = 1
+    if nasal:
+        # Independent corrective shapes. Control points stay on their
+        # transverse loop so all keys share a stable attachment grid.
+        for label in ('Mature planes', 'Elven profile'):
+            key = obj.shape_key_add(name=label)
+            for point in key.data:
+                x, z, h = point.co
+                def zone(u, y, w, r):
+                    return math.exp(-((abs(x)-u)/w)**2 - ((h-y)/r)**2)
+                if z > -.035:
+                    continue
+                if label == 'Mature planes':
+                    change = (.017*zone(.151,-.018,.066,.054) - .014*zone(.165,-.102,.055,.051)
+                              - .011*zone(.105,.038,.059,.031) + .011*zone(.086,.100,.088,.037)
+                              + .014*zone(0,-.25,.077,.044) + .020*zone(.029,-.14,.069,.070)
+                              - .010*zone(.098,-.134,.019,.045))
+                else:
+                    change = (.014*zone(.155,-.025,.047,.055) - .006*zone(.11,.05,.052,.030)
+                              + .013*zone(0,-.248,.051,.035) + .010*zone(.022,-.132,.054,.062)
+                              - .012*zone(.126,-.165,.044,.079))
+                point.co.y -= change
     sub = obj.modifiers.new('Facial planes', 'SUBSURF')
-    sub.levels = 1
+    sub.levels = 2
     sub.render_levels = 2
     return obj
 
@@ -124,21 +151,54 @@ def sample(obj):
     import bpy
     bpy.context.view_layer.update()
     evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
-    levels = defaultdict(list)
+    # Trace the evaluated horizontal edges. Sorting by polar angle can
+    # swap columns along an undercut or compress a projecting muzzle.
+    points = {}
+    edges = defaultdict(list)
+    starts = defaultdict(list)
     for v in evaluated.data.vertices:
         x, z, y = v.co
         if x >= -1e-7:
-            levels[round(y*10000)].append((x, -z))
+            points[v.index] = (round(y*100000), round(x*100000), -round(z*100000))
+    for edge in evaluated.data.edges:
+        a,b = edge.vertices
+        if a in points and b in points and abs(points[a][0]-points[b][0]) <= 1:
+            edges[a].append(b)
+            edges[b].append(a)
+    for k, around in edges.items():
+        if len(around) == 1:
+            starts[points[k][0]].append(k)
     rows = []
-    for y, half in sorted(levels.items()):
-        # Follow the longitudinal edges in order by their connectivity around
-        # the section. At the chin the entire section lies ahead of the origin.
-        center = (max(p[1] for p in half)+min(p[1] for p in half))*.5
-        arc = sorted(half, key=lambda p: math.atan2(max(0, p[0]), p[1]-center))
-        assert len(arc) == 37 and max(arc)[0] == arc[20][0]
-        rows.append([y, round(arc[20][0]*10000), -round(arc[-1][1]*10000),
-                     *[round(z*10000) for x, z in arc[:21]]])
-    assert len(rows) == len(obj.data.vertices)//36*2-1
+    for y, ends in sorted(starts.items()):
+        assert len(ends) == 2, (y,ends)
+        here = max(ends, key=lambda i: points[i][2])
+        arc = []
+        previous = None
+        while here is not None:
+            arc.append(points[here][1:])
+            previous,here = here,next((i for i in edges[here] if i != previous),None)
+        assert len(arc) == 73 and arc[0][0] == arc[-1][0] == 0
+        assert all(b[0] > a[0] for a,b in zip(arc,arc[1:41]))
+        # Keep full density on the face, half on the back of the skull.
+        sample_points = arc[:41] + arc[42:73:2]
+        rows.append([y, *[x for x,z in sample_points], *[z for x,z in sample_points]])
+    assert len(rows) == len(obj.data.vertices)//36*4-3
+    return rows
+
+
+def key_rows(obj, base, name):
+    block = obj.data.shape_keys.key_blocks[name]
+    block.value = 1
+    result = sample(obj)
+    block.value = 0
+    rows = []
+    for i,(a,b) in enumerate(zip(result,base)):
+        assert a[:58] == b[:58]
+        dz = [p-q for p,q in zip(a[58:],b[58:])]
+        while dz and dz[-1] == 0:
+            dz.pop()
+        if dz:
+            rows.append([i,*dz])
     return rows
 
 
@@ -155,15 +215,19 @@ def main():
     if not bpy.app.background or bpy.data.filepath or bpy.app.binary_path:
         raise SystemExit('Start the study in a fresh standalone Python process.')
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    human = sculpt('Kit', HUMAN, 0, True)
-    face = sample(human)
-    key = human.data.shape_keys.key_blocks['Nasal projection']
-    key.value = 0
+    human = sculpt('Human', HUMAN, 0, True)
+    human.data.shape_keys.key_blocks['Nasal projection'].value = 0
     flat = sample(human)
-    key.value = 1
-    nose = [[i]+[a-b for a,b in zip(p[3:12], q[3:12])] for i,(p,q) in enumerate(zip(face, flat)) if p != q]
-    dragon = sculpt('Drake', DRAGON, .75, False)
-    block = table('humanCage', flat) + table('nasalKey', nose) + table('dragonCage', sample(dragon))
+    nose = key_rows(human, flat, 'Nasal projection')
+    age = key_rows(human, flat, 'Mature planes')
+    elf = key_rows(human, flat, 'Elven profile')
+    human.data.shape_keys.key_blocks['Nasal projection'].value = 1
+    human.data.shape_keys.key_blocks['Mature planes'].value = 1
+    dragon = sculpt('Dragonborn', DRAGON, .75, False)
+    scout = sculpt('Elf', HUMAN, 1.5, True)
+    scout.data.shape_keys.key_blocks['Elven profile'].value = 1
+    block = (table('humanCage', flat) + table('nasalKey', nose) + table('matureKey', age)
+             + table('elvenKey', elf) + table('dragonCage', sample(dragon)))
     path = ROOT / 'static/character-mesh-head.js'
     src = path.read_text('utf-8')
     start = src.index('  // Begin Blender surfaces\n') + len('  // Begin Blender surfaces\n')
@@ -173,10 +237,10 @@ def main():
     elif src[start:end] != block:
         raise SystemExit('The sampled head is out of date.')
     if args.blend:
-        folder = ROOT / '.runtime' / 'phase-one'
+        folder = ROOT / '.runtime' / 'rig-study'
         folder.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(folder/'Brackenreach.blend'), compress=True)
-    print('Verified', len(face), 'sections and', len(nose), 'nasal key rows')
+    print('Verified', len(flat), 'sections and', len(nose), 'nasal key rows')
 
 
 if __name__ == '__main__':
