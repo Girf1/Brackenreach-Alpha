@@ -1,10 +1,10 @@
 [Setup]
 AppId={{68C7C653-C945-4794-9EF8-5EE1B2F757BD}
 AppName=Brackenreach
-AppVersion={#GameVersion} Beta
+AppVersion=Beta
 VersionInfoVersion={#GameVersion}.0
 AppPublisher=Fenlatch Games
-AppPublisherURL=https://github.com/Girf1/Brackenreach-Alpha
+AppPublisherURL=https://github.com/Girf1/Brackenreach-Beta
 DefaultDirName={localappdata}\Programs\Fenlatch Games\Brackenreach
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest

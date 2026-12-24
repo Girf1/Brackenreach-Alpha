@@ -2,15 +2,15 @@
 
 My favorite moment in a roleplaying game is the pause after someone asks, “Wait. Can I try something?” I’m making **Brackenreach** as **Fenlatch Games** for that moment. Take a chance on a die roll, spend years getting to know somebody, or give the storyteller a world only you would dream up. Each save keeps its own rules and campaign journal.
 
-> **Version 1 Beta is here!** After hours of testing and revising the character art across multiple Alpha versions, I’m ready to put these faces in your hands. I’m still working on the graphics, and I’d love to see who you make.
+> **Brackenreach v.1.0 Beta is here!** After hours of testing and revising the character art across multiple Alpha versions, I’m ready to put these faces in your hands. I’m still working on the graphics, and I’d love to see who you make.
 
-[Windows Beta](https://github.com/Girf1/Brackenreach-Alpha/releases/tag/v1.0.0-beta) · [Watch 30 seconds of gameplay](https://github.com/Girf1/Brackenreach-Alpha/releases/download/v1.0.0-beta/Brackenreach-Beta.mp4) · [Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Report a bug](https://github.com/Girf1/Brackenreach-Alpha/issues)
+[Windows Beta](https://github.com/Girf1/Brackenreach-Beta/releases/tag/v1.0-beta) · [Watch 30 seconds of gameplay](https://github.com/Girf1/Brackenreach-Beta/releases/download/v1.0-beta/Brackenreach-Beta.mp4) · [Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Report a bug](https://github.com/Girf1/Brackenreach-Beta/issues)
 
 ## A face of your own
 
 Open **Appearance → Sculpt the face** to shape six features. Turn your character to see how braids tuck under a hood or how the plates of a breastplate overlap. Characters blink, glance toward the speaker, and sometimes raise an eyebrow at your decisions.
 
-![The Beta character creator with facial controls](https://github.com/Girf1/Brackenreach-Alpha/releases/download/v1.0.0-beta/Brackenreach-Character-Creator.jpg)
+![The Beta character creator with facial controls](https://github.com/Girf1/Brackenreach-Beta/releases/download/v1.0-beta/Brackenreach-Character-Creator.jpg)
 
 ## Choose how to play
 
@@ -49,7 +49,7 @@ Windows saves are under `%LOCALAPPDATA%\Fenlatch Games\Brackenreach Data\saves`.
 
 ## Feedback
 
-If a turn misunderstands what you meant, **Give feedback** saves a note on your computer. I’d love to hear which choice surprised you or what made you laugh. Leave a comment on itch.io or open a GitHub issue. A useful bug report includes your game version, what you did, and what you expected. For character graphics, tell me what you noticed first. If a hat, sleeve or weapon clips, a screenshot and the appearance choices help me find the same angle. [itch.io](https://girf1.itch.io/brackenreach) · [GitHub Issues](https://github.com/Girf1/Brackenreach-Alpha/issues)
+If a turn misunderstands what you meant, **Give feedback** saves a note on your computer. I’d love to hear which choice surprised you or what made you laugh. Leave a comment on itch.io or open a GitHub issue. A useful bug report includes your game version, what you did, and what you expected. For character graphics, tell me what you noticed first. If a hat, sleeve or weapon clips, a screenshot and the appearance choices help me find the same angle. [itch.io](https://girf1.itch.io/brackenreach) · [GitHub Issues](https://github.com/Girf1/Brackenreach-Beta/issues)
 
 ## Development
 

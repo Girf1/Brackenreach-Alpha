@@ -53,7 +53,7 @@ window.BrackenreachMenu = (() => {
     byId('studio-name').textContent = studio || '';
     byId('credits-studio').hidden = !studio;
     setMessage('credits-copyright', copyright);
-    setMessage('title-copyright', copyright);
+    setMessage('title-copyright', copyright ? `${copyright}  ·  Beta` : 'Beta');
     const repository = byId('project-repository');
     repository.hidden = true;
     repository.removeAttribute('href');
