@@ -2,9 +2,18 @@
 
 My favorite moment in a roleplaying game is the pause after someone asks, “Wait. Can I try something?” I’m making **Brackenreach** as **Fenlatch Games** for that moment. Take a chance on a die roll, spend years getting to know somebody, or give the storyteller a world only you would dream up. Each save keeps its own rules and campaign journal.
 
-> **Brackenreach v.1.0 Beta is here!** After hours of testing and revising the character art across multiple Alpha versions, I’m ready to put these faces in your hands. I’m still working on the graphics, and I’d love to see who you make.
+> [!CAUTION]
+> **BETA PLAYERS — PLEASE REPORT BUGS**
+>
+> Brackenreach is still in development. If the game crashes, a save won’t open, or your helmet eats your eyebrows, I want to know. Even a glitch you’ve only seen once is worth reporting.
+>
+> **[Report a bug or graphics glitch →](https://github.com/Girf1/Brackenreach-Beta/issues/new?template=bug-report.yml)** · [Check existing reports](https://github.com/Girf1/Brackenreach-Beta/issues)
+>
+> Tell me what you tried and what went wrong. A cropped screenshot helps with graphics. Reports are public, so leave out personal details and save files.
 
-[Windows Beta](https://github.com/Girf1/Brackenreach-Beta/releases/tag/v1.0-beta) · [Watch 30 seconds of gameplay](https://github.com/Girf1/Brackenreach-Beta/releases/download/v1.0-beta/Brackenreach-Beta.mp4) · [Brackenreach on itch.io](https://girf1.itch.io/brackenreach) · [Report a bug](https://github.com/Girf1/Brackenreach-Beta/issues)
+**Brackenreach v.1.0 Beta is here!** After hours of testing and revising the character art across multiple Alpha versions, I’m ready to put these faces in your hands. I’m still working on the graphics, and I’d love to see who you make.
+
+[Windows Beta](https://github.com/Girf1/Brackenreach-Beta/releases/tag/v1.0-beta) · [Watch 30 seconds of gameplay](https://github.com/Girf1/Brackenreach-Beta/releases/download/v1.0-beta/Brackenreach-Beta.mp4) · [Brackenreach on itch.io](https://girf1.itch.io/brackenreach)
 
 ## A face of your own
 
@@ -49,7 +58,9 @@ Windows saves are under `%LOCALAPPDATA%\Fenlatch Games\Brackenreach Data\saves`.
 
 ## Feedback
 
-If a turn misunderstands what you meant, **Give feedback** saves a note on your computer. I’d love to hear which choice surprised you or what made you laugh. Leave a comment on itch.io or open a GitHub issue. A useful bug report includes your game version, what you did, and what you expected. For character graphics, tell me what you noticed first. If a hat, sleeve or weapon clips, a screenshot and the appearance choices help me find the same angle. [itch.io](https://girf1.itch.io/brackenreach) · [GitHub Issues](https://github.com/Girf1/Brackenreach-Beta/issues)
+The in-game **Give feedback** button saves a note on your computer. To send me a problem, [open a bug report](https://github.com/Girf1/Brackenreach-Beta/issues/new?template=bug-report.yml). For security concerns, [contact me privately](.github/SECURITY.md).
+
+No GitHub account? You can leave a comment on [itch.io](https://girf1.itch.io/brackenreach). I’d also love to hear what surprised you or what the storyteller got wrong.
 
 ## Development
 

@@ -1,0 +1,50 @@
+name: Report a bug or graphics glitch
+description: Tell me what went wrong in Brackenreach, even if it only happened once.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for playing the Beta! A short report helps me track down what broke.
+        **This report will be public.** Crop out personal details. Leave out passwords, private conversations, and save files.
+        For security concerns, follow the [private reporting guidance](https://github.com/Girf1/Brackenreach-Beta/blob/main/.github/SECURITY.md).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did you notice the problem?
+      options:
+        - Installation or launch
+        - Crash, freeze, or error message
+        - Character graphics, clothing, or animation
+        - Menus, buttons, or screen layout
+        - Saving or loading a campaign
+        - Storyteller or campaign memory
+        - Gameplay or rules
+        - Something else or unsure
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: What were you doing, what did you expect, and what happened instead? Include the error message if you saw one.
+      placeholder: I equipped an iron helm and turned my character sideways. The braid disappeared and stayed gone when I took the helm off.
+    validations:
+      required: true
+  - type: textarea
+    id: repeat
+    attributes:
+      label: Can you make it happen again?
+      description: If you can, list the steps. For a visual glitch, include your character, equipment, and viewing angle.
+      placeholder: It only happened once, just after I loaded a save.
+  - type: input
+    id: setup
+    attributes:
+      label: Game version, mode, and device
+      description: Share whatever you know. For storyteller issues, mention Qwen or built-in narration.
+      placeholder: v.1.0 Beta, Tabletop Adventure, Windows 11, Edge
+  - type: textarea
+    id: image
+    attributes:
+      label: Screenshot or short clip
+      description: Drag a cropped screenshot or clip here if it helps show the problem. Check it for private information first.
