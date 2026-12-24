@@ -31,7 +31,7 @@ window.BrackenreachCharacterStage = (() => {
       pigment = color;
       style = surface;
       vec3 point = spin(position);
-      if (outline && surface.y > .5) point += faceNormal * .0055;
+      if (outline && surface.y > .5) point += faceNormal * .0034;
       point.y -= centerY;
       vec3 view = vec3(point.x, pitch.x * point.y - pitch.y * point.z, pitch.y * point.y + pitch.x * point.z);
       gl_Position = vec4(view.xy * scaleToView, -view.z * .25, 1.0);

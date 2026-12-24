@@ -2,6 +2,33 @@
 
 The game builds one character rig for live WebGL play and Unreal Engine 5 art review. Both views use the character’s face, body, and equipment placements. Unreal Editor uses its native materials, lights, and orthographic cameras to inspect the exported pose. The illustrated Canvas view is available in the browser.
 
+## Shape guide
+
+Aim for a hand-carved figure with a painted finish. Check the silhouette in flat light before adding decoration. Keep the brow and upper eyelid darker than the lower lid, the cheek broad and unbroken, and the underside of the chin distinct from the neck. Use the lightest accent sparingly for eyes, polished edges and hair ribbons. Use the character’s own skin and cloth colors in shadow.
+
+| Study | Face on | Three quarters | Profile |
+| --- | --- | --- | --- |
+| Kit, elder | Heavy lids, wide cheekbones and a red forelock | Keep a slope from brow to nose, with a soft transition at the cheek | The bridge, lip and chin read as three separate planes |
+| Gold Dragonborn | Sloping brow, two nostrils and a broad jaw | The near cheek joins the wedge of the snout | The nose projects beyond the lower jaw. Keep the eye visible above the bridge |
+| Elf archer | Tapered chin and lifted outer lids | Show the ear root and braid when uncovered | The point of the ear sweeps back from the jaw hinge |
+
+Measure height on the standing figure from sole to crown, excluding hats and hair. Aim for six to seven head lengths on a balanced human adult. A child has a larger head relative to the rib cage and shorter limbs. Keep the orbit at about half skull height. Leave room for the neck between the chin and collar. Keep relaxed hands near the upper thigh and a visible bend at a working elbow. Inspect the fingers, grip and point of the elbow together.
+
+Review the three studies in the same light at 0°, 40° and 90°, then turn each around with gear. Check both the small campaign portrait and the full figure. The illustrations guide the shapes. Only captures of the running renderer represent gameplay.
+
+## Rebuild the head studies
+
+Use the standalone Python module from [Blender](https://pypi.org/project/bpy/) in a dedicated Python 3.11 environment. The Blender script runs in its own process. Use the script as the source of truth, since edits to the inspection file do not flow back automatically.
+
+```powershell
+python -m pip install "bpy==4.5.18" "numpy<2"
+python -B graphics/sculpt.py --blend
+```
+
+The command checks the embedded samples and writes an editable study to `.runtime/phase-one/Brackenreach.blend`. Change the section guides in [sculpt.py](../graphics/sculpt.py), run it with `--write` to update the sampled arrays, then run without options to check the result. Blender is unnecessary for play or installation.
+
+The arm solver uses fixed lengths relative to stature and chooses the elbow plane from the grip. Both views bake the resulting pose. A GLB is a static snapshot. Check an empty hand, a raised hand in workwear, a rapier, a two-piece shield grip and a grounded staff. Inspect a robe over the forward shin and a side view of the mail.
+
 ## Where to make a change
 
 | Area | Game source | What to preserve in the Unreal stage |
@@ -16,7 +43,7 @@ The game builds one character rig for live WebGL play and Unreal Engine 5 art re
 ### Match geometry before matching color
 
 - The game uses metres, Y up, and a face looking toward positive Z. The binary glTF carries that right-handed space. The studio checks the imported mesh bounds and places the camera using Unreal’s centimetres and Z-up coordinates. Inspect an asymmetric hair part or a shield before changing the conversion. [Unreal coordinate system](https://dev.epicgames.com/documentation/en-us/unreal-engine/coordinate-system-and-spaces-in-unreal-engine) · [glTF coordinate system](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units)
-- Skull shell rings are `[height, halfWidth, frontDepth, backDepth]`, in height order. The face uses `pin()` to put the eyebrows, eyes, and mouth on that curved surface. When a face shape changes, update the contour and inspect its pins together. Check the front and side, where lifted features are easier to see. [Blender shape keys](https://docs.blender.org/manual/en/5.0/animation/shape_keys/introduction.html) · [Disney’s facial rigging paper](https://media.disneyanimation.com/uploads/production/publication_asset/97/asset/facial.pdf)
+- The baked rows store height, half-width, rear depth and 21 front samples in ten-thousandths of a local unit. Runtime shell rings are `[height, halfWidth, frontDepth, backDepth]` in height order. The face uses `pin()` to put the eyebrows, eyes, and mouth on that curved surface. When a face shape changes, update the contour and inspect its pins together. Check the front and side, where lifted features are easier to see. [Blender shape keys](https://docs.blender.org/manual/en/5.0/animation/shape_keys/introduction.html) · [Disney’s facial rigging paper](https://media.disneyanimation.com/uploads/production/publication_asset/97/asset/facial.pdf)
 - Review the iron helm in both the studio and the game. Start with a plum Half-Orc so any skin showing through the visor or dome is easy to spot. Check both sides and the back, where braids and locs tuck under the rim.
 - The Wayfarer’s hood joins the cloth at the back to the face opening. Turn a round, moss-scaled Dragonborn from the front to the back. The opening should preserve the eyes and snout, and the cloth should cover the scalp.
 - Braids follow a guide curve from the head and narrow toward the ends. Review the roots at the temple or under the headwear and the silhouette beside the cheek and shoulder. Check the dark and light hair colors at portrait size to see whether individual strands remain readable. [Art Directing Asha’s Braids in Disney’s Wish](https://disneyanimation.com/publications/art-directing-asha-s-braids-in-disney-s-wish/)
