@@ -6,6 +6,52 @@ const { cosmeticRecipe, loadRenderer, prepare, fixtures } = require('./export-ch
 const { encodeGlb } = require('./glb');
 const renderer = loadRenderer();
 
+const distance = (a,b) => Math.hypot(...a.map((x,k)=>x-b[k]));
+
+test('arm lengths survive changes of grip, age, build and ancestry', () => {
+  for (const [i, weapon] of ['sword','dagger','staff','hammer','axe','spear','bow','bare'].entries()) {
+    const visual = {race:['human','elf','dwarf','halfling','gnome','dragonborn','half-orc','tiefling'][i],
+      life_stage:['adult','child','teen','elder'][i%4],build:['slender','stout','broad','balanced'][i%4]};
+    const equipment = {weapon:{look:weapon},offhand:{look:['shield','quiver','tome','lantern'][i%4]}};
+    const model = renderer.buildModel({visual,equipment});
+    const joints = model.frame.sockets;
+    const height = joints.belt[1]/.927;
+    for (const side of ['main','off']) {
+      const [a,b,c] = ['Shoulder','Elbow','Wrist'].map(j=>joints[side+j]);
+      assert.ok(Math.abs(distance(a,b)-.319*height)<1e-6);
+      assert.ok(Math.abs(distance(b,c)-.282*height)<1e-6);
+    }
+    assert.ok(model.loadout.every(Number.isFinite));
+    assert.ok(model.portrait.every(Number.isFinite));
+  }
+});
+
+test('three ages and both wardrobes preserve a distinct face and a readable portrait', () => {
+  const crops = new Set();
+  for (const life_stage of ['teen','adult','elder']) for (const coat of [false,true]) {
+    const visual = {...fixtures.keeper.visual,life_stage,style:coat?'woodland':'workwear'};
+    const gear = coat ? {head:fixtures.wayfinder.equipment.head,cloak:fixtures.vanguard.equipment.cloak} : {};
+    const m = renderer.buildModel({grounded:!coat,visual,equipment:gear});
+    const frame = m.frame;
+    const h = frame.sockets.head[1], zoom = renderer.framing(frame,false).zoom;
+    assert.ok(zoom>.45 && zoom<.83 && Math.abs(h-frame.portrait_y)<.06);
+    assert.ok(frame.sockets.offHand[1] > (coat ? .60 : 1.3));
+    crops.add(JSON.stringify([h,zoom,m.portrait.length]));
+  }
+  assert.equal(crops.size,6);
+});
+
+test('draconic brow choices survive without human eyebrows', () => {
+  const results = ['natural','straight','arched','skeptical'].map(brow_shape => {
+    const {portrait}=renderer.buildModel({visual:{...fixtures.vanguard.visual,brow_shape,adornment:'earrings'}});
+    assert.ok(portrait.every(Number.isFinite));
+    return Buffer.from(portrait.buffer);
+  });
+  for (let i=0;i<results.length;i++) for (const earlier of results.slice(0,i)) {
+    assert.ok(!results[i].equals(earlier));
+  }
+});
+
 function read(bytes) {
   assert.equal(bytes.toString('ascii', 0, 4), 'glTF');
   assert.equal(bytes.readUInt32LE(4), 2);

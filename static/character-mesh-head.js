@@ -35,14 +35,133 @@
     heart: [1.05, .81, .94], oval: [1, .98, 1.03], square: [1.04, 1.23, .98],
     angular: [.96, .90, 1.06], round: [1.10, 1.08, .87], long: [.93, .97, 1.15],
   };
-  // Each ring is a height, half-width and the depth to the front and back of the skull.
-  const skull = [
-    [-.307, .005, .133, -.120], [-.286, .089, .161, .060],
-    [-.250, .150, .184, .106], [-.180, .202, .195, .172],
-    [-.082, .250, .213, .206], [.028, .252, .212, .216],
-    [.129, .237, .222, .221], [.222, .214, .196, .204],
-    [.302, .159, .155, .171], [.342, .080, .079, .098], [.357, .004, .002, .006],
+  // Begin Blender surfaces
+  const humanCage = [
+    [-3070,60,-1460,1510,1510,1510,1510,1510,1510,1510,1510,1510,1510,1508,1505,1502,1500,1498,1495,1490,1485,1480,1475,1471],
+    [-3041,331,-1183,1674,1673,1673,1671,1668,1664,1658,1652,1644,1635,1624,1610,1595,1577,1557,1531,1502,1476,1451,1430,1409],
+    [-2990,594,-916,1828,1828,1827,1824,1819,1811,1802,1790,1777,1760,1741,1718,1690,1658,1619,1572,1520,1467,1415,1366,1320],
+    [-2899,842,-660,1965,1965,1963,1959,1953,1945,1934,1920,1903,1882,1857,1825,1786,1740,1684,1618,1541,1456,1364,1270,1186],
+    [-2773,1080,-387,2070,2070,2068,2065,2058,2049,2036,2021,2002,1979,1949,1909,1860,1801,1731,1647,1546,1426,1291,1147,1022],
+    [-2624,1310,-72,2133,2132,2131,2127,2120,2110,2095,2077,2056,2029,1995,1949,1892,1822,1739,1640,1517,1368,1195,1010,849],
+    [-2468,1512,261,2150,2150,2148,2144,2138,2127,2112,2093,2069,2040,2002,1951,1887,1810,1719,1609,1473,1303,1101,878,681],
+    [-2322,1665,577,2129,2129,2127,2123,2117,2108,2096,2078,2055,2025,1984,1929,1861,1780,1685,1573,1434,1257,1033,770,532],
+    [-2187,1774,856,2100,2100,2099,2096,2091,2084,2073,2058,2036,2004,1960,1903,1832,1748,1652,1540,1402,1220,981,687,413],
+    [-2061,1848,1082,2095,2094,2094,2092,2087,2081,2070,2054,2030,1995,1948,1887,1813,1727,1628,1514,1370,1182,933,624,334],
+    [-1943,1899,1249,2117,2117,2116,2114,2109,2100,2086,2066,2038,1998,1946,1882,1805,1715,1612,1492,1342,1147,892,580,287],
+    [-1831,1939,1360,2159,2159,2158,2154,2146,2133,2115,2088,2053,2008,1952,1883,1802,1708,1600,1473,1318,1119,864,554,261],
+    [-1727,1972,1440,2197,2197,2196,2190,2180,2164,2141,2109,2069,2021,1961,1888,1802,1703,1591,1459,1300,1100,846,538,246],
+    [-1632,2000,1514,2210,2211,2210,2205,2194,2177,2153,2120,2079,2030,1969,1893,1803,1701,1585,1451,1289,1086,831,525,232],
+    [-1547,2023,1587,2215,2216,2217,2211,2200,2182,2158,2125,2085,2036,1975,1897,1804,1699,1581,1445,1281,1075,817,511,219],
+    [-1468,2045,1659,2228,2231,2231,2222,2207,2188,2163,2130,2089,2040,1978,1900,1807,1701,1580,1440,1271,1061,801,497,206],
+    [-1380,2068,1733,2233,2235,2236,2225,2207,2187,2163,2131,2091,2041,1980,1903,1812,1705,1581,1436,1261,1045,783,480,191],
+    [-1267,2095,1812,2210,2213,2215,2206,2190,2172,2151,2124,2088,2041,1981,1908,1819,1712,1585,1433,1249,1026,761,462,177],
+    [-1138,2128,1890,2179,2183,2186,2181,2171,2157,2139,2116,2085,2042,1987,1918,1832,1726,1594,1433,1239,1009,742,445,162],
+    [-1007,2164,1960,2162,2165,2169,2170,2166,2155,2138,2117,2088,2049,1998,1935,1853,1746,1609,1438,1235,998,728,433,149],
+    [-887,2204,2020,2155,2157,2162,2167,2167,2159,2143,2122,2095,2059,2014,1957,1879,1772,1630,1452,1239,995,721,424,140],
+    [-788,2243,2069,2152,2153,2157,2162,2164,2158,2145,2126,2101,2071,2032,1981,1907,1801,1658,1474,1253,999,716,418,134],
+    [-705,2281,2109,2151,2151,2153,2156,2158,2154,2144,2127,2105,2080,2048,2003,1934,1831,1688,1501,1272,1007,716,415,131],
+    [-630,2318,2139,2150,2150,2151,2152,2153,2149,2140,2124,2105,2086,2060,2020,1956,1858,1716,1526,1290,1017,719,413,127],
+    [-555,2353,2161,2150,2150,2150,2150,2148,2143,2134,2119,2103,2088,2068,2034,1976,1883,1745,1554,1314,1033,726,414,122],
+    [-472,2387,2175,2150,2150,2149,2147,2143,2136,2126,2112,2098,2086,2072,2045,1995,1909,1777,1591,1350,1059,738,415,116],
+    [-373,2420,2187,2152,2151,2149,2144,2137,2127,2115,2101,2089,2080,2070,2050,2009,1932,1809,1631,1392,1091,756,419,112],
+    [-253,2450,2200,2157,2155,2149,2140,2128,2115,2100,2085,2073,2066,2060,2047,2014,1947,1834,1665,1429,1123,777,427,110],
+    [-120,2470,2214,2163,2159,2149,2136,2120,2102,2082,2064,2050,2043,2038,2029,2002,1942,1837,1676,1445,1138,787,431,107],
+    [16,2474,2225,2168,2164,2151,2134,2113,2090,2065,2041,2021,2010,2004,1996,1970,1911,1808,1652,1426,1123,775,422,101],
+    [160,2463,2234,2172,2167,2153,2132,2106,2078,2047,2015,1988,1972,1963,1954,1927,1866,1761,1603,1379,1084,746,404,92],
+    [314,2442,2240,2175,2168,2151,2127,2099,2066,2030,1991,1958,1938,1926,1916,1888,1825,1714,1547,1319,1032,711,384,82],
+    [463,2419,2244,2179,2171,2153,2128,2098,2063,2025,1984,1949,1926,1912,1899,1868,1801,1681,1500,1264,986,680,367,73],
+    [593,2403,2245,2187,2180,2163,2139,2111,2080,2046,2008,1975,1952,1936,1917,1879,1803,1673,1479,1234,957,659,354,66],
+    [713,2394,2245,2203,2199,2186,2166,2143,2119,2092,2062,2034,2014,1995,1970,1922,1834,1691,1485,1230,947,649,346,61],
+    [835,2387,2245,2231,2228,2220,2206,2190,2174,2156,2136,2115,2097,2076,2043,1985,1886,1731,1511,1244,950,645,341,58],
+    [958,2377,2239,2256,2254,2250,2241,2231,2222,2211,2198,2183,2165,2141,2102,2035,1926,1761,1531,1254,951,640,336,55],
+    [1081,2362,2225,2261,2261,2259,2253,2246,2240,2232,2220,2205,2186,2157,2112,2039,1923,1752,1519,1240,936,626,326,50],
+    [1213,2343,2207,2245,2245,2243,2239,2233,2226,2217,2203,2185,2160,2125,2074,1994,1871,1697,1468,1198,905,604,313,44],
+    [1367,2321,2189,2207,2207,2205,2201,2195,2186,2173,2155,2131,2099,2057,1998,1910,1778,1603,1384,1133,859,576,297,36],
+    [1565,2290,2161,2153,2152,2150,2145,2137,2124,2107,2085,2055,2015,1963,1894,1798,1661,1488,1283,1053,801,539,277,27],
+    [1820,2239,2114,2086,2085,2081,2075,2064,2047,2026,2000,1965,1917,1855,1776,1673,1539,1374,1183,969,736,494,251,17],
+    [2103,2161,2052,2006,2004,2000,1992,1979,1960,1936,1906,1867,1813,1744,1658,1553,1425,1272,1092,891,674,450,224,5],
+    [2383,2047,1977,1908,1906,1902,1894,1880,1861,1836,1804,1762,1707,1637,1550,1447,1325,1182,1013,825,623,413,201,-8],
+    [2653,1889,1870,1774,1774,1770,1763,1750,1732,1708,1675,1633,1580,1513,1432,1335,1221,1086,930,757,571,376,175,-22],
+    [2911,1679,1708,1590,1590,1587,1580,1568,1552,1530,1499,1461,1412,1353,1280,1192,1088,966,825,669,503,327,145,-36],
+    [3147,1414,1479,1348,1348,1345,1339,1328,1314,1295,1270,1237,1196,1145,1083,1008,918,813,692,558,416,266,109,-47],
+    [3345,1102,1180,1049,1049,1047,1041,1033,1022,1006,986,961,929,889,839,779,709,627,531,425,313,195,71,-52],
+    [3485,759,832,717,716,715,711,705,697,686,673,655,632,604,569,528,479,423,355,281,204,122,36,-49],
+    [3553,406,461,375,374,374,372,369,364,359,352,342,329,313,294,273,247,216,180,140,98,54,8,-37],
+    [3580,50,80,30,30,30,30,30,30,30,30,28,25,22,20,18,15,10,5,0,-5,-10,-15,-20],
   ];
+  const nasalKey = [
+    [17,1,1,0,0,0,0,0,0,0],
+    [18,3,2,1,1,0,0,0,0,0],
+    [19,13,12,9,7,4,2,1,0,0],
+    [20,56,51,41,34,27,17,9,3,1],
+    [21,150,138,115,99,82,54,26,10,3],
+    [22,287,265,223,189,152,100,49,18,6],
+    [23,445,413,346,284,217,140,70,28,8],
+    [24,574,535,448,353,257,161,81,32,9],
+    [25,633,590,492,375,258,154,74,28,8],
+    [26,625,583,480,353,228,126,56,20,5],
+    [27,570,529,429,302,181,91,36,11,3],
+    [28,499,461,366,246,136,61,21,5,1],
+    [29,436,399,313,204,106,44,13,1,0],
+    [30,377,344,266,172,89,36,11,1,0],
+    [31,316,287,220,143,74,31,9,1,0],
+    [32,258,234,177,115,62,27,8,1,0],
+    [33,208,188,143,94,51,23,7,1,0],
+    [34,160,145,111,73,39,16,5,1,0],
+    [35,106,97,74,49,26,11,3,0,0],
+    [36,56,52,39,27,15,6,2,0,0],
+    [37,25,22,16,11,7,3,1,0,0],
+    [38,7,6,5,3,2,1,0,0,0],
+    [39,1,1,1,1,0,0,0,0,0],
+  ];
+  const dragonCage = [
+    [-2860,69,-1570,1660,1660,1660,1660,1660,1660,1660,1660,1660,1660,1658,1655,1650,1645,1642,1640,1638,1635,1630,1625,1620],
+    [-2814,544,-1069,2242,2242,2240,2237,2232,2227,2221,2212,2203,2192,2177,2155,2127,2094,2052,1997,1925,1835,1727,1609,1506],
+    [-2735,1004,-550,2745,2745,2743,2737,2729,2720,2708,2691,2670,2646,2614,2569,2510,2438,2346,2229,2082,1903,1702,1496,1322],
+    [-2600,1431,-6,3111,3110,3108,3103,3094,3083,3066,3041,3008,2968,2913,2836,2735,2607,2450,2259,2029,1762,1485,1234,1032],
+    [-2435,1777,507,3360,3360,3358,3353,3344,3331,3311,3282,3241,3188,3112,3002,2855,2670,2446,2187,1886,1549,1219,942,728],
+    [-2269,2003,931,3530,3529,3527,3521,3512,3498,3478,3448,3407,3349,3260,3125,2942,2712,2441,2134,1790,1417,1057,751,510],
+    [-2100,2131,1238,3637,3636,3634,3627,3617,3603,3585,3558,3520,3464,3371,3222,3019,2764,2464,2125,1754,1363,983,647,374],
+    [-1922,2192,1420,3693,3693,3690,3683,3673,3661,3645,3622,3588,3534,3444,3298,3093,2832,2517,2154,1756,1344,945,588,296],
+    [-1757,2212,1519,3710,3710,3707,3700,3691,3680,3666,3646,3615,3565,3479,3342,3148,2893,2574,2192,1769,1336,921,553,254],
+    [-1626,2213,1581,3701,3701,3699,3694,3686,3676,3663,3644,3614,3565,3482,3353,3169,2926,2609,2214,1772,1323,900,531,234],
+    [-1532,2210,1625,3702,3701,3700,3695,3689,3679,3666,3647,3616,3566,3484,3358,3182,2947,2633,2229,1774,1316,889,521,224],
+    [-1464,2214,1664,3741,3741,3739,3735,3729,3720,3706,3686,3653,3600,3516,3389,3213,2978,2663,2253,1791,1329,898,524,221],
+    [-1393,2220,1710,3817,3816,3815,3810,3804,3794,3780,3758,3723,3668,3581,3449,3266,3023,2699,2286,1823,1360,924,538,223],
+    [-1289,2224,1769,3912,3912,3910,3904,3897,3887,3871,3848,3811,3756,3666,3526,3330,3071,2738,2324,1867,1406,964,564,232],
+    [-1147,2232,1834,3993,3992,3989,3983,3974,3963,3947,3921,3881,3821,3725,3575,3367,3097,2761,2358,1917,1465,1020,603,250],
+    [-974,2251,1896,4025,4024,4020,4014,4005,3993,3975,3946,3898,3824,3712,3552,3340,3074,2752,2378,1967,1535,1093,657,281],
+    [-798,2283,1953,4011,4009,4004,3997,3988,3974,3952,3916,3854,3755,3618,3446,3239,2992,2704,2377,2013,1615,1182,726,320],
+    [-643,2330,2004,3953,3951,3944,3935,3922,3905,3877,3830,3745,3610,3442,3260,3065,2852,2616,2351,2049,1698,1281,802,362],
+    [-503,2394,2047,3842,3839,3831,3817,3797,3769,3726,3659,3547,3382,3193,3013,2842,2671,2492,2293,2056,1757,1363,871,403],
+    [-372,2471,2078,3668,3665,3655,3634,3602,3555,3486,3388,3251,3075,2892,2735,2599,2472,2343,2200,2018,1766,1401,914,438],
+    [-253,2541,2103,3444,3441,3427,3400,3354,3288,3196,3073,2924,2757,2601,2477,2377,2287,2196,2090,1941,1717,1377,912,451],
+    [-150,2585,2124,3193,3188,3171,3137,3082,3005,2902,2775,2636,2498,2376,2282,2208,2142,2070,1975,1832,1610,1283,853,427],
+    [-48,2592,2148,2956,2950,2930,2891,2829,2745,2640,2521,2402,2297,2211,2142,2085,2030,1959,1853,1692,1457,1140,751,370],
+    [68,2563,2174,2772,2766,2744,2700,2632,2542,2436,2325,2224,2145,2085,2038,1993,1940,1857,1722,1530,1282,978,629,289],
+    [205,2515,2200,2638,2632,2609,2562,2491,2397,2293,2192,2106,2047,2006,1975,1939,1881,1778,1612,1391,1131,836,517,210],
+    [360,2469,2219,2545,2539,2515,2467,2397,2308,2214,2126,2056,2012,1985,1964,1930,1863,1743,1556,1316,1044,749,444,152],
+    [513,2440,2232,2489,2484,2465,2424,2365,2291,2212,2138,2080,2043,2022,2004,1967,1890,1755,1555,1303,1018,714,407,119],
+    [649,2434,2239,2466,2465,2457,2435,2399,2350,2291,2229,2175,2138,2113,2089,2044,1957,1812,1600,1335,1035,717,399,104],
+    [782,2439,2240,2451,2454,2459,2459,2450,2430,2396,2352,2306,2269,2238,2204,2148,2049,1892,1667,1387,1073,739,405,98],
+    [926,2440,2234,2419,2426,2441,2456,2468,2472,2466,2450,2426,2398,2364,2320,2251,2140,1969,1727,1431,1105,761,414,95],
+    [1077,2430,2222,2372,2380,2399,2421,2442,2461,2475,2482,2478,2460,2426,2373,2293,2174,1996,1744,1441,1113,767,413,89],
+    [1222,2406,2206,2317,2324,2340,2358,2378,2398,2415,2425,2424,2408,2372,2312,2226,2107,1935,1692,1399,1081,744,397,78],
+    [1347,2372,2191,2261,2265,2275,2286,2297,2309,2316,2317,2308,2287,2247,2182,2093,1975,1810,1584,1311,1013,695,367,63],
+    [1451,2337,2179,2208,2210,2214,2217,2220,2220,2216,2205,2185,2156,2111,2044,1950,1824,1657,1444,1194,919,627,328,47],
+    [1593,2295,2158,2152,2152,2152,2149,2144,2134,2120,2099,2071,2032,1979,1908,1809,1675,1505,1302,1072,821,556,287,31],
+    [1823,2239,2113,2086,2085,2081,2075,2065,2049,2028,2001,1967,1919,1857,1778,1675,1541,1376,1185,971,739,496,253,17],
+    [2103,2161,2052,2006,2004,2000,1992,1979,1960,1936,1906,1867,1813,1744,1658,1553,1425,1272,1092,891,674,450,224,5],
+    [2383,2047,1977,1908,1906,1902,1894,1880,1861,1836,1804,1762,1707,1637,1550,1447,1325,1182,1013,825,623,413,201,-8],
+    [2653,1889,1870,1774,1774,1770,1763,1750,1732,1708,1675,1633,1580,1513,1432,1335,1221,1086,930,757,571,376,175,-22],
+    [2911,1679,1708,1590,1590,1587,1580,1568,1552,1530,1499,1461,1412,1353,1280,1192,1088,966,825,669,503,327,145,-36],
+    [3147,1414,1479,1348,1348,1345,1339,1328,1314,1295,1270,1237,1196,1145,1083,1008,918,813,692,558,416,266,109,-47],
+    [3345,1102,1180,1049,1049,1047,1041,1033,1022,1006,986,961,929,889,839,779,709,627,531,425,313,195,71,-52],
+    [3485,759,832,717,716,715,711,705,697,686,673,655,632,604,569,528,479,423,355,281,204,122,36,-49],
+    [3553,406,461,375,374,374,372,369,364,359,352,342,329,313,294,273,247,216,180,140,98,54,8,-37],
+    [3580,50,80,30,30,30,30,30,30,30,30,28,25,22,20,18,15,10,5,0,-5,-10,-15,-20],
+  ];
+  // End Blender surfaces
   const sides = [-1, 1];
   const helmetBrow = .156;
   const select = (palette, option, fallback) => Object.hasOwn(palette, option) ? palette[option] : palette[fallback];
@@ -50,72 +169,95 @@
   const shift = (point, x, y, z) => [point[0] + x, point[1] + y, point[2] + z];
   const between = (a, b, amount) => a.map((value, axis) => blend(value, b[axis], amount));
   const bounded = (value) => Math.min(1, Math.max(0, value));
-  // A compact sculpting brush with a smooth edge, measured in skull space.
-  function prominence(x, y, cx, cy, span, rise) {
-    const u = (x - cx) / span;
-    const v = (y - cy) / rise;
-    const radius = Math.max(0, 1 - u * u - v * v);
-    return radius * radius;
+  // The sampled half-sections run from the bridge to the ear. Use the same
+  // vertices for the facial surface, feature attachments and profile view.
+  const fractions = [0,.043,.086,.129,.173,.217,.265,.320,.382,.445,.512,
+    .580,.65,.715,.779,.84,.893,.935,.970,.991,1];
+  const bridge = new Map(nasalKey.map(([row,...z]) => [row,z]));
+  function indexBelow(rows, y) {
+    let lo = 0, hi = rows.length - 1;
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (rows[m][0] > y) hi = m;
+      else lo = m;
+    }
+    const t = bounded((y-rows[lo][0]) / (rows[hi][0]-rows[lo][0]));
+    return [lo, t];
   }
 
   function landmarks(visual) {
     const [faceWidth, chinWidth, faceHeight] = select(proportions, visual.face, 'oval');
-    const width = faceWidth * (['dragonborn', 'half-orc'].includes(visual.race) ? 1.1 : 1);
-    const jaw = chinWidth * (['dwarf', 'dragonborn', 'half-orc'].includes(visual.race) ? 1.09 : 1);
-    const height = faceHeight * (['child', 'teen'].includes(visual.life_stage) ? .92 : 1);
-    const [chin] = select(stages, visual.life_stage, 'adult');
-    const level = (y) => y * height * (y < 0 ? chin : 1);
-    const rings = skull.map(([y, w, front, back]) => [level(y), w * blend(width, jaw, bounded(-y / .25)), front, back]);
-
-    function sectionAt(y) {
-      const upper = rings.findIndex(([ringY]) => ringY >= y);
-      if (upper === -1) return rings.at(-1);
-      const index = Math.max(1, upper);
-      const lower = rings[index - 1];
-      const top = rings[index];
-      return between(lower, top, bounded((y - lower[0]) / (top[0] - lower[0])));
+    const [chin,,growth] = select(stages,visual.life_stage,'adult');
+    const [bend,offset,ridge,tipY,reach,wing] = select(noses,visual.nose_shape,'straight');
+    const dragon = visual.race === 'dragonborn';
+    const orc = visual.race === 'half-orc', dwarf = visual.race === 'dwarf';
+    const elf = visual.race === 'elf';
+    const width = faceWidth * (dragon ? 1.055 : orc ? 1.10 : dwarf ? 1.058 : elf ? .973 : 1);
+    const jaw = dragon ? blend(width,chinWidth,.45) : chinWidth * (orc ? 1.15 : dwarf ? 1.11 : elf ? .93 : 1);
+    const youth = visual.life_stage === 'child' ? 1 : visual.life_stage === 'teen' ? .43 : 0;
+    const height = faceHeight * (1 - .07*youth) * (dwarf ? .94 : 1);
+    const level = y => y * height * (y < 0 ? chin : 1);
+    const rings = [];
+    const curve = (t) => Math.exp(-t*t);
+    function nasalDepth(x, y) {
+      const along = bounded((y-tipY)/.095);
+      const shiftX = blend(offset * bounded((y-tipY+.043)/.044),bend,along);
+      const u = Math.abs(x-shiftX) / (.010 * blend(wing/.051, .96, along));
+      if (u >= 9 || y < tipY-.054 || y > .115) return 0;
+      const h = y < tipY ? y-tipY-.055 : blend(-.055,.115,(y-tipY)/(.115-tipY));
+      const [row,t] = indexBelow(humanCage, h*10000);
+      const i = Math.floor(u);
+      const sample = z => z ? blend(z[i],z[i+1]||0,u-i) : 0;
+      const depth = blend(sample(bridge.get(row)),sample(bridge.get(row+1)),t);
+      return depth * growth * blend(reach/.064,.75+ridge/.092,along)/10000;
     }
-
-    const youth = visual.life_stage === 'child' ? 1 : visual.life_stage === 'teen' ? .50 : 0;
-    const aged = visual.life_stage === 'elder';
-    // Sculpt the cheek, muzzle bed, orbital hollow and chin into one surface.
-    // Use the same function for the underlying skin and all attached features.
-    function relief(x, y, forward) {
-      const u = Math.abs(x) / width;
-      const v = y / (height * (y < 0 ? chin : 1));
-      const cheek = prominence(u, v, .156, -.025 - youth * .026, .100, .084);
-      const hollow = prominence(u, v, .174, -.119, .090, .091);
-      const socket = prominence(u, v, .116, .048, .075, .042);
-      const brow = prominence(u, v, .113, .100, .100, .044);
-      const mouth = prominence(u, v, .012, -.145, .110, .082);
-      const mental = prominence(u, v, .016, -.235, .118, .057);
-      return bounded(forward * 2.8) * ((.027 + .013 * youth) * cheek
-        - (aged ? .043 : .024 * (1 - youth)) * hollow - .019 * socket
-        + .017 * brow + .015 * mouth + .021 * mental);
-    }
-    function pin(x, y, rise = .005) {
-      const pointX = x * width;
-      const pointY = level(y);
-      const [, w, front, back] = sectionAt(pointY);
-      const forward = Math.sqrt(Math.max(0, 1 - (pointX / w) ** 2));
-      const z = (front - back) * .5 + (front + back) * .5 * forward;
-      return [pointX, pointY, z + relief(pointX, pointY, forward) + rise];
-    }
-
-    // Keep the original contour stations exactly, adding rows only in the face.
-    const sculpt = [];
-    for (let row = 0; row < rings.length; row++) {
-      const lower = rings[row], upper = rings[row + 1];
-      const sections = upper && lower[0] < level(.222) ? 4 : 1;
-      for (let i = 0; i < sections; i++) {
-        const [y, w, front, back] = upper ? between(lower, upper, i / sections) : lower;
-        sculpt.push(Array.from({length: 48}, (_, j) => {
-          const a = j * Math.PI / 24, c = Math.cos(a), x = w * Math.sin(a);
-          return [x, y, (front - back + (front + back) * c) * .5 + relief(x, y, c)];
-        }));
+    const sculpt = (dragon ? dragonCage : humanCage).map(([yy,ww,bb,...z]) => {
+      const y = yy/10000, worldY = level(y), back = bb/10000;
+      const span = blend(width,jaw,bounded((-y-.058)/.18));
+      const w = ww/10000*span;
+      const rim = z[20]/10000;
+      rings.push([worldY,w,z[0]/10000,back]);
+      const front = (side,i) => {
+        const x = side*w*fractions[i], u = x/width;
+        const cheek = .011*youth*curve((Math.abs(u)-.14)/.085)*curve((y+.064)/.074);
+        const brow = orc ? .023*curve((y-.10)/.047)*curve((Math.abs(u)-.103)/.108) : 0;
+        const lip = orc ? .031*curve((y+.205)/.089)*curve(u/.17) : 0;
+        if (dragon) {
+          const snout = bounded((z[i]/10000-.221)/.18)*bounded((.047-y)/.106);
+          const extent = (reach-.064)*1.6 + (wing-.051)*.4 - youth*.063;
+          return [x,worldY,z[i]/10000+snout*(extent+offset*u+(ridge-.023)*curve((y+.038)/.058))];
+        }
+        return [x,worldY,z[i]/10000+nasalDepth(u,y)+cheek+brow+lip];
+      };
+      const loop = fractions.map((_,i) => front(1,i));
+      for (let i=1;i<32;i++) {
+        const a = Math.PI*i/32;
+        loop.push([w*Math.cos(a),worldY,rim-(back+rim)*Math.sin(a)]);
       }
+      for (let i=20;i>0;i--) loop.push(front(-1,i));
+      return loop;
+    });
+    const sectionAt = y => {
+      const [i,t] = indexBelow(rings,y);
+      return between(rings[i],rings[i+1],t);
+    };
+    function pin(x, y, rise = .004) {
+      const py = level(y), px = x*width;
+      const [row,t] = indexBelow(rings,py);
+      function zAt(loop) {
+        let lo=0, hi=20;
+        const at = i => loop[px < 0 && i ? loop.length-i : i];
+        while (hi-lo>1) {
+          const m = (lo+hi)>>1;
+          if (Math.abs(at(m)[0])>Math.abs(px)) hi=m;
+          else lo=m;
+        }
+        const a=at(lo), b=at(hi);
+        return blend(a[2],b[2],bounded((px-a[0])/(b[0]-a[0])));
+      }
+      return [px,py,blend(zAt(sculpt[row]),zAt(sculpt[row+1]),t)+rise];
     }
-    return {rings, sculpt, width, height, pin, sectionAt};
+    return {rings,sculpt,width,height,pin,sectionAt,dragon};
   }
 
   function ears(studio, parent, form, lineage, skin) {
@@ -123,15 +265,23 @@
     const outer = studio.material(skin);
     const inset = studio.material(studio.mix(studio.darken(skin, .26), '#a15a6b', .08));
     for (const side of sides) {
-      const outerX = side * .240 * form.width;
+      const outerX = side * form.sectionAt(-.037*form.height)[1] * .948;
       const center = [outerX, -.040 * form.height, .011];
       if (pointed) {
-        const reach = ['elf', 'gnome'].includes(lineage) ? .145 : .083;
-        const tip = [outerX + side * reach, .083, -.015];
-        studio.panel(parent, [shift(center, 0, -.071, .022), tip,
-          shift(center, 0, .037, .025), shift(center, -side * .045, 0, 0)], outer, .052);
-        studio.panel(parent, [shift(center, 0, -.035, .029), shift(between(tip, center, .28), 0, 0, .023),
-          shift(center, 0, .027, .031)], inset, .006);
+        // Sweep the helix back from a root seated in the temple.
+        const reach = ['elf','gnome'].includes(lineage) ? .139 : .091;
+        const guide = [[-.032,-.043,.026,.016],[.001,-.026,.057,.038],
+          [.029,-.009,.066,.042],[.061,.022,.060,.035],
+          [.085,.046,.041,.025],[.10,.069,.020,.014],[.139,.102,.002,.002]];
+        const point = ([d,y,r,b],s,c) =>
+          [outerX+side*d*reach/.139,center[1]+(y+r*s)*form.height,.027-.83*d+b*c];
+        const loops = guide.map(k=>Array.from({length:16},(_,j)=>
+          point(k,-side*Math.sin(j*Math.PI/8),Math.cos(j*Math.PI/8))));
+        studio.loft(parent,loops,outer);
+        const insetRows=[-.60,0,.62].map(s=>guide.slice(1,-1).map(k=>point(k,s,Math.sqrt(1-s*s)+.10)));
+        if (side<0) insetRows.reverse();
+        studio.patch(parent,insetRows,inset);
+        studio.line(parent,guide.slice(1,-1).map(k=>point(k,.42,1.03)),.005,outer);
       } else {
         // The helix narrows toward the lobe. The inset opens towards the temple.
         const ear = studio.group(parent, center, [-.11, side * .38, -side * .14]);
@@ -150,6 +300,22 @@
 
   function horns(studio, parent, lineage) {
     if (!['dragonborn', 'tiefling'].includes(lineage)) return;
+    if (lineage === 'dragonborn') {
+      const horn = studio.material('#955534','matte',true);
+      const ring = studio.material('#cd8c48');
+      for (const side of sides) {
+        const guide=[[.149,.25,-.053,.089],[.20,.323,-.094,.082],[.252,.367,-.154,.067],
+          [.305,.386,-.220,.047],[.356,.375,-.288,.024],[.391,.351,-.35,.002]];
+        const rows=guide.map(([x,y,z,r],j)=>Array.from({length:16},(_,i)=>{
+          const a=i*Math.PI/8,b=.71-.25*j;
+          return [side*(x-r*Math.sin(b)*Math.cos(a)),y+r*Math.cos(b)*Math.cos(a),
+            z+side*r*Math.sin(a)];
+        }));
+        studio.loft(parent,rows,horn);
+        for (const row of rows.slice(1,4)) studio.line(parent,[...row,row[0]],.004,ring);
+      }
+      return;
+    }
     const material = studio.material(lineage === 'tiefling' ? '#5b4c52' : '#8e7e83', 'matte', true);
     const widths = [.066, .048, .028, .003];
     for (const side of sides) {
@@ -191,15 +357,17 @@
   }
 
   function eyes(studio, parent, pin, visual, hair, dark, skin) {
-    const [span, top, bottom, tilt] = select(lids, visual.eye_shape, 'almond');
+    const [span, top, bottom, lift] = select(lids, visual.eye_shape, 'almond');
+    const dragon = visual.race === 'dragonborn';
+    const tilt = dragon ? .018+lift*.34 : lift;
     const hooded = visual.eye_shape === 'hooded';
     const [, aperture] = select(stages, visual.life_stage, 'adult');
-    const brow = studio.material(studio.mix(studio.darken(hair, .23), studio.darken(skin, .55), .15));
+    const brow = studio.material(studio.mix(studio.darken(hair, .43), studio.darken(skin, .62), .35));
     const fold = studio.material(studio.darken(skin, hooded ? .17 : .10));
-    const white = studio.material('#ece1d2');
+    const white = studio.material(dragon ? '#e5b969' : '#ece1d2');
     for (const side of sides) {
-      const center = side * .115;
-      const middle = .053;
+      const center = side * .109;
+      const middle = dragon ? .046 : .053;
       // Sclera, iris, pupil and lash share the same aperture and rounded surface.
       const limits = (x) => {
         const t = Math.max(-1, Math.min(1, (x - center) / span));
@@ -207,8 +375,8 @@
         const line = middle + side * t * tilt;
         return [line - bottom * aperture * curve, line + top * aperture * curve];
       };
-      const socket = (x, y, layer = 0) => pin(x, y, .014 + layer +
-        .021 * Math.max(0, 1 - ((x - center) / span) ** 2 - ((y - middle) / .056) ** 2));
+      const socket = (x, y, layer = 0) => pin(x, y, .007 + layer +
+        .014 * Math.max(0, 1 - ((x - center) / span) ** 2 - ((y - middle) / .056) ** 2));
       const strip = (left, right, edges, material, layer) => {
         const rows = [0, .5, 1].map((v) => Array.from({length: 15}, (_, i) => {
           const x = blend(left, right, i / 14);
@@ -217,6 +385,18 @@
         }));
         studio.patch(parent, rows, material);
       };
+      // The outer loops of the eyelids sink into the skin, sharing the inner
+      // rim with the sclera even when a narrower aperture is selected.
+      for (const upper of [false,true]) {
+        const rings = [0,.27,.60,1].map(f => Array.from({length:21},(_,i)=>{
+          const t=(i-10)/10, x=center+span*t;
+          const y=limits(x)[upper ? 1:0], sideY=upper?1:-1;
+          const rim=socket(x,y,-.003);
+          const outer=pin(x+span*.17*t, y+sideY*(.010+.022*(1-t*t)), -.002);
+          return shift(between(rim,outer,f),0,0,.002*Math.sin(f*Math.PI)*(1-t*t));
+        }));
+        studio.patch(parent,upper ? rings : rings.reverse(),studio.material(skin));
+      }
       strip(center - span, center + span, limits, white, 0);
       const irisX = center + .003;
       const irisY = middle + (hooded ? .003 : 0);
@@ -228,7 +408,7 @@
       const iris = visual.eyes === 'mismatched' && side > 0 ? '#83beca' : select(eyeColors, visual.eyes, 'hazel');
       disk(.026, .030, studio.darken(iris, .53), .0018);
       disk(.021, .026, iris, .0034);
-      disk(.010, .020, '#211c27', .0050);
+      disk(dragon ? .006 : .010, dragon ? .027 : .020, '#211c27', .0050);
       const catchY = Math.min(irisY + .008, limits(irisX - .006)[1] - .005);
       studio.ellipsoid(parent, socket(irisX - .006, catchY, .007), [.005, .004, .002],
         studio.material('#ffeecf', 'unlit'));
@@ -248,11 +428,24 @@
 
       // Brow stations run from the nose toward the temple. Each side of the
       // skeptical pair has its own arch, height and inclination.
+      if (dragon) {
+        const shelf = [[.037,.063],[.070,.086],[.118,.11],[.166,.118],[.214,.093]];
+        const rows = [0,.48,1].map(t=>shelf.map(([x,y],i)=>{
+          const arch = Math.sin(i*Math.PI/4);
+          if (visual.brow_shape==='straight') y=blend(y,.089,.70);
+          if (visual.brow_shape==='arched') y+=.023*arch;
+          if (visual.brow_shape==='skeptical') y+=side>0 ? .012+.014*arch : -.006;
+          return pin(side*x,y+.039*t,.001+Math.sin(t*Math.PI)*.019*arch);
+        }));
+        if(side<0) rows.forEach(row=>row.reverse());
+        studio.patch(parent,rows,studio.material(studio.lighten(skin,.105)));
+        continue;
+      }
       const shape = visual.brow_shape;
       const lifted = shape === 'skeptical' && side > 0;
       const arch = shape === 'straight' ? .003 : shape === 'arched' || lifted ? .037 : .017;
       const height = .104 + (lifted ? .026 : shape === 'skeptical' ? -.007 : 0);
-      const thick = shape === 'straight' ? .023 : lifted ? .013 : .018;
+      const thick = shape === 'straight' ? .026 : lifted ? .020 : .022;
       const stations = [[-.059, 0, .55], [-.039, .005, 1], [.005, arch * .72, .92],
         [.030, arch, .68], [.067, .005, .09]];
       const rows = [-.20, .80].map((v) => stations.map(([offset, rise, weight]) =>
@@ -263,31 +456,27 @@
   }
 
   function noseAndMouth(studio, parent, pin, skin, dark, visual) {
-    const [bend, offset, ridge, tipY, reach, wing] = select(noses, visual.nose_shape, 'straight');
-    const [, , growth] = select(stages, visual.life_stage, 'adult');
-    const tip = pin(offset, tipY, reach * growth);
-    // A single continuous crest connects the bridge, tip and underside to the
-    // wings. The crooked profile moves the crest through the medial plane.
-    const stations = [[tipY - .027, offset * .62, wing * .59, reach * .20],
-      [tipY - .008, offset * .78, wing, reach * .65],
-      [tipY + .012, offset, wing * .81, reach], [.007, bend, wing * .59, ridge + .022],
-      [.058, bend * .69, wing * .53, ridge], [.094, bend * .12, wing * .55, .007]];
-    const grid = stations.map(([y, x, width, projection]) =>
-      [-1,-.55,0,.55,1].map((u) => pin(x + u * width, y, .002 + projection * growth * (1 - Math.abs(u) ** 1.45))));
-    studio.patch(parent, grid, studio.material(skin));
+    const [,offset,,tipY,,wing] = select(noses, visual.nose_shape, 'straight');
+    // Ink recessed nostrils and a small tip plane directly on the nasal key.
     for (const side of sides) {
-      const wingX = offset * .74 + side * wing * .73;
-      const nostril = pin(wingX, tipY - .008, reach * .33 * growth);
-      studio.ellipsoid(parent, nostril, [wing * .27,.012,.011], studio.material(skin), side * .17);
-      studio.ellipsoid(parent, shift(nostril, 0,-.004,.008), [wing * .17,.0036,.004], dark, side * .14);
+      const rows = [-1,1].map(edge => Array.from({length:9},(_,i)=>{
+        const t = (i-4)/4;
+        return pin(offset*.72+side*wing*.57+t*wing*.23,
+          tipY-.011+side*t*.003+edge*.005*Math.sqrt(1-t*t),.0028);
+      }));
+      studio.patch(parent,rows,dark);
     }
-    const gleam = studio.material(studio.lighten(skin, .075));
-    studio.panel(parent, [pin(offset - .013, tipY + .012, reach * growth * .86), shift(tip,0,.014,.004),
-      pin(offset + .012, tipY + .010, reach * growth * .88)], gleam, .002);
+    const gleam=studio.material(studio.lighten(skin,.085));
+    const highlight=[0,1].map(v=>[-1,-.5,0,.5,1].map(t=>
+      pin(offset*.86+t*.013,tipY+.011+v*.007*(1-t*t),.0022)));
+    studio.patch(parent,highlight,gleam);
     const upperLip = studio.material(studio.mix(studio.darken(skin,.20), '#994757', .16));
     const lowerLip = studio.material(studio.mix(skin, '#a05761', .18));
-    const lips = [[-.086,-.155,.001,.001],[-.053,-.158,.013,.011],[-.023,-.159,.020,.018],
-      [0,-.156,.011,.020],[.022,-.156,.019,.018],[.054,-.155,.012,.011],[.085,-.151,.001,.001]];
+    const lips = [[-.092,-.145,.001,.001],[-.053,-.158,.013,.011],[-.023,-.159,.020,.018],
+      [0,-.156,.011,.020],[.022,-.156,.019,.018],[.054,-.155,.012,.011],[.092,-.140,.001,.001]];
+    if (visual.life_stage === 'elder') {
+      for (const i of [0,6]) lips[i][1] -= .009;
+    }
     const seam = lips.map(([x,y]) => pin(x,y,.014));
     const lipSurface = (upper) => [0,.52,1].map(v => lips.map(([x,y,peak,depth]) => {
       const t = upper ? v : 1-v, volume = Math.max(0,1 - Math.abs(x)/.086);
@@ -305,21 +494,28 @@
   }
 
   function muzzle(studio, parent, pin, skin, dark, visual) {
-    const [bend, offset, ridge, tipY, reach, wing] = select(noses, visual.nose_shape, 'straight');
-    const jaw = studio.group(parent, [offset * .44, (tipY + .055) * .34, .012],
-      [(ridge - .023) * .8, bend * 2, 0], [.86 + wing * 2.75, 1, .78 + reach * 2.98]);
-    const snout = studio.ellipsoid(jaw, [0, -.083, .216], [.194, .108, .167],
-      studio.material(studio.lighten(skin, .034), 'matte', true));
-    snout.rotation[0] = -.085;
-    studio.ellipsoid(jaw, [0, -.154, .200], [.173, .076, .153], studio.material(studio.darken(skin, .09)));
-    studio.line(jaw, [[-.158, -.137, .282], [-.078, -.152, .339], [0, -.150, .361],
-      [.083, -.151, .334], [.159, -.132, .283]], .006, dark);
-    const scale = studio.material(studio.darken(skin, .16));
+    // Ink lies on the actual jaw. Sampling each bend keeps the far corner
+    // from cutting a straight line through the face when viewed in profile.
+    const mouth = Array.from({length:49},(_,i)=>{
+      const t=(i-24)/24;
+      return pin(t*.192,-.15+.022*t**4-.007*Math.sin(Math.abs(t)*Math.PI),.004);
+    });
+    studio.line(parent,mouth,.0048,dark);
+    const scale = studio.material(studio.darken(skin,.135));
+    const glint = studio.material(studio.lighten(skin,.13));
     for (const side of sides) {
-      studio.ellipsoid(jaw, [side * .066, -.060, .368], [.022, .009, .009], dark, side * .24);
-      for (let i = 0; i < 3; i += 1) {
-        studio.ellipsoid(parent, pin(side * (.199 + i * .009), -.078 + i * .030, .009),
-          [.023, .012, .009], scale, -side * .22);
+      const point=(u,v)=>pin(side*(.078+.022*u),-.065+.010*u+.010*v,.003);
+      const rows=[-1,0,1].map(v=>Array.from({length:11},(_,i)=>{
+        const u=(i-5)/5;
+        return point(u,v*Math.sqrt(1-u*u));
+      }));
+      if (side<0) rows.reverse();
+      studio.patch(parent,rows,dark);
+      studio.line(parent,rows[side<0?0:2],.003,glint);
+      for (let i=0;i<3;i++) {
+        const x=.16+i*.013, y=-.09+i*.032;
+        const shape = [[x-.011,y],[x,y-.010],[x+.024,y+.012]];
+        studio.line(parent,shape.map(([u,v])=>pin(side*u,v,.003)),.0035,scale);
       }
     }
   }
@@ -336,7 +532,13 @@
       studio.line(parent, [pin(-.042, .063, .068), pin(0, .089, .069), pin(.042, .063, .068)], .007, frame);
     } else if (visual.adornment === 'earrings') {
       const gold = studio.material('#d1a866', 'metal');
-      for (const side of sides) studio.ring(parent, [side * .272 * width, -.105, .048], .028, .009, gold);
+      for (const side of sides) {
+        // The dragon wears a stud and hoop at the jaw hinge.
+        const root = form.dragon ? pin(side*.198,-.083,.006) :
+          [side*.266*width,-.079*form.height,.047];
+        studio.ellipsoid(parent,root,[.013,.013,.016],gold);
+        studio.ring(parent,shift(root,0,-.026,.006),.028,.009,gold);
+      }
     } else if (visual.adornment === 'face-paint') {
       const paint = studio.material(studio.mix(studio.lighten(skin, .34), '#b7dbd5', .27));
       for (const side of sides) {
@@ -444,6 +646,7 @@
     const rim = gear.look === 'helm' ? helmetBrow : gear.look === 'hood' ? .215 :
       gear.id === 'scarlet-cap' ? .225 : .262;
     const top = rings.at(-1)[0];
+    const swept = style === 'swept', aged = visual.life_stage === 'elder';
     const close = ['cropped','undercut','mohawk'].includes(style);
     const partedLocks = ['swept','bob','long'].includes(style);
     const base = studio.material(color, 'matte', true);
@@ -457,6 +660,7 @@
       const sweep = .5 + .5 * Math.tanh(delta * (part > 0 ? -3 : 3));
       let line = (.025 + .174 * c + (close ? .065 : 0)) * height;
       if (!close) line += (.050 * notch - .060 * sweep) * front * height;
+      if (swept) line += ((covered ? .003 : .035)+.012*Math.cos(5*angle))*front;
       if (partedLocks && !covered) {
         // Divide the hairline into unequal locks and leave a visible part.
         const wave = 4.5*delta + .75*Math.sin(2*delta);
@@ -464,9 +668,9 @@
         if (visual.life_stage === 'elder') line += .027*front*(1-notch);
       }
       let crown = top;
-      let volume = close ? .021 : .041;
+      let volume = close ? .021 : swept ? .050 : .041;
       if (covered) {
-        crown = (rim - .005) * height - (gear.look === 'hat' ? .015 * sn : 0);
+        crown = (rim - .005 + (gear.look === 'hood' ? .115 : 0)) * height - (gear.look === 'hat' ? .015 * sn : 0);
         line = Math.min(line, crown - .022);
         volume = gear.look === 'helm' ? .004 : .013;
       }
@@ -487,7 +691,7 @@
       const strokes = [-2.65,-1.92,-1.30,-.83,-.43,.34,.73,1.16,1.78,2.47];
       for (const [index, relative] of strokes.entries()) {
         const dyed = Boolean(streak) && (part <= 0 ? index === 6 : index === 3);
-        if (partedLocks && !covered) continue;
+        if ((partedLocks && !covered) || (swept && gear.look === 'hood')) continue;
         const pigment = dyed ? streak : studio.lighten(color, index % 3 === 0 ? .12 : .064);
         const rows = Array.from({length: 13}, (_, i) => {
           const v = i / 12;
@@ -516,10 +720,46 @@
               return point;
             });
           });
-          const dyed = streak && (part <= 0 ? i === 6 : i === 3);
+          const dyed = !swept && streak && (part <= 0 ? i === 6 : i === 3);
           const pigment = dyed ? streak : i%3 === 1 ? studio.darken(color,.065) : studio.lighten(color,.025*(i%3));
           studio.patch(parent,rows,studio.material(pigment));
         }
+      }
+    }
+    if (swept && (!covered || gear.look === 'hood')) {
+      // Solid locks break up the outline. Retain the forelock inside the hood.
+      const mirror = part < 0 ? -1 : 1;
+      const guides = [
+        [[.18,.15,.115],[.305,.24,.095],[.25,.31,.064],[.07,.39,.055],.046],
+        [[-.21,.084,.111],[-.36,.22,.070],[-.25,.315,.087],[.03,.369,.10],.058],
+        [[-.28,.194,.108],[-.220,.306,.168],[-.094,.236,.243],[.139,.337,.11],.049],
+        [[.25,.237,.124],[.17,.295,.179],[.16,.41,.140],[-.105,.345,.08],.041],
+        [[-.14,.414,.025],[-.065,.338,.151],[.163,.51,.029],[.180,.268,.091],.051],
+        [[-.215,.117,.107],[-.27,.241,.201],[-.016,.180,.264],[.117,.353,.115],.044],
+        [[-.032,.141,.244],[-.138,.300,.272],[.050,.426,.219],[.138,.303,.128],.036],
+      ];
+      for (const [index,[a,b,c,d,radius]] of guides.entries()) {
+        if (covered && index!==5 && index!==6) continue;
+        const dyed=index===6&&streak;
+        const pigment=dyed ? streak : aged && [0,1,2,5].includes(index) ?
+          studio.mix(color,'#c4ac90',.48) : studio.lighten(color,index%2 ? .055 : .12);
+        const path=Array.from({length:19},(_,j)=>{
+          const t=j/18, u=1-t;
+          const p=a.map((v,k)=>u*u*u*v+3*t*u*u*b[k]+3*t*t*u*c[k]+t*t*t*d[k]);
+          return [mirror*p[0]*width,(covered ? .159+(p[1]-.141)*.68 : p[1])*height,
+            covered ? .218+(p[2]-.21)*.62 : p[2]];
+        });
+        const tuft=path.map(([x,y,z],j)=>{
+          const p=path[Math.max(0,j-1)],q=path[Math.min(18,j+1)];
+          const tangent=Math.atan2(q[1]-p[1],q[0]-p[0]);
+          const r=radius*(.028+Math.sin(j/18*Math.PI)**.75)*(covered ? .78 : 1);
+          return Array.from({length:12},(_,k)=>{
+            const angle=k*Math.PI/6, f=r*Math.sin(angle);
+            return [x+f*Math.sin(tangent),y-f*Math.cos(tangent),z+.72*r*Math.cos(angle)];
+          });
+        });
+        studio.loft(parent,tuft,studio.material(pigment,'matte',!covered));
+        studio.line(parent,tuft.slice(4,13).map(loop=>shift(loop[0],0,0,.0015)),.0022,studio.material(studio.lighten(pigment,.17)));
       }
     }
     if (!covered && style === 'mohawk') {
@@ -612,8 +852,26 @@
         const cheek = [[side * .228 * width, .176 * height, .167], [side * .304 * width, .126, .133],
           [side * .284 * width, -.174, .137], [side * .226 * width, -.213, .153],
           [side * .214 * width, -.026, .175]];
+        if (form.dragon) {
+          cheek[0] = [side*.210*width,.164*height,.187];
+          cheek[1] = [side*.314*width,.107*height,.116];
+          cheek[2] = [side*.299*width,-.165*height,.123];
+          cheek[3] = [side*.228*width,-.198*height,.189];
+          cheek[4] = [side*.235*width,-.018*height,.203];
+        }
         studio.panel(parent, cheek, metal, .112);
         studio.line(parent, [cheek[0], cheek[4], cheek[3]], .007, seam);
+      }
+      if (form.dragon) {
+        const arch = Array.from({length:21},(_,i)=>{
+          const u=(i-10)/10;
+          return [u*.248*width,(.137+.035*Math.sin(Math.PI*Math.abs(u)))*height,.256-.093*u*u];
+        });
+        studio.line(parent,arch,.020,metal);
+        studio.line(parent,arch.map(p=>shift(p,0,.010,.016)),.006,seam);
+        studio.panel(parent,[[0,.193*height,.246],[-.033,.147*height,.256],
+          [0,.079*height,.263],[.033,.147*height,.256]],metal,.048);
+        return;
       }
       studio.ellipsoid(parent, [0, .162 * height, .178], [.261 * width, .034, .067], metal);
       studio.ellipsoid(parent, [0, .106 * height, .211], [.021, .053, .036], metal);
@@ -640,14 +898,14 @@
     const hair = select(hairColors, visual.hair_color, 'chestnut');
     const parts = studio.group(head, [0, 0, 0], [0, 0, 0], [scale, scale, scale]);
     studio.loft(parts, form.sculpt, studio.material(skin, 'matte', true));
-    if (!['hood', 'helm'].includes(gear.look)) {
-      ears(studio, parts, form, race, skin);
+    if (!['hood','helm'].includes(gear.look) && !form.dragon) ears(studio,parts,form,race,skin);
+    if (!['hood','helm'].includes(gear.look) || (form.dragon && gear.look==='helm')) {
       horns(studio, parts, race);
     }
     hairstyle(studio, parts, form, visual, hair, gear);
 
     const dark = studio.material(studio.mix(studio.darken(skin, .52), '#292130', .32));
-    facePlanes(studio, parts, form.pin, visual, skin);
+    if (!form.dragon) facePlanes(studio, parts, form.pin, visual, skin);
     eyes(studio, parts, form.pin, visual, hair, dark, skin);
     if (race === 'dragonborn') muzzle(studio, parts, form.pin, skin, dark, visual);
     else noseAndMouth(studio, parts, form.pin, skin, dark, visual);

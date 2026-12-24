@@ -34,7 +34,7 @@ function collect(vertices, elements, stride) {
     if (Math.hypot(...normal) < .000001) normal = faceNormal;
     if (batch.finish === 'ink') {
       for (let axis = 0; axis < 3; axis++) {
-        position[axis] += normal[axis] * .0055;
+        position[axis] += normal[axis] * .0034;
         normal[axis] *= -1;
       }
     }

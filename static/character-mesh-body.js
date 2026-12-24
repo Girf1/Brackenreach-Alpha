@@ -67,6 +67,86 @@ window.BrackenreachMeshBody = (() => {
     studio.loft(actor, loops, fabric);
   }
 
+  const unit = v => stretch(v,1/Math.max(1e-8,Math.hypot(...v)));
+  const minus = (a,b) => a.map((n,i)=>n-b[i]);
+  const dot = (a,b) => a.reduce((n,v,i)=>n+v*b[i],0);
+  const add = (a,b) => a.map((n,i)=>n+b[i]);
+
+  // Two-link reach with a pole vector to choose the elbow plane. The upper
+  // arm and forearm retain their lengths when grip targets move or clamp.
+  function reach(shoulder, target, pole, upper, lower) {
+    const delta = minus(target,shoulder);
+    const axis = unit(delta);
+    const distance = Math.min(upper+lower-.001,Math.max(Math.abs(upper-lower)+.001,Math.hypot(...delta)));
+    const along = (upper*upper-lower*lower+distance*distance)/(2*distance);
+    const bend = unit(minus(pole,stretch(axis,dot(pole,axis))));
+    const radius = Math.sqrt(Math.max(0,upper*upper-along*along));
+    return {elbow:add(add(shoulder,stretch(axis,along)),stretch(bend,radius)),
+      wrist:add(shoulder,stretch(axis,distance))};
+  }
+
+  function armPose(side, width, height, inventory, grounded, listening) {
+    const main = side < 0;
+    const look = grounded ? '' : inventory[main ? 'weapon' : 'offhand']?.look;
+    // Wrist goals in chest-relative coordinates. Keep the main hand clear
+    // of the torso and reserve room for the guard above the knuckles.
+    const poses = {
+      staff:[.565,1.225,.319,.05], spear:[.549,1.192,.334,.115],
+      bow:[.589,1.023,.299,.49], hammer:[.544,1.029,.314,.47],
+      axe:[.57,1.018,.308,.46], sword:[.535,1.077,.332,.41],
+      dagger:[.463,.996,.326,.71], shield:[.416,1.119,.349,-.14],
+      tome:[.342,1.143,.304,-.18], lantern:[.535,.933,.251,-.04],
+    };
+    const grip = Object.hasOwn(poses,look);
+    const [x,y,z,angle] = grip ? poses[look] :
+      main ? [.388,.822,.070,.12] : [.385,.837,.128,-.08];
+    const socket = [side*.322*width,(main?1.398:1.385)*height,.003];
+    if (!main && listening && !grip) {
+      const aim = [.245*width,1.558*height,.070*height];
+      const {elbow,wrist}=reach(socket,aim,[.29,-1,.022],.319*height,.282*height);
+      return {socket,elbow,wrist,palm:add(wrist,stretch(unit(minus(wrist,elbow)),.061*width)),
+        grip:false,angle:2.97,look};
+    }
+    const aim = [side*x*width,y*height,z*height];
+    const {elbow,wrist} = reach(socket,aim,[side*(grip ? .48 : .24),-.48,-1],.319*height,.282*height);
+    const palm = add(wrist,stretch(unit(minus(wrist,elbow)),.062*width));
+    return {socket,elbow,wrist,palm,grip,angle,look};
+  }
+
+  function fingers(studio,actor,pose,side,width,hide) {
+    const {palm,grip,angle,look}=pose;
+    const {group,ellipsoid,rod}=studio;
+    const hand=group(actor,palm,[0,grip ? 0 : -side*.8,angle],stretch([1,1,1],width));
+    const volume=(a,b,r,t)=>{
+      rod(hand,a,b,r,t,hide,9);
+      ellipsoid(hand,b,[t,t,t],hide);
+    };
+    if (grip) {
+      // Palm behind the shaft. Four separate curled fingers return to its
+      // front. The thumb crosses the index knuckle from the opposite side.
+      ellipsoid(hand,[side*.012,0,-.036],[.054,.077,.036],hide);
+      for(let i=0;i<4;i++) {
+        const y=.044-i*.030, r=.016-i*.0008;
+        const knuckle=[side*.042,y,-.021], joint=[side*.047,y,.023];
+        volume(knuckle,joint,r,r);
+        volume(joint,[-side*(.015-i*.003),y-.007,.041],r,r*.88);
+      }
+      volume([-side*.042,.038,-.025],[-side*.048,.043,.022],.022,.020);
+      volume([-side*.048,.043,.022],[-side*.012,.015,.050],.020,.016);
+      if (look==='shield') rod(hand,[0,-.098,0],[0,.093,0],.023,.023,studio.material('#503933'));
+    } else {
+      ellipsoid(hand,[0,-.008,0],[.049,.071,.030],hide);
+      for (let i=0;i<4;i++) {
+        const x=side*(i-1.5)*.024, length=[.080,.092,.083,.064][i];
+        const start=[x,-.048,0], joint=[x*1.08,-.048-length*.59,.008];
+        volume(start,joint,.014,.0125);
+        volume(joint,[x*.98,-.048-length,.030],.0125,.009);
+      }
+      volume([-side*.029,.023,0],[-side*.062,-.025,.018],.019,.016);
+      volume([-side*.062,-.025,.018],[-side*.058,-.060,.037],.016,.012);
+    }
+  }
+
   function build(studio, actor, hero) {
     const visual = hero.visual || {};
     const inventory = hero.equipment || {};
@@ -74,13 +154,13 @@ window.BrackenreachMeshBody = (() => {
     const stage = visual.life_stage || hero.profile?.life_stage || 'adult';
     const shape = visual.build || 'balanced';
     const height = value(STATURE, ancestry, 1) * value(AGE, stage, 1) * (shape === 'stout' ? .95 : 1);
-    const width = value(BUILD, shape, 1) * height ** .53;
+    const width = .715 * value(BUILD, shape, 1) * height ** .65;
     const shoulders = .372 * width;
-    const beltY = height * .89;
-    const shoulderY = height * 1.399;
-    const neckY = height * 1.48;
-    const headScale = height ** .38;
-    const headY = neckY + .243 * headScale;
+    const beltY = height * .927;
+    const shoulderY = height * 1.425;
+    const neckY = height * 1.505;
+    const headScale = .476 * height ** .35 * (stage === 'child' ? 1.09 : 1);
+    const headY = neckY + .074 * height + .293 * headScale;
     const {material, lighten, darken, mix, shell, rod, ellipsoid, group} = studio;
     const head = window.BrackenreachMeshHead;
     const skin = material(value(head.SKIN, visual.skin, head.SKIN.tawny), 'matte', true);
@@ -94,64 +174,118 @@ window.BrackenreachMeshBody = (() => {
     const leather = material('#554037', 'matte', true);
     const metalColor = tone(armor, '#8a9c9b');
     const metal = material(metalColor, 'metal', true);
-    if (cloak.look && cloak.look !== 'bare') drape(studio, actor, cloak, shoulders, shoulderY, height);
+    // Pattern measurements use the same chest-relative space for every
+    // garment layer. Stature changes length independently of chest girth.
+    const tailor = group(actor,[0,0,0],[0,0,0],[width,height,width]);
+    if (cloak.look && cloak.look !== 'bare') drape(studio, tailor, cloak, .372, 1.425, 1);
 
+    const poses = {};
     const sockets = {head: [0, headY, 0], belt: [0,beltY,0]};
     for (const side of SIDES) {
-      const hip = [side * .121 * width, beltY - .024, .008];
-      const knee = [side * .165 * width, height * .474, .042];
-      const ankle = [side * .199 * width, height * .125, .002];
-      rod(actor, hip, knee, .13 * width, .082 * width, trousers);
-      ellipsoid(actor, knee, stretch([.080, .079, .081], width), trousers);
-      rod(actor, knee, ankle, .081 * width, .064 * width, trousers);
+      const advance = side < 0 ? .064 : -.056;
+      const hip = [side * .117 * width, beltY - .028 * height, .006];
+      const knee = [side * .167 * width, height * .478, (.056+advance*.68)*height];
+      const ankle = [side * (side<0 ? .247 : .204) * width, .116*width, advance*height];
+      const leg = [
+        [hip,.100],[between(hip,knee,.14),.117],[between(hip,knee,.38),.119],
+        [between(hip,knee,.81),.089],[knee,.084],[between(knee,ankle,.16),.083],
+        [between(knee,ankle,.34),.094],[between(knee,ankle,.60),.078],[ankle,.057],
+      ];
+      studio.loft(actor,leg.map(([[x,y,z],r])=>Array.from({length:20},(_,i)=>{
+        const a=i*Math.PI/10;
+        return [x-width*r*Math.sin(a),y,z+width*r*1.14*Math.cos(a)];
+      })),trousers);
       footwear(studio, actor, boots, ankle, knee, width, skin);
 
-      const near = side < 0;
-      const socket = [side * shoulders * .91, shoulderY - .035 * height, 0];
-      const elbow = [side * (shoulders + .126 * width), height * (near ? 1.213 : 1.131), .041];
-      const wrist = [side * (shoulders + .164 * width), height * (near ? 1.185 : 1.038), near ? .247 : .166];
+      const hand = side < 0 ? 'main' : 'off';
+      const pose = armPose(side,width,height,inventory,hero.grounded,hero.grounded && visual.style==='workwear');
+      poses[hand] = pose;
+      const {socket,elbow,wrist,palm}=pose;
       sleeve(studio, actor, socket, elbow, wrist, width, outfit);
       rod(actor, between(wrist, elbow, .37), wrist, .064 * width, .054 * width, armorLook === 'plate' ? metal : top);
       if (armorLook === 'plate') {
         ellipsoid(actor, offset(socket, side * .017, .030, .034), stretch([.168, .086, .148], width), metal, side * -.13);
       }
-      const forearm = Math.hypot(wrist[0] - elbow[0], wrist[1] - elbow[1], wrist[2] - elbow[2]);
-      const palm = between(elbow, wrist, 1 + .048 * width / forearm);
-      const hand = near ? 'main' : 'off';
       sockets[hand+'Hand'] = palm;
       sockets[hand+'Wrist'] = wrist;
       sockets[hand+'Elbow'] = elbow;
       sockets[hand+'Shoulder'] = socket;
       sockets[hand+'Knee'] = knee;
       const gloved = ['plate','mail','leather'].includes(armorLook);
-      const palmGroup = group(actor,palm,[0,-side*.22,-side*.13],stretch([1,1,1],width));
       const hide = gloved ? leather : skin;
-      shell(palmGroup,[[-.054,.021,.014,.025],[-.044,.042,.033,.031],[-.016,.049,.041,.037],
-        [.018,.047,.035,.038],[.052,.035,.027,.031],[.060,.020,.022,.024]],hide,14);
-      const thumb = ellipsoid(palmGroup,[-side*.034,.006,.027],[.022,.043,.020],hide,side*.69);
-      thumb.rotation[0] = -.39;
-      for (let finger=0;finger<3;finger++) {
-        ellipsoid(palmGroup,[side*(.004+finger*.004),.018-finger*.024,.029-finger*.003],
-          [.038-finger*.003,.016,.018],hide,-side*.11);
+      rod(actor,wrist,palm,.052*width,.042*width,hide);
+      fingers(studio,actor,pose,side,width,hide);
+    }
+    const pattern = [
+      [.789,.213,.125,.119],[.867,.251,.148,.140],[.967,.227,.143,.132],
+      [1.036,.221,.144,.133],[1.154,.255,.167,.144],[1.295,.311,.191,.151],
+      [1.371,.335,.177,.139],[1.418,.352,.135,.112],[1.451,.244,.105,.098],
+      [1.493,.122,.091,.087],[1.51,.101,.084,.086],
+    ];
+    shell(tailor,pattern,outfit,48);
+    // A continuous hem hides the hip seam through the whole orbit.
+    const robe = armor.id==='travel-robes', coat = ['woodland','street','formal'].includes(visual.style);
+    const hem = robe ? .303 : coat ? .695 : .807;
+    const skirt = robe ? .415 : coat ? .345 : .304;
+    const fabricEdge=material(mix(fabric,accent,.54),'matte',true);
+    // Clear the forward leg at the knee and shin, including slender elves.
+    const fall = robe ? .351 : coat && shape==='slender' ? .291 : .239;
+    shell(tailor,[[hem,skirt,fall,.218],[hem+.031,skirt*.996,fall-.006,.214],
+      [.865,.295,.207,.190],[.914,.247,.155,.146]],outfit);
+    shell(tailor,[[hem,skirt+.003,fall+.004,.221],[hem+.024,skirt+.003,fall+.001,.219]],fabricEdge);
+    if (robe) {
+      for(const s of SIDES) lineSeam(s);
+      function lineSeam(s) {
+        studio.line(tailor,[[s*.022,.90,.181],[s*.031,.865,.215],[s*.036,.658,.274],[s*.084,hem,.356]],.008,fabricEdge);
       }
     }
-    shell(actor, [
-      [beltY - .102, .216 * width, .104, .122], [beltY - .039, .247 * width, .130, .132],
-      [beltY + .075, .231 * width, .137, .129], [1.118 * height, .263 * width, .163, .142],
-      [1.304 * height, .321 * width, .192, .144], [shoulderY, shoulders, .126, .115],
-      [neckY + .012, .082 * width, .065, .083],
-    ], outfit);
-    rod(actor, [0, shoulderY - .005, .012], [0, headY - .169 * headScale, .014], .091 * width, .086 * width, skin);
-    dressTorso(studio, actor, {
+    const hooded=inventory.head?.look==='hood';
+    const neckColor=hooded ? tone(inventory.head,fabric) : fabric;
+    const collar=material(darken(neckColor,.23),'matte',true);
+    const collarEdge=material(lighten(neckColor,.12));
+    const ribbed=visual.style==='workwear';
+    const base=hooded ? .212 : .124;
+    const rim=hooded ? 1.566 : ribbed ? 1.532 : 1.509;
+    if (hooded) {
+      const cowl = (r,y,z,drop,tilt) => Array.from({length:48},(_,i)=>{
+        const a=i*Math.PI/24;
+        return [r*Math.sin(a),y-drop*Math.cos(a)+tilt*Math.sin(a),z*Math.cos(a)];
+      });
+      shell(tailor,[[1.47,.194,.135,.171],[1.548,.144,.120,.136],
+        [1.608,.146,.111,.142],[1.65,.127,.087,.122]],material(darken(neckColor,.46)),32);
+      const folds=[cowl(.31,1.443,.16,.092,.014),cowl(.252,1.48,.17,.076,-.031),
+        cowl(.257,1.533,.18,.115,-.036),cowl(.186,1.588,.166,.073,.012),
+        cowl(.118,1.605,.107,.071,.016)];
+      studio.loft(tailor,folds,collar);
+      studio.line(tailor,[...folds[2],folds[2][0]],.007,collarEdge);
+    } else {
+      shell(tailor,[[1.454,.201,.122,.125],[1.480,base+.01,.122,.123],
+        [rim,base,.124,.118],[rim+.003,base-.026,.101,.102]],collar,40);
+      shell(tailor,[[rim-.011,base+.004,.127,.123],[rim+.002,base+.004,.127,.123]],collarEdge,40);
+    }
+    if (ribbed) {
+      for(let i=0;i<34;i++) {
+        const a=2*Math.PI*i/34;
+        studio.rod(tailor,[(base+.01)*Math.sin(a),1.479,.124*Math.cos(a)],
+          [base*Math.sin(a),rim-.010,.124*Math.cos(a)],.003,.003,collarEdge,6);
+      }
+    }
+    const neck = Math.min(.092*width,.153*headScale);
+    const neckTop = headY-.122*headScale;
+    shell(actor,[[shoulderY,neck*1.42,neck*1.15,neck*1.13],
+      [neckY,neck,neck*.99,neck*1.13],
+      [neckY+.038*height,neck*.90,neck*.91,neck*1.05],
+      [neckTop,neck*1.03,neck*1.07,neck*1.02]],skin,24);
+    dressTorso(studio, tailor, {
       style: visual.style || 'simple', armor: armorLook, sigil: visual.sigil || 'rune',
-      accessory, shoulders, beltY, shoulderY, neckY, fabric, accent, metal, metalColor,
+      pattern, accessory, shoulders:.372, beltY:.927, shoulderY:1.425, neckY:1.505, fabric, accent, metal, metalColor,
     });
     const covering = inventory.head || {};
-    const headSocket = group(actor, sockets.head);
+    const headSocket = group(actor, sockets.head, [0,hero.grounded ? .042 : -.045,hero.grounded ? -.052 : .014]);
     head.build(studio, headSocket, {...visual, life_stage: stage}, covering, tone(covering, '#706a66'), headScale);
     if (!hero.grounded) {
-      equipWeapon(studio, actor, inventory.weapon || {}, sockets.mainHand, width, height);
-      equipOffhand(studio, actor, inventory.offhand || {}, sockets.offHand, shoulders, shoulderY, width);
+      equipWeapon(studio, actor, inventory.weapon || {}, poses.main, width, height);
+      equipOffhand(studio, actor, inventory.offhand || {}, poses.off, shoulders, shoulderY, width);
       if (accessory.look === 'ring') {
         studio.ring(actor, offset(sockets.offHand, .005, -.018, .028), .027 * width, .009,
           material(tone(accessory, '#b78b59'), 'metal'), false);
@@ -159,7 +293,7 @@ window.BrackenreachMeshBody = (() => {
     }
     return {
       sockets,
-      portrait_y: headY + .067 * headScale, portrait_size: 1.08 * headScale,
+      portrait_y: headY - .073 * headScale, portrait_size: 1.31 * headScale,
       full_y: (headY + .47 * headScale) * .49, full_size: (headY + .59 * headScale) * 1.14,
     };
   }
@@ -170,9 +304,10 @@ window.BrackenreachMeshBody = (() => {
     const upper = material(color, look === 'greaves' ? 'metal' : 'matte', true);
     const sole = material(darken(color, .41), 'matte', true);
     const trim = material(lighten(color, .22));
-    const point = [ankle[0], .061 * width, .088];
-    ellipsoid(actor, offset(point, 0, -.025 * width, 0), stretch([.102, .028, .148], width), sole);
-    ellipsoid(actor, point, stretch([.094, .056, .143], width), look === 'sandals' ? skin : upper);
+    const point = [ankle[0]+Math.sign(ankle[0])*.023*width, .055 * width, ankle[2]+.072*width];
+    ellipsoid(actor,offset(ankle,0,-.028*width,.011*width),stretch([.074,.077,.085],width),upper);
+    ellipsoid(actor, offset(point, 0, -.025 * width, 0), stretch([.099, .028, .174], width), sole);
+    ellipsoid(actor, point, stretch([.093, .062, .171], width), look === 'sandals' ? skin : upper);
     if (look === 'sandals') {
       rod(actor, offset(point, ...stretch([-.069, .024, .080], width)),
         offset(point, ...stretch([.068, .034, -.031], width)), .014, .014, upper);
@@ -180,7 +315,7 @@ window.BrackenreachMeshBody = (() => {
         offset(point, ...stretch([-.058, .037, -.026], width)), .014, .014, upper);
     } else if (look === 'greaves' || look === 'boots') {
       const cuff = between(ankle, knee, look === 'greaves' ? .48 : .35);
-      rod(actor, offset(ankle, 0, -.035, 0), cuff, .077 * width, .090 * width, upper);
+      rod(actor, offset(ankle, 0, -.035 * width, 0), cuff, .077 * width, .090 * width, upper);
       rod(actor, offset(cuff, 0, -.029 * width, 0), cuff, .091 * width, .090 * width, trim);
       if (look === 'greaves') {
         rod(actor, offset(ankle, 0, 0, .078 * width), offset(cuff, 0, 0, .090 * width), .008 * width, .012 * width, trim);
@@ -217,15 +352,15 @@ window.BrackenreachMeshBody = (() => {
 
   function dressTorso(studio, actor, details) {
     const {material, lighten, darken, mix, shell, box, panel, rod, line, ring, ellipsoid} = studio;
-    const {style, armor, accessory, shoulders, beltY, shoulderY, neckY, fabric, accent, sigil, metal, metalColor} = details;
+    const {pattern, style, armor, accessory, shoulders, beltY, shoulderY, neckY, fabric, accent, sigil, metal, metalColor} = details;
     const piping = material(mix(lighten(fabric, .24), accent, .26));
     const fold = material(darken(fabric, .25));
     const leather = material(darken(tone(accessory, '#4a3431'), .23), 'matte', true);
     let mark = material(accent, 'metal');
 
-    shell(actor, [[beltY - .037, shoulders * .680, .148, .137], [beltY + .042, shoulders * .666, .155, .146]], leather);
-    box(actor, [.008, beltY + .003, .166], [.109, .068, .029], mark);
-    box(actor, [.008, beltY + .003, .182], [.063, .034, .008], leather);
+    shell(actor, [[beltY - .037, shoulders * .730, .190, .179], [beltY + .042, shoulders * .675, .164, .154]], leather);
+    box(actor, [.008, beltY + .003, .192], [.109, .068, .029], mark);
+    box(actor, [.008, beltY + .003, .208], [.063, .034, .008], leather);
 
     for (const side of SIDES) {
       const collar = [
@@ -272,17 +407,32 @@ window.BrackenreachMeshBody = (() => {
         line(actor, ridge.slice(0, 3), .006, piping);
       }
     } else if (armor === 'mail') {
-      const links = material(lighten(metalColor, .19), 'metal');
-      for (let row = 0; row < 7; row++) {
-        const y = beltY + .064 + (shoulderY - .105 - beltY - .064) * row / 6;
-        for (let column = 0; column < 8; column++) {
-          const x = (column - 3.75 + (row % 2) * .41) * shoulders * .195;
-          const z = .192 - Math.abs(x) * .21 + row * .005;
-          ring(actor, [x, y, z], .027, .009, links, true, .75);
+      // Project the interlocking strokes onto the same sections as the
+      // tunic. Curved strips follow the surface even at the side seam.
+      const links = material(lighten(metalColor, .14),'metal');
+      const linksDark = material(darken(metalColor,.34));
+      const surface = (theta,y,rise)=>{
+        const i=pattern.findIndex(s=>s[0]>=y);
+        const lo=pattern[i-1],hi=pattern[i];
+        const t=(y-lo[0])/(hi[0]-lo[0]);
+        const [,w,f,b]=lo.map((v,k)=>v+(hi[k]-v)*t);
+        return [(w+rise)*Math.sin(theta),y,(f-b)*.5+((f+b)*.5+rise)*Math.cos(theta)];
+      };
+      for (let row=0;row<9;row++) {
+        const y=1.003+row*.040;
+        for (let column=-6;column<=6;column++) {
+          const theta=(column+(row%2)*.5)*.22;
+          for (const s of SIDES) {
+            const stroke=[-.003,.003].map(d=>Array.from({length:7},(_,i)=>{
+              const t=(i-3)/3;
+              return surface(theta+.104*t, y+s*(.019-.015*t*t)+d,.005);
+            }));
+            studio.patch(actor,stroke,s>0 ? links : linksDark);
+          }
         }
       }
     }
-    let pin = [-shoulders * .57, shoulderY - .057, .160];
+    let pin = [-shoulders * .57, shoulderY - .057, .152];
     if (accessory.look === 'amulet') {
       pin = [0, shoulderY - .257, .211];
       line(actor, [[-.096, neckY - .014, .081], pin, [.096, neckY - .014, .081]], .006, mark);
@@ -304,12 +454,12 @@ window.BrackenreachMeshBody = (() => {
     }
   }
 
-  function equipWeapon(studio, actor, item, hand, width, height) {
+  function equipWeapon(studio, actor, item, pose, width, height) {
     const {material, rod, group} = studio;
     const look = item.look;
     if (!['sword', 'dagger', 'bow', 'hammer', 'axe', 'staff', 'spear'].includes(look)) return;
-    const size = width + (height - width) * .35;
-    const prop = group(actor, hand, [0, 0, look === 'bow' ? .14 : .25], stretch([1, 1, 1], size), true);
+    const size = height*.91;
+    const prop = group(actor, pose.palm, [0, 0, pose.angle], stretch([1, 1, 1], size), true);
     const color = tone(item, '#9b8464');
     const tinted = material(color, 'metal', true);
     const grip = material('#49373a', 'matte', true);
@@ -325,14 +475,15 @@ window.BrackenreachMeshBody = (() => {
     } else if (look === 'sword' || look === 'dagger') {
       equipBlade(studio, prop, item, tinted, grip);
     } else {
-      equipPoleWeapon(studio, prop, item, color, tinted, grip);
+      equipPoleWeapon(studio, prop, item, color, tinted, grip, pose.palm[1]/(size*Math.cos(pose.angle)));
     }
   }
 
-  function equipPoleWeapon({material, lighten, rod, box, panel, ring, ellipsoid}, prop, item, color, tinted, grip) {
+  function equipPoleWeapon({material, lighten, rod, box, panel, ring, ellipsoid}, prop, item, color, tinted, grip, floor) {
     const look = item.look;
     const length = look === 'staff' || look === 'spear' ? .84 : .52;
-    rod(prop, [0, -.63, 0], [0, length, 0], .019, .027, grip);
+    const heel = ['staff','spear'].includes(look) ? floor : .49;
+    rod(prop, [0, -heel, 0], [0, length, 0], .019, .027, grip);
     rod(prop, [0, -.105, 0], [0, .105, 0], .033, .033, tinted);
     if (look === 'hammer') {
       box(prop, [0, length, 0], [.253, .115, .120], tinted);
@@ -372,17 +523,22 @@ window.BrackenreachMeshBody = (() => {
     rod(prop, [0, .114, .030], [0, bladeHeight * .87, .025], .006, .003, material('#769499', 'metal'));
   }
 
-  function equipOffhand(studio, actor, item, hand, shoulder, y, width) {
+  function equipOffhand(studio, actor, item, pose, shoulder, y, width) {
+    const {palm:hand,wrist,elbow}=pose;
     const {material, lighten, group, ellipsoid, ring, panel, line, box, rod} = studio;
     const look = item.look;
     if (!['shield', 'tome', 'lantern', 'quiver'].includes(look)) return;
-    const mount = look === 'quiver' ? [shoulder * .48, y - .111, -.252] : hand;
-    const prop = group(actor, mount, [0, 0, -.22], stretch([1, 1, 1], width), true);
+    const mount = look === 'quiver' ? [shoulder * .71, y - .084, -.23*width] : hand;
+    const prop = group(actor, mount, [0, 0, look === 'quiver' ? -.32 : pose.angle], stretch([1, 1, 1], width), true);
     const color = tone(item, '#8f7552');
     const surface = material(color, look === 'shield' || look === 'lantern' ? 'metal' : 'matte', true);
     const shine = material(lighten(color, .25), 'metal');
 
     if (look === 'shield') {
+      const strap = material('#684733');
+      const cuff=between(wrist,elbow,.35);
+      rod(actor,between(wrist,elbow,.23),cuff,.076*width,.086*width,strap);
+      rod(actor,cuff,offset(hand,.073*width,-.070*width,.057*width),.027*width,.023*width,strap);
       if (item.id === 'copper-buckler' || item.tone === 'bronze') {
         ellipsoid(prop, [0, -.032, .087], [.185, .185, .048], surface);
         ring(prop, [0, -.032, .111], .157, .015, shine);
@@ -402,7 +558,7 @@ window.BrackenreachMeshBody = (() => {
       box(prop, offset(center, -.092, 0, 0), [.036, .261, .089], surface);
       ring(prop, offset(center, .009, 0, .052), .048, .013, shine);
     } else if (look === 'lantern') {
-      ring(prop, [0, -.029, 0], .074, .016, surface);
+      ring(prop, [0, -.060, 0], .074, .016, surface);
       const low = [0, -.361, .015];
       const high = [0, -.117, .015];
       rod(prop, low, high, .069, .053, material('#d99154', 'gem'), 6);
