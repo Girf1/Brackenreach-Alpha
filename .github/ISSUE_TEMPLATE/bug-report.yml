@@ -13,6 +13,7 @@ body:
     attributes:
       label: Where did you notice the problem?
       options:
+        - Something else or unsure
         - Installation or launch
         - Crash, freeze, or error message
         - Character graphics, clothing, or animation
@@ -20,7 +21,6 @@ body:
         - Saving or loading a campaign
         - Storyteller or campaign memory
         - Gameplay or rules
-        - Something else or unsure
     validations:
       required: true
   - type: textarea
